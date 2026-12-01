@@ -431,6 +431,7 @@ class FhirImportService:
                             max_characters=self._chunk_characters,
                             overlap_characters=self._chunk_overlap,
                             extract_sections=True,
+                            original_text=normalized.record.original_text,
                         )
                         session.add_all(
                             [
@@ -444,6 +445,9 @@ class FhirImportService:
                                     text=chunk.text,
                                     section=chunk.section,
                                     sha256=chunk.sha256,
+                                    chunker_version=chunk.chunker_version,
+                                    original_start_offset=chunk.original_start_offset,
+                                    original_end_offset=chunk.original_end_offset,
                                 )
                                 for chunk in chunks
                             ]

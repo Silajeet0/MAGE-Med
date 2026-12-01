@@ -22,12 +22,32 @@ members = [
   "packages/contracts",
   "services/ingestion",
   "services/knowledge_graph",
+  "services/retrieval",
+  "services/generation",
+  "services/verification",
+  "services/evaluation",
+  "services/agent_harness",
+  "services/mcp",
+  "services/a2a_evidence_agent",
 ]
 
 [tool.uv.sources]
 mage-med-contracts = { workspace = true }
 mage-med-ingestion = { workspace = true }
 mage-med-knowledge-graph = { workspace = true }
+mage-med-retrieval = { workspace = true }
+mage-med-generation = { workspace = true }
+mage-med-verification = { workspace = true }
+mage-med-evaluation = { workspace = true }
+mage-med-agent-harness = { workspace = true }
+mage-med-mcp = { workspace = true }
+mage-med-a2a-evidence-agent = { workspace = true }
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
@@ -37,10 +57,19 @@ testpaths = [
   "packages/contracts/tests",
   "services/ingestion/tests",
   "services/knowledge_graph/tests",
+  "services/retrieval/tests",
+  "services/generation/tests",
+  "services/verification/tests",
+  "services/evaluation/tests",
+  "services/agent_harness/tests",
+  "services/mcp/tests",
+  "services/a2a_evidence_agent/tests",
   "tests",
 ]
 markers = [
   "neo4j_smoke: requires a real reachable Neo4j service",
+  "embedding_model: uses explicitly cached pretrained weights; never downloads",
+  "ollama_smoke: uses an explicitly started real local Ollama and cached model",
 ]
 
 [tool.mypy]
@@ -52,6 +81,13 @@ packages = [
   "mage_med_contracts",
   "mage_med_ingestion",
   "mage_med_knowledge_graph",
+  "mage_med_retrieval",
+  "mage_med_generation",
+  "mage_med_verification",
+  "mage_med_evaluation",
+  "mage_med_agent_harness",
+  "mage_med_mcp",
+  "mage_med_a2a_evidence_agent",
 ]
 
 [[tool.mypy.overrides]]
@@ -61,6 +97,18 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = "fhirclient.*"
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "faiss.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "google.protobuf.json_format"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["torch.*", "sentence_transformers.*", "transformers.*", "huggingface_hub.*"]
+follow_imports = "skip"
 
 [tool.ruff]
 target-version = "py311"

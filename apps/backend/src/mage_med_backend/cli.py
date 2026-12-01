@@ -1,7 +1,9 @@
 """Command-line entry point for local MAGE-Med workflows."""
 
 import argparse
+import asyncio
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -11,6 +13,7 @@ from mage_med_knowledge_graph import Neo4jGraphRepository, create_neo4j_driver
 from mage_med_backend.clinical_data import ClinicalDataService
 from mage_med_backend.config import Settings
 from mage_med_backend.database import create_sqlite_engine
+from mage_med_backend.embeddings import create_embedding_provider
 from mage_med_backend.graph_sync import GraphSyncError, GraphSyncService
 from mage_med_backend.importing import (
     ClinicalTextService,
@@ -23,6 +26,15 @@ from mage_med_backend.importing import (
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mage-med")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    mcp_parser = subparsers.add_parser(
+        "mcp-inspect", help="Inspect five MCP tools by running the real bounded workflow"
+    )
+    mcp_parser.add_argument("--patient-id", required=True, type=UUID)
+    mcp_parser.add_argument("--as-of", default=None)
+    mcp_parser.add_argument("--output", type=Path, default=Path("var/mcp-inspection.json"))
+    subparsers.add_parser(
+        "cache-embedding-model", help="Explicitly download pinned pretrained safe weights"
+    )
     import_parser = subparsers.add_parser("import-fhir", help="Import local FHIR R4 JSON")
     import_parser.add_argument("path", type=Path)
     import_parser.add_argument("--dataset-id", default="local-fhir-r4")
@@ -36,6 +48,8 @@ def _build_parser() -> argparse.ArgumentParser:
     text_parser.add_argument("--dataset-version", default="1")
     text_parser.add_argument("--synthetic", action="store_true")
     text_parser.add_argument("--synthetic-seed", type=int)
+    text_parser.add_argument("--allow-unlinked", action="store_true")
+    text_parser.add_argument("--note-id")
     text_parser.add_argument("--patient-id")
     text_parser.add_argument("--encounter-id")
     text_parser.add_argument("--note-type", choices=[item.value for item in NoteType])
@@ -63,6 +77,38 @@ def main() -> None:
 
     args = _build_parser().parse_args()
     settings = Settings()
+    if args.command == "mcp-inspect":
+        from mage_med_backend.harness.mcp_inspect import inspect_mcp
+
+        try:
+            as_of = datetime.fromisoformat(args.as_of) if args.as_of else datetime.now(UTC)
+            if as_of.tzinfo is None:
+                raise ValueError("as-of requires a timezone")
+            mcp_report = asyncio.run(inspect_mcp(settings, args.patient_id, as_of))
+        except (ValueError, LookupError) as exc:
+            raise SystemExit(
+                "MCP inspection requires a valid scoped patient and timestamp"
+            ) from exc
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(mcp_report, indent=2), encoding="utf-8")
+        print(
+            json.dumps(
+                {key: value for key, value in mcp_report.items() if key not in {"tools", "trace"}}
+            )
+        )
+        if mcp_report["status"] != "run":
+            raise SystemExit(1)
+        return
+    if args.command == "cache-embedding-model":
+        from mage_med_retrieval.embedding import EmbeddingUnavailable
+
+        try:
+            provider = create_embedding_provider(settings)
+            provider.cache_weights()
+        except EmbeddingUnavailable as exc:
+            raise SystemExit(str(exc)) from exc
+        print(provider.status().model_dump_json())
+        return
     engine = create_sqlite_engine(settings.database_url)
     if args.command == "data-quality-report":
         try:
@@ -129,6 +175,7 @@ def main() -> None:
             defaults = None
             if source_format is SourceFormat.TXT:
                 defaults = {
+                    "id": args.note_id,
                     "patient_id": args.patient_id,
                     "encounter_id": args.encounter_id,
                     "note_type": args.note_type or NoteType.CLINICAL_NARRATIVE.value,
@@ -154,6 +201,7 @@ def main() -> None:
                 synthetic_seed=args.synthetic_seed,
                 actor_id="local-cli",
                 txt_defaults=defaults,
+                allow_unlinked=args.allow_unlinked,
             )
         else:
             raise SystemExit(2)

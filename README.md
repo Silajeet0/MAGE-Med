@@ -1,8 +1,8 @@
 # MAGE-Med
 
-MAGE-Med is a reproducible, clinician-supervised clinical decision-support research Proof of Concept. The current vertical slice includes the FastAPI/React foundation, canonical clinical contracts and SQLite models, real Neo4j readiness, both local clinical-data ingestion paths, and patient-scoped longitudinal reads.
+MAGE-Med is a reproducible, clinician-supervised clinical decision-support research Proof of Concept. The current vertical slice includes the FastAPI/React foundation, canonical clinical contracts and SQLite models, both local ingestion paths, Neo4j, local CPU embeddings/FAISS, hybrid retrieval, grounded local generation, deterministic verification and a bounded custom workflow harness.
 
-It is not a diagnostic system, does not prescribe or order treatment, and is not intended for production hospital use. No clinical data or model-generated findings are included.
+It is not a diagnostic system, does not prescribe or order treatment, and is not intended for production hospital use. Committed patient fixtures are explicitly fictional and synthetic; generated artifacts remain local and pending clinician review.
 
 ## Repository layout
 
@@ -12,6 +12,12 @@ apps/frontend/                React/Vite/Tailwind application shell and status p
 packages/contracts/           Shared Python and TypeScript health/error contracts
 services/ingestion/           Local FHIR R4 parsing and canonical normalization
 services/knowledge_graph/     Bounded four-tier Neo4j schema and repository
+services/retrieval/           Local pretrained CPU embeddings and isolated FAISS indexes
+services/generation/          Provider-independent local Ollama generation
+services/verification/        Deterministic source/scope/consistency checks
+services/agent_harness/       Bounded workflows, permissions, verification and review
+services/mcp/                 One official SDK read-only MCP server/transport boundary
+services/evaluation/          Versioned synthetic verification-rule evaluation
 data/synthetic/               Fixed-seed, explicitly synthetic FHIR fixtures
 tests/smoke/                  Real backend-to-Neo4j smoke test
 infrastructure/compose.yaml   One Neo4j Community service
@@ -19,8 +25,8 @@ scripts/smoke.sh              Live frontend → backend → Neo4j verification
 docs/                         Scope, architecture, plan, and factual progress
 ```
 
-Later retrieval, agent, protocol, and evaluation modules remain absent until
-their owning milestones add connected behavior.
+Specialized clinical agents, the genuine A2A service, MLflow and broader
+workflow/comparative evaluation remain their own unfinished milestones.
 
 ## Prerequisites
 
@@ -34,10 +40,69 @@ Copy `.env.example` to `.env` and change the local example password when appropr
 ## Install
 
 ```bash
-uv sync --all-packages
+uv sync --all-packages --frozen
 npm install
 uv run alembic -c apps/backend/alembic.ini upgrade head
 ```
+
+Semantic embeddings additionally require one explicit model download:
+
+```bash
+uv run mage-med cache-embedding-model
+```
+
+This caches the pinned Apache-2.0 `all-MiniLM-L6-v2` model locally. Runtime
+inference is offline and CPU-only; missing weights return HTTP 503 without
+substitute vectors. Patient-note indexes and licensed reference-document indexes
+are stored separately. See [setup, APIs, model details and tests](docs/EMBEDDINGS.md).
+
+Patient-scoped hybrid GraphRAG now combines SQLite facts, Neo4j traversal, FAISS
+and keyword search at `POST /api/v1/patients/{patient_id}/retrieval`. It returns
+verified source-linked evidence with vector-only, graph-only and hybrid modes,
+without an LLM answer. See [retrieval setup and contracts](docs/RETRIEVAL.md).
+
+Local source-grounded synthesis is available at
+`POST /api/v1/patients/{patient_id}/synthesis`, with actual model availability at
+`GET /api/v1/llm/status`. It validates cited source excerpts and always requires
+clinician review. See [model setup, generation contracts and errors](docs/GENERATION.md).
+
+Deterministic evidence checks are available at
+`POST /api/v1/patients/{patient_id}/verification` and in synthesis responses.
+They check source/citation identity, patient scope, time and missing/duplicate
+information while keeping factual entailment subject to human review. The
+versioned suite includes 34 synthetic cases; see [verification and evaluation](docs/EVIDENCE_VERIFICATION.md).
+
+The lightweight harness exposes authenticated patient workflows at
+`/api/v1/patients/{patient_id}/workflows`. Its deterministic `source_review`
+workflow reads both modalities, verifies sources and pauses for human review.
+Apply migration `0007_agent_harness` and configure a private
+`MAGE_MED_HARNESS_API_TOKEN`; all harness routes also require an explicit matching
+`X-Patient-Scope` header. See [harness setup, states, APIs and limits](docs/AGENT_HARNESS.md).
+
+The single genuine MCP server is mounted at `/mcp`, using official `mcp==2.3.0`
+Streamable HTTP. Five typed read-only tools connect to existing clinical/GraphRAG
+services. The harness's `mcp_source_review` workflow uses actual SDK discovery and
+invocation, independently enforced patient/tool permissions, deadlines and
+evidence verification. Configure a separate private `MAGE_MED_MCP_SIGNING_KEY`.
+Use `uv run mage-med mcp-inspect --patient-id <patient UUID>` against a running
+backend to export actual discovered schemas and a content-free execution trace.
+See [MCP setup, inspection, protocol tests and local authorization limits](docs/MCP.md).
+
+The harness now registers exactly three specialized roles: **Clinical Context**,
+**Medical Evidence** and **Verification**. Each runs independently, and
+`three_agent_review` combines all three into a source-linked pending-review
+packet over actual MCP/GraphRAG and canonical verification. These deterministic
+agents require no LLM; Medical Evidence currently searches patient records/notes,
+with external guideline/reference research still pending. See
+[agent contracts, limits, API usage and tests](docs/SPECIALIZED_AGENTS.md) and
+[the explicit role revision](docs/ADR_001_THREE_AGENT_REVISION.md).
+
+Medical Evidence now runs independently over official A2A protocol 1.0 using
+`a2a-sdk==1.3.1`. Start it separately with `uv run mage-med-evidence-agent`.
+The main harness discovers its Agent Card, submits/continues real tasks and
+validates structured artifacts; Context/Verification remain local. Its bounded
+MCP reads still execute under main-harness permissions. Unavailable A2A produces
+an error with no local fallback. See [A2A setup, security, traces and tests](docs/A2A.md).
 
 After lockfiles exist, use the reproducible path:
 
@@ -133,17 +198,33 @@ uv run mage-med import-text data/synthetic/clinical_text/synthetic_notes.json \
   --synthetic --synthetic-seed 20261123
 ```
 
+Import the FHIR fixture first with dataset ID `mage-med-synthetic-r4` to establish
+the patient UUIDs used by these notes. Missing/nonexistent patient links reject
+by default; use `--allow-unlinked` only for intentionally unlinked documents.
+Patient notes, their original/cleaned content and individual versioned chunks are
+available through patient-scoped APIs. New chunks carry source offsets into both
+cleaned and original note text. Apply migration `0005_text_structure` before
+running this version; it preserves existing chunks as explicitly legacy.
+
 See [clinical text ingestion](docs/CLINICAL_TEXT_INGESTION.md) for schemas,
-configured-root rules, limits, and retrieval APIs.
+configured-root rules, limits, timestamp semantics, and retrieval APIs.
 
-## Optional Ollama and MLflow guidance
+## Local Ollama and future MLflow guidance
 
-Ollama and MLflow are mandatory in later project milestones but deliberately do not block Milestone 2 startup.
+The main `clinical_intelligence` workflow now connects patient history and notes,
+the three agents, real MCP/A2A, GraphRAG, local synthesis and deterministic
+verification into a persisted clinician-review packet. See
+[clinical workflow](docs/CLINICAL_WORKFLOW.md) for prerequisites, authenticated
+requests, limits and explicit failure states. It always pauses for review.
 
-- If Ollama is installed, `ollama serve` exposes the default local endpoint at `http://localhost:11434`. No model is selected or downloaded in this milestone, and the application does not claim inference availability.
+Local Ollama generation is implemented and checks actual model availability.
+The deterministic `source_review` harness workflow can run without a model.
+
+- `ollama serve` exposes the local generation service. Model weights require an explicit setup step; missing/unavailable models return errors without substitute answers. See [generation setup](docs/GENERATION.md).
 - MLflow is not installed into the application environment yet. For optional local exploration, run `uvx --from mlflow==3.18.0 mlflow server --host 127.0.0.1 --port 5000`. The application does not connect to or claim MLflow tracking until its owning milestone.
 
-The corresponding optional URLs are documented in `.env.example`. Neither service sends or receives patient content in this milestone.
+The corresponding URLs are documented in `.env.example`. Patient generation
+stays local; MLflow integration is not claimed as implemented.
 
 ## Scope references
 

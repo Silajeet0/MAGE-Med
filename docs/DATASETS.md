@@ -53,7 +53,8 @@ defined patient-data modalities.
 `data/synthetic/clinical_text/` contains deterministic TXT, CSV, and JSON
 fixtures. The JSON notes link to the canonical IDs produced by importing the
 FHIR fixture with dataset ID `mage-med-synthetic-r4`; the TXT and CSV examples
-are intentionally unlinked. The manifest records fixed seed `20261123`, exact
+are intentionally unlinked and now require explicit `--allow-unlinked` when
+imported. The manifest records fixed seed `20261123`, exact
 checksums, and that the narratives are fictional fixture-generator text—not
 clinician-authored notes.
 

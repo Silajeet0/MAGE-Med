@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any, Protocol, cast
 from uuid import UUID
 
-from neo4j import Driver
+from neo4j import Driver, Query
 
 from mage_med_knowledge_graph.models import (
     FACT_KINDS,
@@ -317,6 +317,52 @@ class Neo4jGraphRepository:
             "ORDER BY event_time DESC, id LIMIT $limit",
             {"patient_id": str(patient_id), "limit": limit},
         )
+
+    def expand_retrieval(
+        self,
+        patient_id: UUID,
+        seed_ids: list[UUID],
+        *,
+        hops: int = 2,
+        limit: int = 100,
+        timeout_seconds: float = 5.0,
+    ) -> list[dict[str, Any]]:
+        """Read only allowlisted, explicitly patient-owned paths from canonical fact seeds."""
+        self._validate_limit(limit)
+        if hops not in {1, 2} or not 1 <= len(seed_ids) <= 64:
+            raise ValueError("retrieval requires 1-64 seeds and one or two hops")
+        if not 0 < timeout_seconds <= 30:
+            raise ValueError("invalid graph retrieval timeout")
+        self._require_patient_scope(patient_id)
+        query = Query(
+            "MATCH (p:Patient {id: $patient_id, patient_id: $patient_id}) "
+            "MATCH (f:TemporalPatientTier {patient_id: $patient_id}) "
+            "WHERE f.id IN $seed_ids "
+            f"MATCH path=(f)-[:{_NEIGHBORHOOD_RELATION_TYPES}*1..{hops}]-(n:GraphEntity) "
+            "WHERE all(x IN nodes(path) WHERE "
+            "(x:TemporalPatientTier AND x.patient_id = $patient_id) OR "
+            "((x:ClinicalConcept OR x:SourceArtifact) AND x.patient_id IS NULL)) "
+            "AND all(r IN relationships(path) WHERE r.patient_id = $patient_id) "
+            "RETURN f.id AS seed_id, [x IN nodes(path) | properties(x)] AS nodes, "
+            "[r IN relationships(path) | {properties: properties(r), "
+            "source: startNode(r).id, target: endNode(r).id, type: type(r)}] AS relationships "
+            "ORDER BY seed_id, length(path), [r IN relationships(path) | r.id] LIMIT $limit",
+            timeout=timeout_seconds,
+        )
+        result = cast(
+            EagerQueryResult,
+            self._driver.execute_query(
+                query,
+                parameters_={
+                    "patient_id": str(patient_id),
+                    "seed_ids": [str(item) for item in seed_ids],
+                    "limit": limit,
+                },
+                database_=self._database,
+                routing_="r",
+            ),
+        )
+        return [dict(record) for record in result.records]
 
     def get_patient_neighborhood(
         self, patient_id: UUID, *, limit: int = 100

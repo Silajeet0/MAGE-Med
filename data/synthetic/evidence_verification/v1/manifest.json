@@ -1,0 +1,17 @@
+{
+  "base_fixtures": {
+    "data/synthetic/clinical_text/synthetic_notes.json": "1d9c8cbc1f7ec4ccb2b4a42bbe3d9fc264d8f298cff234e6b68879ea65707e83",
+    "data/synthetic/fhir/r4/synthetic_patient_bundle.json": "00fe9b4def75c60f1d16b57e784820063866b4fe8af353bed9d24499997ebcdf"
+  },
+  "case_count": 34,
+  "files": {
+    "cases.json": "2d630debcdda960466624863b411902bb87b2fcb7217c329ed96750b1c30fd7f",
+    "sources.json": "2235e148fa761d0838450dc0ac60fb805d72839394aaf5193214a58a8dc16643"
+  },
+  "fixture_version": "1.0.0",
+  "generator_version": "verification-fixtures-1.0.0",
+  "purpose": "software_integrity_not_clinical_ground_truth",
+  "schema_version": "1.0.0",
+  "seed": 20261124,
+  "synthetic": true
+}

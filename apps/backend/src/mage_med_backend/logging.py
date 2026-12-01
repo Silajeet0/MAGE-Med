@@ -37,3 +37,10 @@ def configure_logging(level: str) -> None:
     root.handlers.clear()
     root.addHandler(handler)
     root.setLevel(level)
+    # Alembic's fileConfig can disable preexisting loggers in this process.
+    # Restore application logs; access entries use route templates, never identifiers.
+    for name, application_logger in logging.Logger.manager.loggerDict.items():
+        if name.startswith("mage_med_") and isinstance(application_logger, logging.Logger):
+            application_logger.disabled = False
+    # Uvicorn's default access line includes raw paths and patient identifiers.
+    logging.getLogger("uvicorn.access").disabled = True

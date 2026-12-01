@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
+from dataclasses import asdict
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID, uuid4, uuid5
@@ -30,6 +32,8 @@ from mage_med_ingestion import (
     clean_clinical_text,
     parse_text_document,
 )
+from mage_med_ingestion.clinical_text import TEXT_IMPORTER_VERSION
+from mage_med_ingestion.text_structure import CHUNKER_VERSION
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session
 
@@ -72,7 +76,7 @@ def _parse_authored_at(value: str | datetime | None) -> datetime | None:
             raise ClinicalTextError("authored_at must be an ISO 8601 timestamp") from exc
     if parsed is not None and parsed.tzinfo is None:
         raise ClinicalTextError("authored_at must include a timezone")
-    return parsed
+    return parsed.astimezone(UTC) if parsed is not None else None
 
 
 class ClinicalTextService:
@@ -108,6 +112,7 @@ class ClinicalTextService:
         synthetic_seed: int | None = None,
         actor_id: str = "local-text-import",
         txt_defaults: dict[str, Any] | None = None,
+        allow_unlinked: bool = False,
     ) -> TextImportReport:
         if not content:
             raise TextImportRejected("clinical text input is empty")
@@ -135,17 +140,48 @@ class ClinicalTextService:
             raise TextImportRejected("clinical text input contains no notes")
 
         sha256 = hashlib.sha256(content).hexdigest()
-        with Session(self._engine) as session:
-            existing = self._existing_report(session, sha256)
-            if existing:
-                return existing
-
+        request_metadata = {
+            "dataset_id": dataset_id,
+            "dataset_version": dataset_version,
+            "source_format": source_format.value,
+            "synthetic": synthetic,
+            "seed": synthetic_seed,
+            "allow_unlinked": allow_unlinked,
+            "notes": [asdict(note) for note in parsed_notes],
+            "importer_version": TEXT_IMPORTER_VERSION,
+            "chunker_version": CHUNKER_VERSION,
+            "chunk_characters": self._chunk_characters,
+            "chunk_overlap": self._chunk_overlap,
+        }
+        request_fingerprint = hashlib.sha256(
+            json.dumps(request_metadata, sort_keys=True, ensure_ascii=True).encode("utf-8")
+        ).hexdigest()
         now = datetime.now(UTC)
         artifact_id = uuid5(TEXT_ARTIFACT_NAMESPACE, sha256)
         manifest_id = uuid4()
         try:
             with Session(self._engine) as session, session.begin():
-                existing = self._existing_report(session, sha256)
+                # Validate the complete request before either replay or any write.
+                for parsed in parsed_notes:
+                    if len(parsed.original_text.encode("utf-8")) > self._max_note_bytes:
+                        raise TextImportRejected("note exceeds the configured per-note size limit")
+                    try:
+                        clean_clinical_text(parsed.original_text)
+                        _parse_authored_at(parsed.authored_at)
+                    except ClinicalTextError as exc:
+                        raise TextImportRejected(str(exc)) from exc
+                    self._resolve_links(session, parsed, allow_unlinked=allow_unlinked)
+                existing = self._existing_report(
+                    session,
+                    sha256,
+                    request_fingerprint=request_fingerprint,
+                    dataset_id=dataset_id,
+                    dataset_version=dataset_version,
+                    source_format=source_format,
+                    synthetic=synthetic,
+                    seed=synthetic_seed,
+                    parsed_notes=parsed_notes,
+                )
                 if existing:
                     return existing
                 artifact = SourceArtifactRecord(
@@ -176,7 +212,7 @@ class ClinicalTextService:
                     started_at=now,
                     completed_at=None,
                     importer_name="mage-med-clinical-text",
-                    importer_version="1.0.0",
+                    importer_version=TEXT_IMPORTER_VERSION,
                     synthetic=synthetic,
                     seed=synthetic_seed if synthetic else None,
                     record_counts={},
@@ -185,6 +221,9 @@ class ClinicalTextService:
                     validation_summary={
                         "scope": "local_text_structure_encoding_links_and_limits",
                         "model_inference": "not_used",
+                        "request_fingerprint": request_fingerprint,
+                        "chunker_version": CHUNKER_VERSION,
+                        "allow_unlinked": allow_unlinked,
                     },
                     resource_outcomes=[],
                 )
@@ -204,6 +243,7 @@ class ClinicalTextService:
                         actor_id=actor_id,
                         synthetic=synthetic,
                         synthetic_seed=synthetic_seed,
+                        allow_unlinked=allow_unlinked,
                     )
                     for parsed in parsed_notes
                 ]
@@ -230,7 +270,19 @@ class ClinicalTextService:
                 "clinical text import transaction failed and was rolled back"
             ) from exc
 
-    def _existing_report(self, session: Session, sha256: str) -> TextImportReport | None:
+    def _existing_report(
+        self,
+        session: Session,
+        sha256: str,
+        *,
+        request_fingerprint: str,
+        dataset_id: str,
+        dataset_version: str,
+        source_format: SourceFormat,
+        synthetic: bool,
+        seed: int | None,
+        parsed_notes: tuple[ParsedTextNote, ...],
+    ) -> TextImportReport | None:
         artifact = session.scalar(
             select(SourceArtifactRecord).where(SourceArtifactRecord.sha256 == sha256)
         )
@@ -244,10 +296,54 @@ class ClinicalTextService:
         )
         if manifest is None:
             raise TextImportRejected("content checksum is already used by another import type")
+        stored_fingerprint = manifest.validation_summary.get("request_fingerprint")
+        if stored_fingerprint is not None:
+            matches = stored_fingerprint == request_fingerprint
+        else:
+            # Old manifests replay only in the same explicit dataset/source identity.
+            matches = (
+                manifest.dataset_id == dataset_id
+                and manifest.dataset_version == dataset_version
+                and artifact.source_format == source_format
+                and artifact.synthetic == synthetic
+                and manifest.seed == seed
+                and {item["source_id"] for item in manifest.resource_outcomes}
+                == {note.source_id for note in parsed_notes}
+            )
+            if matches and source_format is SourceFormat.TXT:
+                # TXT stores metadata outside its bytes. Older manifests had no request hash.
+                outcome = manifest.resource_outcomes[0]
+                stored_note = session.get(ClinicalNoteRecord, outcome.get("note_id"))
+                parsed = parsed_notes[0]
+                patient_id, encounter_id, _ = self._resolve_links(
+                    session, parsed, allow_unlinked=True
+                )
+                expected_time = _parse_authored_at(parsed.authored_at)
+                stored_time = stored_note.authored_at if stored_note else None
+                if stored_time is not None:
+                    stored_time = stored_time.replace(tzinfo=UTC)
+                matches = stored_note is not None and (
+                    stored_note.source_artifact_id == artifact.internal_id
+                    and stored_note.patient_id == patient_id
+                    and stored_note.encounter_id == encounter_id
+                    and stored_note.note_type == parsed.note_type
+                    and stored_time == expected_time
+                    and stored_note.title == parsed.title
+                    and stored_note.author_reference == parsed.author_reference
+                    and stored_note.source_label == parsed.source_label
+                )
+        if not matches:
+            raise TextImportRejected(
+                "content was already imported with different metadata or transformation settings"
+            )
         return self._report(manifest, sha256, idempotent_replay=True)
 
     def _resolve_links(
-        self, session: Session, parsed: ParsedTextNote
+        self,
+        session: Session,
+        parsed: ParsedTextNote,
+        *,
+        allow_unlinked: bool,
     ) -> tuple[str | None, str | None, list[str]]:
         issues: list[str] = []
         patient: PatientRecord | None = None
@@ -261,14 +357,23 @@ class ClinicalTextService:
                 encounter = session.get(EncounterRecord, str(UUID(parsed.encounter_id)))
                 if encounter is None:
                     issues.append("encounter mapping is unavailable")
-        except ValueError:
-            issues.append("patient or encounter mapping is not a valid internal UUID")
-        if issues:
-            return None, None, issues
+        except ValueError as exc:
+            raise TextImportRejected(
+                "patient or encounter mapping is not a valid internal UUID"
+            ) from exc
         if patient and encounter and encounter.patient_id != patient.internal_id:
-            return None, None, ["patient and encounter mappings belong to different patients"]
-        if encounter and patient is None and encounter.patient_id:
+            raise TextImportRejected("patient and encounter mappings belong to different patients")
+        if encounter and not parsed.patient_id and encounter.patient_id:
             patient = session.get(PatientRecord, encounter.patient_id)
+        if patient is None and not issues:
+            issues.append("patient mapping is required")
+        if issues:
+            if not allow_unlinked:
+                raise TextImportRejected(
+                    "unresolved patient or encounter reference; explicitly set allow_unlinked "
+                    "to import an unlinked document"
+                )
+            return None, None, issues
         return (
             patient.internal_id if patient else None,
             encounter.internal_id if encounter else None,
@@ -288,58 +393,50 @@ class ClinicalTextService:
         actor_id: str,
         synthetic: bool,
         synthetic_seed: int | None,
+        allow_unlinked: bool,
     ) -> TextNoteImportOutcome:
-        if len(parsed.original_text.encode("utf-8")) > self._max_note_bytes:
-            return TextNoteImportOutcome(
-                source_id=parsed.source_id,
-                status=TextNoteImportStatus.UNUSABLE,
-                issues=["note exceeds the configured per-note size limit"],
-            )
-        try:
-            cleaned = clean_clinical_text(parsed.original_text)
-            authored_at = _parse_authored_at(parsed.authored_at)
-            patient_id, encounter_id, issues = self._resolve_links(session, parsed)
-            note_id = uuid5(TEXT_NOTE_NAMESPACE, f"{dataset_id}:{parsed.source_id}")
-            note = ClinicalNote(
-                internal_id=note_id,
-                source_reference=SourceReference(
-                    source_artifact_id=artifact_id,
-                    source_locator=f"{source_locator}#note/{parsed.source_id}",
-                    resource_type="ClinicalNote",
-                    resource_id=parsed.source_id,
-                ),
-                patient_id=UUID(patient_id) if patient_id else None,
-                encounter_id=UUID(encounter_id) if encounter_id else None,
-                event_time=authored_at,
-                recorded_time=authored_at,
-                imported_at=imported_at,
-                provenance=Provenance(
-                    import_manifest_id=manifest_id,
-                    importer_name="mage-med-clinical-text",
-                    importer_version="1.0.0",
-                    transformation_version="1.0.0",
-                    run_id=manifest_id,
-                    actor_id=actor_id,
-                    synthetic=synthetic,
-                    seed=synthetic_seed if synthetic else None,
-                ),
-                assertion_type=AssertionType.OBSERVED,
-                note_type=parsed.note_type,
-                title=parsed.title,
-                original_text=parsed.original_text,
-                text=cleaned,
-                authored_at=authored_at,
-                author_reference=parsed.author_reference,
-                source_label=parsed.source_label,
-                content_origin=NoteContentOrigin.DIRECT_FILE,
-            )
-        except (ClinicalTextError, ValueError) as exc:
-            return TextNoteImportOutcome(
-                source_id=parsed.source_id,
-                status=TextNoteImportStatus.UNUSABLE,
-                issues=[str(exc)],
-            )
+        cleaned = clean_clinical_text(parsed.original_text)
+        authored_at = _parse_authored_at(parsed.authored_at)
+        patient_id, encounter_id, issues = self._resolve_links(
+            session, parsed, allow_unlinked=allow_unlinked
+        )
+        note_id = uuid5(TEXT_NOTE_NAMESPACE, f"{dataset_id}:{parsed.source_id}")
+        note = ClinicalNote(
+            internal_id=note_id,
+            source_reference=SourceReference(
+                source_artifact_id=artifact_id,
+                source_locator=f"{source_locator}#note/{parsed.source_id}",
+                resource_type="ClinicalNote",
+                resource_id=parsed.source_id,
+            ),
+            patient_id=UUID(patient_id) if patient_id else None,
+            encounter_id=UUID(encounter_id) if encounter_id else None,
+            event_time=authored_at,
+            recorded_time=authored_at,
+            imported_at=imported_at,
+            provenance=Provenance(
+                import_manifest_id=manifest_id,
+                importer_name="mage-med-clinical-text",
+                importer_version=TEXT_IMPORTER_VERSION,
+                transformation_version=TEXT_IMPORTER_VERSION,
+                run_id=manifest_id,
+                actor_id=actor_id,
+                synthetic=synthetic,
+                seed=synthetic_seed if synthetic else None,
+            ),
+            assertion_type=AssertionType.OBSERVED,
+            note_type=parsed.note_type,
+            title=parsed.title,
+            original_text=parsed.original_text,
+            text=cleaned,
+            authored_at=authored_at,
+            author_reference=parsed.author_reference,
+            source_label=parsed.source_label,
+            content_origin=NoteContentOrigin.DIRECT_FILE,
+        )
         existing = session.get(ClinicalNoteRecord, str(note_id))
+        if existing and existing.patient_id is not None and existing.patient_id != patient_id:
+            raise TextImportRejected("an existing note cannot be moved outside its patient scope")
         event_time, event_date = _clinical_times(note.event_time)
         session.merge(
             ClinicalNoteRecord(
@@ -378,6 +475,7 @@ class ClinicalTextService:
             max_characters=self._chunk_characters,
             overlap_characters=self._chunk_overlap,
             extract_sections=True,
+            original_text=note.original_text,
         )
         session.add_all(
             [
@@ -391,6 +489,9 @@ class ClinicalTextService:
                     text=chunk.text,
                     section=chunk.section,
                     sha256=chunk.sha256,
+                    chunker_version=chunk.chunker_version,
+                    original_start_offset=chunk.original_start_offset,
+                    original_end_offset=chunk.original_end_offset,
                 )
                 for chunk in chunks
             ]
@@ -410,6 +511,9 @@ class ClinicalTextService:
             encounter_id=UUID(encounter_id) if encounter_id else None,
             chunk_count=len(chunks),
             issues=issues,
+            requested_patient_id=parsed.patient_id,
+            requested_encounter_id=parsed.encounter_id,
+            unlinked_authorized=patient_id is None and allow_unlinked,
         )
 
     def _report(

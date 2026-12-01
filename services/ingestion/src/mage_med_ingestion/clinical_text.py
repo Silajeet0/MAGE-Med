@@ -6,8 +6,6 @@ import csv
 import hashlib
 import io
 import json
-import re
-import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path, PurePosixPath
@@ -17,9 +15,12 @@ from uuid import UUID, uuid5
 
 from mage_med_contracts import ClinicalNoteChunk, NoteType, SourceFormat
 
-TEXT_IMPORTER_VERSION = "1.0.0"
+from mage_med_ingestion.text_structure import CHUNKER_VERSION, chunk_spans, normalize_with_offsets
+
+TEXT_IMPORTER_VERSION = "1.1.0"
 CHUNK_ID_NAMESPACE = UUID("4e44daf9-b342-49f7-a94b-a51d3cd88245")
-_HEADING = re.compile(r"^(?P<heading>[A-Z][A-Z0-9 /_-]{2,63}):?$")
+# The upload boundary caps CSV at 20 MiB; permit quoted fields above Python's 128 KiB default.
+csv.field_size_limit(20 * 1024 * 1024)
 
 
 class ClinicalTextError(ValueError):
@@ -64,13 +65,7 @@ def decode_utf8(content: bytes, *, max_bytes: int, label: str) -> str:
 def clean_clinical_text(text: str) -> str:
     """Normalize display-safe plain text without interpreting its content."""
 
-    normalized = unicodedata.normalize("NFC", text).replace("\r\n", "\n").replace("\r", "\n")
-    normalized = "".join(
-        character for character in normalized if character in {"\n", "\t"} or ord(character) >= 32
-    )
-    lines = [line.rstrip() for line in normalized.split("\n")]
-    cleaned = "\n".join(lines).strip()
-    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    cleaned = normalize_with_offsets(text).text
     if not cleaned:
         raise ClinicalTextError("clinical note text is empty after safe cleanup")
     return cleaned
@@ -92,7 +87,13 @@ def _note_from_mapping(value: Any, index: int) -> ParsedTextNote:
     text = value.get("text")
     if not isinstance(text, str) or not text:
         raise ClinicalTextError(f"note {index} requires non-empty text")
-    source_id = value.get("id", f"note-{index}")
+    if "\x00" in text:
+        raise ClinicalTextError(f"note {index} contains unsupported NUL bytes")
+    fallback = hashlib.sha256(
+        json.dumps(value, sort_keys=True, ensure_ascii=True).encode("utf-8")
+    ).hexdigest()
+    supplied_id = value.get("id")
+    source_id = f"sha256-{fallback}" if supplied_id in (None, "") else supplied_id
     if not isinstance(source_id, str) or not source_id or len(source_id) > 512:
         raise ClinicalTextError(f"note {index} has an invalid id")
     try:
@@ -114,6 +115,24 @@ def _note_from_mapping(value: Any, index: int) -> ParsedTextNote:
     )
 
 
+def _unique_notes(values: list[Any]) -> tuple[ParsedTextNote, ...]:
+    notes = tuple(_note_from_mapping(value, index) for index, value in enumerate(values))
+    if not notes:
+        raise ClinicalTextError("clinical text input contains no notes")
+    if len({note.source_id for note in notes}) != len(notes):
+        raise ClinicalTextError("clinical text contains duplicate note IDs")
+    return notes
+
+
+def _json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ClinicalTextError("clinical text JSON contains duplicate fields")
+        result[key] = value
+    return result
+
+
 def parse_text_document(
     content: bytes,
     *,
@@ -128,11 +147,10 @@ def parse_text_document(
     if source_format is SourceFormat.TXT:
         defaults = dict(txt_defaults or {})
         defaults["text"] = decoded
-        defaults.setdefault("id", "note-0")
         return decoded, (_note_from_mapping(defaults, 0),)
     if source_format is SourceFormat.JSON:
         try:
-            raw = json.loads(decoded)
+            raw = json.loads(decoded, object_pairs_hook=_json_object)
         except json.JSONDecodeError as exc:
             raise ClinicalTextError("clinical text JSON is invalid") from exc
         values = raw.get("notes") if isinstance(raw, dict) and "notes" in raw else raw
@@ -144,15 +162,22 @@ def parse_text_document(
             )
         if len(values) > max_notes:
             raise ClinicalTextError("clinical text JSON exceeds the configured note limit")
-        return raw, tuple(_note_from_mapping(value, index) for index, value in enumerate(values))
+        return raw, _unique_notes(values)
     if source_format is SourceFormat.CSV:
-        reader = csv.DictReader(io.StringIO(decoded))
-        if reader.fieldnames is None or "text" not in reader.fieldnames:
-            raise ClinicalTextError("clinical text CSV requires a text column")
-        rows = list(reader)
+        try:
+            reader = csv.DictReader(io.StringIO(decoded), strict=True)
+            if reader.fieldnames is None or "text" not in reader.fieldnames:
+                raise ClinicalTextError("clinical text CSV requires a text column")
+            if len(set(reader.fieldnames)) != len(reader.fieldnames):
+                raise ClinicalTextError("clinical text CSV contains duplicate columns")
+            rows = list(reader)
+        except csv.Error as exc:
+            raise ClinicalTextError("clinical text CSV is malformed") from exc
         if len(rows) > max_notes:
             raise ClinicalTextError("clinical text CSV exceeds the configured note limit")
-        return decoded, tuple(_note_from_mapping(row, index) for index, row in enumerate(rows))
+        if any(None in row or any(value is None for value in row.values()) for row in rows):
+            raise ClinicalTextError("clinical text CSV row does not match its columns")
+        return decoded, _unique_notes(rows)
     raise ClinicalTextError("unsupported clinical text source format")
 
 
@@ -163,57 +188,45 @@ def chunk_clinical_text(
     max_characters: int,
     overlap_characters: int,
     extract_sections: bool,
+    original_text: str | None = None,
 ) -> tuple[ClinicalNoteChunk, ...]:
     """Create exact cleaned-text spans with stable IDs and optional headings."""
 
-    if overlap_characters >= max_characters:
-        raise ClinicalTextError("chunk overlap must be smaller than chunk size")
-    headings: list[tuple[int, str]] = []
-    if extract_sections:
-        cursor = 0
-        for line in text.splitlines(keepends=True):
-            match = _HEADING.fullmatch(line.rstrip("\n"))
-            if match:
-                headings.append((cursor, match.group("heading").rstrip(":")))
-            cursor += len(line)
+    original = normalize_with_offsets(original_text) if original_text is not None else None
+    if original is not None and original.text != text:
+        raise ClinicalTextError("chunk text does not match normalized source text")
+    try:
+        spans = chunk_spans(
+            text,
+            maximum=max_characters,
+            overlap=overlap_characters,
+            identify_sections=extract_sections,
+        )
+    except ValueError as exc:
+        raise ClinicalTextError(str(exc)) from exc
     chunks: list[ClinicalNoteChunk] = []
-    start = 0
-    index = 0
-    while start < len(text):
-        end = min(start + max_characters, len(text))
-        if end < len(text):
-            break_at = max(text.rfind("\n", start, end), text.rfind(" ", start, end))
-            if break_at > start:
-                end = break_at + (1 if text[break_at] == "\n" else 0)
-        while end > start and text[end - 1].isspace() and text[end - 1] != "\n":
-            end -= 1
-        if end <= start:
-            end = min(start + max_characters, len(text))
-        chunk_text = text[start:end]
-        section = None
-        for heading_offset, heading in headings:
-            if heading_offset <= start:
-                section = heading
-            else:
-                break
+    for index, span in enumerate(spans):
+        chunk_text = text[span.start : span.end]
         digest = hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()
-        chunk_id = uuid5(CHUNK_ID_NAMESPACE, f"{note_id}:{index}:{start}:{end}:{digest}")
+        chunk_id = uuid5(
+            CHUNK_ID_NAMESPACE,
+            f"{CHUNKER_VERSION}:{note_id}:{index}:{span.start}:{span.end}:{digest}",
+        )
         chunks.append(
             ClinicalNoteChunk(
                 internal_id=chunk_id,
                 note_id=note_id,
                 chunk_index=index,
-                start_offset=start,
-                end_offset=end,
+                start_offset=span.start,
+                end_offset=span.end,
                 text=chunk_text,
-                section=section,
+                section=span.section,
                 sha256=digest,
+                chunker_version=CHUNKER_VERSION,
+                original_start_offset=original.origins[span.start][0] if original else None,
+                original_end_offset=original.origins[span.end - 1][1] if original else None,
             )
         )
-        if end == len(text):
-            break
-        start = max(end - overlap_characters, start + 1)
-        index += 1
     return tuple(chunks)
 
 

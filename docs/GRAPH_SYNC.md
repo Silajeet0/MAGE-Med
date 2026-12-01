@@ -113,6 +113,9 @@ All reads require a canonical patient UUID and use fixed parameterized Cypher:
 - `get_condition_history(patient_id, limit)`
 - `get_note_provenance(patient_id, note_id)`
 - `get_graph_json(patient_id, limit)`
+- `expand_retrieval(patient_id, seed_ids, hops, limit, timeout_seconds)` — fixed
+  one/two-hop read over patient-owned paths, returning actual endpoints and
+  provenance for independent SQLite projection verification in retrieval.
 
 Traversal predicates permit the scoped patient's nodes plus unscoped terminology
 and provenance nodes; a path containing another patient's node is rejected. An

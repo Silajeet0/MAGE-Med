@@ -4,11 +4,16 @@ version = "0.1.0"
 description = "FastAPI application boundary for MAGE-Med"
 requires-python = ">=3.11"
 dependencies = [
+  "mage-med-agent-harness==0.1.0",
+  "mage-med-mcp==0.1.0",
   "alembic==1.20.1",
   "fastapi==0.165.0",
   "mage-med-contracts==0.1.0",
+  "mage-med-generation==0.1.0",
   "mage-med-ingestion==0.1.0",
   "mage-med-knowledge-graph==0.1.0",
+  "mage-med-retrieval==0.1.0",
+  "mage-med-verification==0.1.0",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.3",
   "python-multipart==0.0.20",

@@ -8,14 +8,27 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from mage_med_contracts import ErrorResponse, HealthResponse, HealthStatus
-from mage_med_knowledge_graph import Neo4jConnectivity
+from mage_med_contracts.harness import ExecutionPolicy
+from mage_med_generation.provider import LLMProvider
+from mage_med_knowledge_graph import Neo4jConnectivity, Neo4jGraphRepository, create_neo4j_driver
+from mage_med_mcp.server import ClinicalMcpServer
+from mage_med_retrieval.embedding import EmbeddingProvider
 
 from mage_med_backend import __version__
 from mage_med_backend.clinical_data import ClinicalDataService
 from mage_med_backend.clinical_data.routes import create_clinical_data_router
 from mage_med_backend.config import Settings, get_settings
 from mage_med_backend.database import SqliteConnectivity, create_sqlite_engine
+from mage_med_backend.embeddings import create_embedding_provider
+from mage_med_backend.embeddings.routes import create_embeddings_router
+from mage_med_backend.embeddings.service import EmbeddingService
 from mage_med_backend.errors import register_error_handlers
+from mage_med_backend.generation import create_llm_provider
+from mage_med_backend.generation.routes import create_generation_router
+from mage_med_backend.generation.service import SynthesisService
+from mage_med_backend.harness.mcp_reads import ApplicationMcpReads
+from mage_med_backend.harness.routes import create_harness_router
+from mage_med_backend.harness.service import HarnessService
 from mage_med_backend.health import Connectivity, HealthService
 from mage_med_backend.importing import FhirImportService
 from mage_med_backend.importing.routes import create_import_router
@@ -23,6 +36,11 @@ from mage_med_backend.importing.text_routes import create_text_router
 from mage_med_backend.importing.text_service import ClinicalTextService
 from mage_med_backend.logging import configure_logging
 from mage_med_backend.middleware import RequestIdMiddleware
+from mage_med_backend.retrieval.routes import create_retrieval_router
+from mage_med_backend.retrieval.service import RetrievalService
+from mage_med_backend.retrieval.store import RetrievalStore
+from mage_med_backend.verification.routes import create_verification_router
+from mage_med_backend.verification.service import VerificationService
 
 SERVICE_NAME = "mage-med-backend"
 
@@ -31,6 +49,9 @@ def create_app(
     settings: Settings | None = None,
     *,
     neo4j_connectivity: Connectivity | None = None,
+    embedding_provider: EmbeddingProvider | None = None,
+    retrieval_graph: Neo4jGraphRepository | None = None,
+    llm_provider: LLMProvider | None = None,
 ) -> FastAPI:
     """Create the API with explicit settings and injectable connectivity boundaries."""
 
@@ -46,11 +67,34 @@ def create_app(
         timeout_seconds=resolved_settings.neo4j_timeout_seconds,
     )
     health_service = HealthService(sqlite_connectivity, graph_connectivity)
+    retrieval_driver = (
+        create_neo4j_driver(
+            uri=resolved_settings.neo4j_uri,
+            username=resolved_settings.neo4j_username,
+            password=resolved_settings.neo4j_password,
+            timeout_seconds=resolved_settings.neo4j_timeout_seconds,
+        )
+        if retrieval_graph is None
+        else None
+    )
+    if retrieval_graph is None:
+        assert retrieval_driver is not None
+        graph_repository = Neo4jGraphRepository(
+            retrieval_driver, database=resolved_settings.neo4j_database
+        )
+    else:
+        graph_repository = retrieval_graph
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
+        async with app.state.mcp_server.server.session_manager.run():
+            try:
+                yield
+            finally:
+                await app.state.harness_service.harness.close()
         health_service.close()
+        if retrieval_driver is not None:
+            retrieval_driver.close()
 
     app = FastAPI(
         title="MAGE-Med API",
@@ -76,13 +120,71 @@ def create_app(
         chunk_overlap=resolved_settings.clinical_text_chunk_overlap,
     )
     app.state.clinical_data_service = ClinicalDataService(engine)
+    app.state.embedding_service = EmbeddingService(
+        engine,
+        embedding_provider or create_embedding_provider(resolved_settings),
+        resolved_settings.embedding_index_root,
+        max_sources=resolved_settings.embedding_max_sources,
+    )
+    app.state.retrieval_service = RetrievalService(
+        RetrievalStore(engine, max_records=resolved_settings.retrieval_max_records),
+        app.state.embedding_service,
+        graph_repository,
+        graph_timeout_seconds=resolved_settings.retrieval_graph_timeout_seconds,
+    )
     app.add_middleware(RequestIdMiddleware)
+    app.state.synthesis_service = SynthesisService(
+        app.state.retrieval_service,
+        llm_provider or create_llm_provider(resolved_settings),
+        max_evidence=resolved_settings.llm_max_evidence,
+    )
+    app.state.verification_service = VerificationService(app.state.retrieval_service.store)
+    app.state.clinical_synthesis_service = SynthesisService(
+        app.state.retrieval_service,
+        app.state.synthesis_service.provider,
+        max_evidence=resolved_settings.clinical_synthesis_max_evidence,
+    )
+    app.state.harness_service = HarnessService(
+        engine,
+        app.state.retrieval_service.store,
+        app.state.verification_service,
+        policy=ExecutionPolicy(
+            max_steps=resolved_settings.harness_max_steps,
+            max_tool_calls=resolved_settings.harness_max_tool_calls,
+            max_tokens=resolved_settings.harness_max_tokens,
+            timeout_seconds=resolved_settings.harness_timeout_seconds,
+            step_timeout_seconds=resolved_settings.harness_step_timeout_seconds,
+            retry_limit=resolved_settings.harness_retry_limit,
+        ),
+        mcp_endpoint=resolved_settings.mcp_endpoint,
+        mcp_signing_key=resolved_settings.mcp_signing_key,
+        mcp_timeout_seconds=resolved_settings.mcp_timeout_seconds,
+        a2a_endpoint=resolved_settings.a2a_endpoint,
+        a2a_signing_key=resolved_settings.a2a_signing_key,
+        a2a_timeout_seconds=resolved_settings.a2a_timeout_seconds,
+        synthesis=app.state.clinical_synthesis_service,
+        clinical_policy=ExecutionPolicy(
+            max_steps=resolved_settings.clinical_workflow_max_steps,
+            max_tool_calls=resolved_settings.clinical_workflow_max_tool_calls,
+            max_tokens=resolved_settings.clinical_workflow_max_tokens,
+            timeout_seconds=resolved_settings.clinical_workflow_timeout_seconds,
+            step_timeout_seconds=resolved_settings.clinical_workflow_step_timeout_seconds,
+            retry_limit=0,
+        ),
+    )
+    app.state.mcp_server = ClinicalMcpServer(
+        app.state.harness_service.mcp_signer,
+        ApplicationMcpReads(
+            app.state.harness_service, app.state.clinical_data_service, app.state.retrieval_service
+        ),
+        timeout_seconds=resolved_settings.mcp_timeout_seconds,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "X-Patient-Scope", "X-Request-ID"],
+        allow_headers=["Content-Type", "X-Patient-Scope", "X-Request-ID", "Authorization"],
         expose_headers=["X-Request-ID"],
     )
     register_error_handlers(app)
@@ -99,6 +201,11 @@ def create_app(
         )
     )
     app.include_router(create_clinical_data_router(app.state.clinical_data_service))
+    app.include_router(create_embeddings_router(app.state.embedding_service))
+    app.include_router(create_retrieval_router(app.state.retrieval_service))
+    app.include_router(create_generation_router(app.state.synthesis_service))
+    app.include_router(create_verification_router(app.state.verification_service))
+    app.include_router(create_harness_router(app.state.harness_service, resolved_settings))
 
     @app.get(
         "/api/v1/health/live",
@@ -138,6 +245,7 @@ def create_app(
         response.status_code = status.HTTP_200_OK
         return body
 
+    app.mount("/", app.state.mcp_server.app)
     return app
 
 

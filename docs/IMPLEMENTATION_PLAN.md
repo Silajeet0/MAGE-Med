@@ -206,42 +206,45 @@ embedded text enters the clinical-text modality rather than creating a modality.
 - Protocol integration tests cover discovery, success, malformed input, unauthorized/cross-patient denial, unavailable server, and trace correlation.
 - No arbitrary SQL/Cypher, filesystem/network, shell, mutation, approval, prescription, or ordering tool exists.
 
-### Milestone 18 — Structured Clinical Data Agent
+### Milestone 18 — Revised three specialized agents
 
-**Scope:** Implement the first specialized agent under harness control.
-
-**Acceptance criteria:**
-
-- The agent can access only harness-authorized structured context via the MCP path and returns a versioned schema artifact.
-- Temporal summaries cite exact record/source IDs and distinguish missing, historical, contradictory, and current information.
-- It cannot call unapproved tools, expand patient scope, create a final diagnosis, or approve itself.
-- Deterministic fixtures test grounded output, abstention, budget enforcement, and unavailable-model behavior.
-
-### Milestone 19 — Clinical Text Agent
-
-**Scope:** Implement the second specialized agent under harness control.
+**Scope:** Per the user's explicit revision ([ADR 001](ADR_001_THREE_AGENT_REVISION.md)), implement exactly Clinical Context, Medical Evidence and Verification under the harness, independently and in a bounded combined workflow.
 
 **Acceptance criteria:**
 
-- The agent returns source-linked statements from authorized notes with negation, temporality, uncertainty, and experiencer preserved.
-- Each claim cites an exact document/source locator; unsupported claims fail verification.
-- Prompt-injection fixtures cannot expand tools/scope or override system policy.
-- Tests cover conflicting notes, missing context, abstention, budgets, and unavailable-model behavior.
+- Each role has typed versioned requests/results, explicit capabilities, approved tools, limits, failure states and trace correlation.
+- Clinical Context reads both patient modalities via genuine MCP and returns source-linked chronology and missing information.
+- Medical Evidence uses actual hybrid GraphRAG with source IDs/provenance, exact support and conservative potential-conflict rules; patient evidence is labeled separately from external knowledge.
+- Verification checks canonical references, patient scope, unsupported assertions and structured consistency; the harness independently re-verifies checkpoints.
+- Each role runs independently and the three-role workflow stops for review, with no additional agent, clinical action, fake service output or unnecessary LLM call.
+- Agent tests cover deterministic output, missing/invalid sources, wrong-patient citations, prompt injection, scope, budgets, failure and genuine protocol integration.
 
-### Milestone 20 — Independent A2A Evidence Agent
+### Milestone 19 — Curated reference retrieval dependency
 
-**Scope:** Implement the third specialized agent as a separately running genuine A2A service.
+**Scope:** After the role revision, connect a licensed, versioned reference corpus to bounded hybrid evidence retrieval. This does not add another agent.
+
+**Acceptance criteria:**
+
+- Corpus/document/chunk/version/license/source-span IDs resolve to actual stored reference text.
+- Patient records and the reference corpus remain logically and physically distinct.
+- Hybrid retrieval retains graph/vector/keyword contributions, missing/conflicting evidence and honest unavailable states.
+- Reference-corpus scope and prompt-injection tests pass without fabricated knowledge.
+
+### Milestone 20 — Independent A2A Medical Evidence service
+
+**Scope:** Per the explicit A2A request ([ADR 002](ADR_002_A2A_PATIENT_EVIDENCE.md)), move the existing patient-scoped Medical Evidence role to an independently started genuine A2A service. Keep Context/Verification local and all tool authority in the main harness. This patient mode does not depend on or claim Milestone 19 reference-corpus completion.
 
 **Acceptance criteria:**
 
 - A supported A2A SDK/protocol exposes a versioned Agent Card/capability and real task/status/artifact exchange across a process boundary.
-- Inputs default to a minimized question and non-identifying concepts; authorization and constraints propagate and are rechecked.
-- Structured output contains exact evidence IDs/spans, ranks/scores, supporting/contradicting groups, limitations, and corpus/index versions.
+- Inputs contain minimized scope/query and only selected authorized source spans via a bounded task continuation, not a wholesale chart. The harness independently executes its fixed MCP tools; authorization/deadlines/trace propagate and are rechecked.
+- Structured output contains exact evidence IDs/spans, provenance, scores/contributions, support/potential-conflict groups and explicit patient-corpus limitations. Reference-only research requires the still-pending corpus and a distinct non-identifying contract.
+- The main harness discovers/submits/continues/polls/cancels actual SDK tasks and accepts typed artifacts only after source validation; unavailable services produce errors without local execution fallback.
 - Protocol tests cover discovery, success, failure, timeout/cancellation, malformed artifact, scope denial, and trace correlation. Direct function calls or ad hoc REST do not pass.
 
 ### Milestone 21 — Three-agent workflow, verification, and review API
 
-**Scope:** Connect all three agents, hybrid retrieval, optional local generation, deterministic verification, and authenticated review.
+**Scope:** Connect all three agents, hybrid retrieval, local generation, deterministic verification, and authenticated review. The user-requested `clinical_intelligence` profile requires real local generation, both patient modalities, genuine MCP and independent A2A; legacy deterministic profiles remain available separately.
 
 **Acceptance criteria:**
 

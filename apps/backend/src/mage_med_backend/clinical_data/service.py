@@ -22,8 +22,10 @@ from mage_med_contracts import (
     PageInfo,
     PatientClinicalContextResponse,
     PatientDetail,
+    PatientNoteChunkResponse,
     PatientPage,
     PatientSummary,
+    Provenance,
     ReferenceRange,
     SourceLink,
     SourceMappingView,
@@ -98,6 +100,25 @@ def _event_value(record: Any) -> datetime | date | None:
 
 def _uuid(value: str | None) -> UUID | None:
     return UUID(value) if value is not None else None
+
+
+def _utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def _chunk_response(chunk: ClinicalNoteChunkRecord) -> NoteChunkResponse:
+    return NoteChunkResponse(
+        chunk_id=UUID(chunk.internal_id),
+        chunk_index=chunk.chunk_index,
+        start_offset=chunk.start_offset,
+        end_offset=chunk.end_offset,
+        text=chunk.text,
+        section=chunk.section,
+        sha256=chunk.sha256,
+        chunker_version=chunk.chunker_version,
+        original_start_offset=chunk.original_start_offset,
+        original_end_offset=chunk.original_end_offset,
+    )
 
 
 def _sort_value(record: Any) -> tuple[datetime, str]:
@@ -315,6 +336,9 @@ class ClinicalDataService:
             selected = records[(page - 1) * page_size : page * page_size]
             items = []
             for record in selected:
+                manifest = session.get(ImportManifestRecord, record.import_manifest_id)
+                if manifest is None:
+                    raise ClinicalDataNotFound("clinical note import manifest not found")
                 chunk_count = (
                     session.scalar(
                         select(func.count())
@@ -338,6 +362,9 @@ class ClinicalDataService:
                         content_origin=record.content_origin,
                         chunk_count=chunk_count,
                         source=_source(record),
+                        synthetic=bool(record.provenance["synthetic"]),
+                        dataset_id=manifest.dataset_id,
+                        source_note_id=record.source_resource_id,
                     )
                 )
             return NotePage(
@@ -353,6 +380,35 @@ class ClinicalDataService:
             if note is None or note.patient_id != str(patient_id):
                 raise ClinicalDataNotFound("patient-scoped clinical note not found")
             return self._full_note(session, note)
+
+    def get_note_chunk(
+        self,
+        patient_id: UUID,
+        note_id: UUID,
+        chunk_id: UUID,
+    ) -> PatientNoteChunkResponse:
+        with Session(self._engine) as session:
+            self._require_patient(session, patient_id)
+            note = session.get(ClinicalNoteRecord, str(note_id))
+            if note is None or note.patient_id != str(patient_id):
+                raise ClinicalDataNotFound("patient-scoped clinical note not found")
+            chunk = session.get(ClinicalNoteChunkRecord, str(chunk_id))
+            if chunk is None or chunk.note_id != note.internal_id:
+                raise ClinicalDataNotFound("patient-scoped clinical chunk not found")
+            manifest = session.get(ImportManifestRecord, note.import_manifest_id)
+            if manifest is None:
+                raise ClinicalDataNotFound("clinical note import manifest not found")
+            return PatientNoteChunkResponse(
+                **_chunk_response(chunk).model_dump(),
+                patient_id=patient_id,
+                note_id=note_id,
+                source_artifact_id=UUID(note.source_artifact_id),
+                source_locator=note.source_locator,
+                import_manifest_id=UUID(note.import_manifest_id),
+                dataset_id=manifest.dataset_id,
+                dataset_version=manifest.dataset_version,
+                synthetic=manifest.synthetic,
+            )
 
     def get_patient_context(self, patient_id: UUID) -> PatientClinicalContextResponse:
         with Session(self._engine) as session:
@@ -582,6 +638,9 @@ class ClinicalDataService:
         artifact = session.get(SourceArtifactRecord, note.source_artifact_id)
         if artifact is None:
             raise ClinicalDataNotFound("clinical note source artifact not found")
+        manifest = session.get(ImportManifestRecord, note.import_manifest_id)
+        if manifest is None:
+            raise ClinicalDataNotFound("clinical note import manifest not found")
         chunks = session.scalars(
             select(ClinicalNoteChunkRecord)
             .where(ClinicalNoteChunkRecord.note_id == note.internal_id)
@@ -595,7 +654,7 @@ class ClinicalDataService:
             title=note.title,
             original_text=note.original_text,
             text=note.text,
-            authored_at=note.authored_at,
+            authored_at=_utc(note.authored_at) if note.authored_at else None,
             author_reference=note.author_reference,
             source_label=note.source_label,
             content_origin=note.content_origin,
@@ -603,18 +662,15 @@ class ClinicalDataService:
             source_locator=note.source_locator,
             assertion_type=note.assertion_type,
             synthetic=artifact.synthetic,
-            chunks=[
-                NoteChunkResponse(
-                    chunk_id=UUID(chunk.internal_id),
-                    chunk_index=chunk.chunk_index,
-                    start_offset=chunk.start_offset,
-                    end_offset=chunk.end_offset,
-                    text=chunk.text,
-                    section=chunk.section,
-                    sha256=chunk.sha256,
-                )
-                for chunk in chunks
-            ],
+            source_note_id=note.source_resource_id,
+            dataset_id=manifest.dataset_id,
+            dataset_version=manifest.dataset_version,
+            import_manifest_id=UUID(note.import_manifest_id),
+            imported_at=_utc(note.imported_at),
+            timestamp=_utc(note.authored_at or note.imported_at),
+            timestamp_basis="authored_at" if note.authored_at else "imported_at",
+            provenance=Provenance.model_validate(note.provenance),
+            chunks=[_chunk_response(chunk) for chunk in chunks],
         )
 
     def _timeline_entry(self, session: Session, record: Any, patient_id: UUID) -> TimelineEntry:

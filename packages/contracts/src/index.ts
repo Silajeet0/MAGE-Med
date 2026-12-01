@@ -1,3 +1,12 @@
+export * from "./embeddings";
+export * from "./retrieval";
+export * from "./generation";
+export * from "./verification";
+export * from "./harness";
+export * from "./mcp";
+export * from "./agents";
+export * from "./intelligence";
+
 export type HealthStatus = "healthy" | "not_ready";
 export type ComponentStatus = "available" | "unavailable";
 
@@ -117,6 +126,21 @@ export interface NoteChunkResponse {
   text: string;
   section: string | null;
   sha256: string;
+  chunker_version: string;
+  offset_basis: "cleaned_text_characters";
+  original_start_offset: number | null;
+  original_end_offset: number | null;
+}
+
+export interface PatientNoteChunkResponse extends NoteChunkResponse {
+  note_id: string;
+  patient_id: string;
+  source_artifact_id: string;
+  source_locator: string;
+  import_manifest_id: string;
+  dataset_id: string;
+  dataset_version: string;
+  synthetic: boolean;
 }
 
 export interface ClinicalNoteResponse {
@@ -136,6 +160,14 @@ export interface ClinicalNoteResponse {
   assertion_type: AssertionType;
   synthetic: boolean;
   chunks: NoteChunkResponse[];
+  source_note_id: string | null;
+  dataset_id: string | null;
+  dataset_version: string | null;
+  import_manifest_id: string | null;
+  imported_at: string | null;
+  timestamp: string | null;
+  timestamp_basis: "authored_at" | "imported_at";
+  provenance: Provenance | null;
 }
 
 export interface StructuredRecordSummary {
@@ -161,6 +193,9 @@ export interface TextNoteImportOutcome {
   encounter_id: string | null;
   chunk_count: number;
   issues: string[];
+  requested_patient_id: string | null;
+  requested_encounter_id: string | null;
+  unlinked_authorized: boolean;
 }
 
 export interface TextImportReport {

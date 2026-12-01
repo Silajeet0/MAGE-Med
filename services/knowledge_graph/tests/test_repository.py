@@ -46,6 +46,28 @@ def test_schema_migration_is_static_idempotent_and_versioned() -> None:
     assert any("HAS_OBSERVATION" in query and "IS UNIQUE" in query for query in ddl_queries)
 
 
+def test_retrieval_expansion_uses_scoped_read_only_parameters_and_timeout():
+    from neo4j import Query
+
+    driver = Mock()
+    driver.execute_query.side_effect = [_result(PATIENT_ID), SimpleNamespace(records=[])]
+    repository = Neo4jGraphRepository(driver, database="neo4j")
+    assert (
+        repository.expand_retrieval(PATIENT_ID, [OBSERVATION_ID], hops=2, timeout_seconds=4) == []
+    )
+    call = driver.execute_query.call_args
+    query = call.args[0]
+    assert isinstance(query, Query) and query.timeout == 4
+    assert "*1..2" in query.text and "r.patient_id = $patient_id" in query.text
+    assert str(PATIENT_ID) not in query.text and str(OBSERVATION_ID) not in query.text
+    assert call.kwargs["parameters_"]["seed_ids"] == [str(OBSERVATION_ID)]
+    assert call.kwargs["routing_"] == "r"
+    assert all(word not in query.text.upper() for word in ("DELETE", "MERGE", "CREATE"))
+    for kwargs in ({"hops": 3}, {"limit": 501}, {"timeout_seconds": 0}):
+        with pytest.raises(ValueError):
+            repository.expand_retrieval(PATIENT_ID, [OBSERVATION_ID], **kwargs)
+
+
 def test_node_upsert_is_allowlisted_parameterized_and_nonconfirmed() -> None:
     driver = Mock()
     hypothesis_id = UUID("41000000-0000-4000-8000-000000000001")

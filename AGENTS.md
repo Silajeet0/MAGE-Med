@@ -20,10 +20,10 @@ Mandatory technologies are:
 - Neo4j multi-tier knowledge graph;
 - FAISS vector retrieval and pretrained transformer embeddings;
 - hybrid GraphRAG and a local Ollama-compatible LLM;
-- exactly three specialized clinical agents: Structured Clinical Data Agent, Clinical Text Agent, and Evidence Agent;
+- exactly three specialized agents: Clinical Context Agent, Medical Evidence Agent, and Verification Agent (user-requested role revision; see `docs/ADR_001_THREE_AGENT_REVISION.md`);
 - a custom bounded Agent Harness;
 - one genuine protocol-compatible MCP server;
-- the Evidence Agent as one independently running, protocol-compatible A2A service;
+- an independently running, protocol-compatible Medical Evidence A2A service for bounded local patient evidence (latest user request; see `docs/ADR_002_A2A_PATIENT_EVIDENCE.md`), with minimized reference-only research remaining a future distinct mode;
 - MLflow, lightweight privacy-safe tracing, automated testing, and evaluation.
 
 Out of scope for this PoC are a mandatory FHIR server; DICOM, PACS, Orthanc, and all imaging workflows; Kubernetes; Kafka; PostgreSQL; model training or fine-tuning; autonomous diagnosis, prescribing, treatment, or medical orders; and production hospital deployment. Do not introduce these as required dependencies or acceptance criteria.
@@ -57,7 +57,7 @@ When requirements conflict, follow: system/developer instructions and the curren
 | Generation | Schema-constrained, source-grounded local generation | Ollama-compatible local adapter |
 | Control plane | Policy, state, budgets, routing, verification, review | Custom bounded Agent Harness |
 | Tool plane | Narrow patient-context reads | Exactly one genuine MCP server and protocol client |
-| Agent plane | Independent evidence research | Evidence Agent over genuine A2A |
+| Agent plane | Three bounded roles; independent Medical Evidence | Local Context/Verification, Medical Evidence over genuine A2A; reference-only research remains pending |
 | Clinician UI | Patient selection, timeline, notes, evidence, trace, review | React + TypeScript + Vite + Tailwind |
 | Operations | Versioned evaluations, runs, status, privacy-safe traces | MLflow + lightweight tracing |
 
@@ -65,9 +65,18 @@ The harness is the only workflow orchestrator. MCP is transport, not authorizati
 
 Exactly three specialized agents are allowed in scope:
 
-- **Structured Clinical Data Agent:** builds source-linked temporal summaries from authorized normalized structured records.
-- **Clinical Text Agent:** extracts source-linked statements from authorized notes while preserving negation, uncertainty, temporality, and experiencer.
-- **Evidence Agent:** runs as an independent A2A service and retrieves reference-corpus evidence for a bounded, de-identified question.
+- **Clinical Context Agent:** reads authorized structured history and notes through MCP, retaining source-linked chronology, missingness, negation, uncertainty and experiencer.
+- **Medical Evidence Agent:** retrieves authorized patient evidence through hybrid GraphRAG/MCP, preserving provenance and conservative supporting/potentially contradictory evidence groups. Patient-corpus retrieval must never be presented as external guideline knowledge.
+- **Verification Agent:** uses a harness-approved deterministic verifier to check citations, sources, patient scope, unsupported assertions and output consistency. The harness independently repeats verification gates; this agent cannot approve itself.
+
+The user's explicit three-agent request supersedes the earlier role split. See
+`docs/ADR_001_THREE_AGENT_REVISION.md` for version/legacy compatibility and the
+remaining reference-corpus/A2A dependency. No extra agent is authorized.
+
+The subsequent explicit A2A request moves the existing Medical Evidence role to
+an independent local service; see `docs/ADR_002_A2A_PATIENT_EVIDENCE.md`. The main
+harness retains all tool authority and sends only bounded authorized MCP spans,
+not a wholesale chart. This is patient evidence, not reference-corpus research.
 
 The harness may deterministically compose and validate their artifacts into a clinician-review packet; that composer is not another agent. Do not add general-purpose or autonomous agents without an explicit scope revision.
 
@@ -162,7 +171,9 @@ Agents receive the minimum authorized context and cannot directly access SQLite,
 
 The single MCP server exposes narrow, typed, read-only clinical-context tools. Both harness and server independently enforce patient/operation scope. It must not expose arbitrary SQL/Cypher, general filesystem/network access, shell execution, record mutation, or clinical actions. Use an official/supported MCP SDK and prove tool discovery, invocation, denial, and trace propagation over the real protocol.
 
-The Evidence Agent is a separately started process/service with an Agent Card/capability declaration, genuine A2A task exchange, status transitions, structured evidence artifacts, failure/cancellation handling, authorization propagation, and trace correlation. It receives a minimized question and non-identifying clinical concepts by default—not a wholesale patient chart. It can query only the versioned reference corpus through bounded adapters. Prove the boundary with protocol-level tests; a Python call or custom REST endpoint labeled “A2A” is not acceptable.
+The current Medical Evidence service must use an official A2A SDK with genuine Agent Card/task/status/artifact exchange and patient/task/trace/purpose authorization. Its two-stage task receives a minimized request, asks for its fixed two tools, and consumes selected authentic context returned by the main harness's authorized MCP reads. It has no clinical database, model or unrestricted tool client. Prove discovery, invocation, scope denial, failure/cancellation and trace propagation across a real process boundary; Python calls or custom REST labeled “A2A” are unacceptable.
+
+When the future reference-research mode is introduced, it must use a distinct minimized, non-identifying question and versioned reference-only retrieval contract—not a patient chart. Current patient-corpus A2A does not satisfy or simulate that missing reference knowledge capability.
 
 ## 9. Retrieval, generation, and evaluation integrity
 

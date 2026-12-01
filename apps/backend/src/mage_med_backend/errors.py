@@ -5,6 +5,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from mage_med_agent_harness.state import HarnessError
 from mage_med_contracts import ErrorBody, ErrorResponse
 from starlette.exceptions import HTTPException
 
@@ -25,15 +26,27 @@ def _response(*, request: Request, code: str, message: str, status_code: int) ->
 def register_error_handlers(app: FastAPI) -> None:
     """Register stable, non-sensitive error envelopes."""
 
+    @app.exception_handler(HarnessError)
+    async def handle_harness_error(request: Request, exc: HarnessError) -> JSONResponse:
+        return _response(
+            request=request,
+            code=exc.code,
+            message="Workflow operation could not be completed",
+            status_code=404 if exc.code in {"workflow_not_found", "review_not_found"} else 409,
+        )
+
     @app.exception_handler(HTTPException)
     async def handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse:
         message = exc.detail if isinstance(exc.detail, str) else "Request failed"
-        return _response(
+        response = _response(
             request=request,
             code="http_error",
             message=message,
             status_code=exc.status_code,
         )
+        if exc.headers:
+            response.headers.update(exc.headers)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(request: Request, _: RequestValidationError) -> JSONResponse:

@@ -28,7 +28,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             extra={
                 "request_id": request_id,
                 "method": request.method,
-                "path": request.url.path,
+                "path": getattr(request.scope.get("route"), "path", "unmatched"),
                 "status_code": response.status_code,
                 "duration_ms": round((perf_counter() - started) * 1000, 2),
             },

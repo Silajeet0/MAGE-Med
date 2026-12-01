@@ -14,6 +14,7 @@ from mage_med_contracts import (
     TextImportReport,
 )
 
+from mage_med_backend.clinical_data.routes import PatientScopeHeader, enforce_patient_scope
 from mage_med_backend.importing.text_service import (
     ClinicalContextNotFound,
     ClinicalTextService,
@@ -71,6 +72,8 @@ def create_text_router(service: ClinicalTextService, *, max_bytes: int) -> APIRo
         ] = "local-clinical-text",
         dataset_version: Annotated[str, Form(min_length=1, max_length=128)] = "1",
         synthetic: Annotated[bool, Form()] = False,
+        allow_unlinked: Annotated[bool, Form()] = False,
+        note_id: Annotated[str | None, Form(min_length=1, max_length=512)] = None,
         synthetic_seed: Annotated[int | None, Form()] = None,
         patient_id: Annotated[UUID | None, Form()] = None,
         encounter_id: Annotated[UUID | None, Form()] = None,
@@ -91,6 +94,7 @@ def create_text_router(service: ClinicalTextService, *, max_bytes: int) -> APIRo
         defaults = None
         if source_format is SourceFormat.TXT:
             defaults = {
+                "id": note_id,
                 "patient_id": str(patient_id) if patient_id else None,
                 "encounter_id": str(encounter_id) if encounter_id else None,
                 "note_type": note_type.value,
@@ -110,6 +114,7 @@ def create_text_router(service: ClinicalTextService, *, max_bytes: int) -> APIRo
                 synthetic_seed=synthetic_seed,
                 actor_id="local-api-upload",
                 txt_defaults=defaults,
+                allow_unlinked=allow_unlinked,
             )
         except TextImportRejected as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -121,7 +126,11 @@ def create_text_router(service: ClinicalTextService, *, max_bytes: int) -> APIRo
         response_model=PatientClinicalContextResponse,
         responses={404: {"model": ErrorResponse}},
     )
-    async def get_patient_context(patient_id: UUID) -> PatientClinicalContextResponse:
+    async def get_patient_context(
+        patient_id: UUID,
+        patient_scope: PatientScopeHeader = None,
+    ) -> PatientClinicalContextResponse:
+        enforce_patient_scope(patient_id, patient_scope)
         try:
             return service.get_patient_context(patient_id)
         except ClinicalContextNotFound as exc:
@@ -132,7 +141,12 @@ def create_text_router(service: ClinicalTextService, *, max_bytes: int) -> APIRo
         response_model=ClinicalNoteResponse,
         responses={404: {"model": ErrorResponse}},
     )
-    async def get_note(patient_id: UUID, note_id: UUID) -> ClinicalNoteResponse:
+    async def get_note(
+        patient_id: UUID,
+        note_id: UUID,
+        patient_scope: PatientScopeHeader = None,
+    ) -> ClinicalNoteResponse:
+        enforce_patient_scope(patient_id, patient_scope)
         try:
             return service.get_note(patient_id, note_id)
         except ClinicalContextNotFound as exc:

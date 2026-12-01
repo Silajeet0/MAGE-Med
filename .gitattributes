@@ -1,0 +1,2 @@
+# Keep fixture checksums and formatter output stable across operating systems.
+* text=auto eol=lf

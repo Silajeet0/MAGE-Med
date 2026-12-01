@@ -55,15 +55,22 @@ External medical literature, terminology, and biomedical knowledge form a refere
 | Agents | Exactly three specialized clinical agents |
 | Orchestration | Custom bounded Agent Harness |
 | Tool protocol | One genuine MCP server |
-| Agent protocol | One independently running A2A Evidence Agent |
+| Agent protocol | Genuine independent A2A Medical Evidence service; reference-only research remains pending |
 | Operations | MLflow and lightweight privacy-safe tracing |
 | Quality | Automated tests and reproducible evaluation |
 
 The three specialized agents are:
 
-1. **Structured Clinical Data Agent** — creates a temporal, source-linked summary of authorized structured records.
-2. **Clinical Text Agent** — extracts and summarizes source-linked statements while retaining negation, temporality, uncertainty, and experiencer.
-3. **Evidence Agent** — independently deployed over A2A; retrieves and returns bounded, source-linked reference evidence.
+1. **Clinical Context Agent** — reads structured history and notes through approved MCP tools and builds an exact source-linked chronological case summary with missing information.
+2. **Medical Evidence Agent** — uses hybrid GraphRAG through approved MCP tools and returns source-linked evidence, exact support and potential conflicts.
+3. **Verification Agent** — checks citations, source existence, patient scope, unsupported assertions and structured consistency using deterministic harness capabilities.
+
+These roles follow the explicit user revision in [ADR 001](ADR_001_THREE_AGENT_REVISION.md).
+The current Medical Evidence implementation searches patient records/notes, not
+external literature. The user's subsequent request moves that existing patient
+mode over genuine independent A2A ([ADR 002](ADR_002_A2A_PATIENT_EVIDENCE.md)).
+Curated reference retrieval and a distinct reference-only research contract
+remain future dependencies; they are not claimed by patient-corpus A2A.
 
 The custom harness orchestrates these agents and deterministically validates/composes their artifacts. It is not a fourth agent.
 
@@ -81,9 +88,9 @@ The canonical demonstration uses one clearly labeled synthetic patient and runs 
 4. Reference documents are chunked, embedded with a pinned pretrained transformer, and indexed in a versioned FAISS index.
 5. The clinician selects the synthetic patient and enters a bounded clinical evidence question; no diagnosis or treatment action is requested.
 6. The Agent Harness creates an auditable workflow, enforces patient/purpose scope and budgets, and invokes the one real MCP server for read-only patient context.
-7. The Structured Clinical Data Agent returns a source-linked temporal summary. The Clinical Text Agent returns source-linked extracted statements with negation and uncertainty preserved.
-8. The harness sends a minimized, non-identifying evidence question to the independently running Evidence Agent through genuine A2A task exchange.
-9. The Evidence Agent performs bounded hybrid retrieval across Neo4j reference tiers and FAISS, returning exact corpus/document/chunk IDs, supporting and contradicting evidence, and missing-evidence signals.
+7. The Clinical Context Agent returns source-linked chronological structured facts and exact note spans with missingness and uncertainty preserved.
+8. The Medical Evidence Agent performs bounded hybrid retrieval through MCP over patient evidence. A future reference-only research mode must use a minimized question and genuine A2A; it is not implemented by local calls.
+9. The Verification Agent checks sources, citations, patient scope and consistency. Exact support, potential conflicts, incomplete coverage and human-review uncertainty remain explicit.
 10. If the configured local Ollama-compatible model is available, the harness produces a schema-valid draft synthesis grounded only in authorized artifacts; otherwise it displays a real `unavailable` state and does not substitute canned output.
 11. Verification checks every displayed citation against the retrieved span and marks unsupported claims or schema failures. The UI shows the patient timeline, notes, evidence, provenance, agent/tool trace, uncertainty, and service status.
 12. The draft remains `pending_clinician_review` until the authenticated user explicitly accepts or rejects it. The backend records the action in an audit trail. No treatment, prescription, medical order, or final diagnosis is emitted.

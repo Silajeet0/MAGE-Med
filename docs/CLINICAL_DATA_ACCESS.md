@@ -21,6 +21,8 @@ deferred.
 - `GET /api/v1/patients/{id}/timeline`
 - `GET /api/v1/patients/{id}/observations`
 - `GET /api/v1/patients/{id}/notes`
+- `GET /api/v1/patients/{id}/notes/{note_id}`
+- `GET /api/v1/patients/{id}/notes/{note_id}/chunks/{chunk_id}`
 - `GET /api/v1/sources/{id}?patient_id={patient-id}`
 - `GET /api/v1/data-quality?dataset_id={dataset-id}`
 - `GET /api/v1/data-quality/report?dataset_id={dataset-id}` (plain text)
@@ -71,3 +73,8 @@ uv run mage-med data-quality-report --dataset-id mage-med-synthetic-r4
 
 No LLM, embedding model, graph projection, medical inference, or external network
 request is involved in this layer.
+
+Note and chunk reads include dataset/source provenance and explicit synthetic
+status. New chunks preserve cleaned and original note offsets; legacy chunks
+remain labeled with unavailable original offsets. See `CLINICAL_TEXT_INGESTION.md`
+for strict linkage, timestamp fallback, chunking and migration contracts.

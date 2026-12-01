@@ -12,6 +12,7 @@ from mage_med_contracts import (
     NotePage,
     ObservationPage,
     PatientDetail,
+    PatientNoteChunkResponse,
     PatientPage,
     SourceProvenance,
     TimelinePage,
@@ -23,7 +24,7 @@ from mage_med_backend.clinical_data.service import ClinicalDataNotFound, Clinica
 PatientScopeHeader = Annotated[UUID | None, Header(alias="X-Patient-Scope")]
 
 
-def _enforce_scope(path_patient_id: UUID, header_patient_id: UUID | None) -> None:
+def enforce_patient_scope(path_patient_id: UUID, header_patient_id: UUID | None) -> None:
     if header_patient_id is not None and header_patient_id != path_patient_id:
         raise HTTPException(status_code=403, detail="patient scope does not match the request")
 
@@ -49,7 +50,7 @@ def create_clinical_data_router(service: ClinicalDataService) -> APIRouter:
     async def get_patient(
         patient_id: UUID, patient_scope: PatientScopeHeader = None
     ) -> PatientDetail:
-        _enforce_scope(patient_id, patient_scope)
+        enforce_patient_scope(patient_id, patient_scope)
         try:
             return service.get_patient(patient_id)
         except ClinicalDataNotFound as exc:
@@ -71,7 +72,7 @@ def create_clinical_data_router(service: ClinicalDataService) -> APIRouter:
         date_to: date | None = None,
         sort: Literal["asc", "desc"] = "desc",
     ) -> TimelinePage:
-        _enforce_scope(patient_id, patient_scope)
+        enforce_patient_scope(patient_id, patient_scope)
         if date_from and date_to and date_to < date_from:
             raise HTTPException(status_code=422, detail="date_to must not precede date_from")
         try:
@@ -104,7 +105,7 @@ def create_clinical_data_router(service: ClinicalDataService) -> APIRouter:
         date_from: date | None = None,
         date_to: date | None = None,
     ) -> ObservationPage:
-        _enforce_scope(patient_id, patient_scope)
+        enforce_patient_scope(patient_id, patient_scope)
         try:
             return service.get_observations(
                 patient_id,
@@ -134,7 +135,7 @@ def create_clinical_data_router(service: ClinicalDataService) -> APIRouter:
         date_from: date | None = None,
         date_to: date | None = None,
     ) -> NotePage:
-        _enforce_scope(patient_id, patient_scope)
+        enforce_patient_scope(patient_id, patient_scope)
         try:
             return service.get_notes(
                 patient_id,
@@ -149,6 +150,23 @@ def create_clinical_data_router(service: ClinicalDataService) -> APIRouter:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @router.get(
+        "/patients/{patient_id}/notes/{note_id}/chunks/{chunk_id}",
+        response_model=PatientNoteChunkResponse,
+        responses={403: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+    )
+    async def get_note_chunk(
+        patient_id: UUID,
+        note_id: UUID,
+        chunk_id: UUID,
+        patient_scope: PatientScopeHeader = None,
+    ) -> PatientNoteChunkResponse:
+        enforce_patient_scope(patient_id, patient_scope)
+        try:
+            return service.get_note_chunk(patient_id, note_id, chunk_id)
+        except ClinicalDataNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @router.get(
         "/sources/{source_id}",
         response_model=SourceProvenance,
         responses={403: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
@@ -159,7 +177,7 @@ def create_clinical_data_router(service: ClinicalDataService) -> APIRouter:
         patient_scope: PatientScopeHeader = None,
         include_content: bool = False,
     ) -> SourceProvenance:
-        _enforce_scope(patient_id, patient_scope)
+        enforce_patient_scope(patient_id, patient_scope)
         try:
             return service.get_source(
                 source_id, patient_id=patient_id, include_content=include_content

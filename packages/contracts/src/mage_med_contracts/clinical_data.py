@@ -167,6 +167,9 @@ class NoteReference(ReadModel):
     content_origin: NoteContentOrigin
     chunk_count: int
     source: SourceLink
+    synthetic: bool | None = None
+    dataset_id: str | None = None
+    source_note_id: str | None = None
 
 
 class NotePage(ReadModel):

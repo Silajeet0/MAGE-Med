@@ -16,10 +16,10 @@ flowchart LR
     Harness --> MCPClient[MCP client]
     MCPClient <-->|genuine MCP protocol| MCP[One Clinical Context MCP server]
     MCP --> SQLite
-    Harness --> SDA[Structured Clinical Data Agent]
-    Harness --> CTA[Clinical Text Agent]
-    Harness <-->|genuine A2A protocol| EA[Independent Evidence Agent]
-    EA --> GraphRAG[Hybrid GraphRAG]
+    Harness --> SDA[Clinical Context Agent]
+    Harness --> CTA[Verification Agent]
+    Harness <-->|genuine A2A tasks/artifacts| EA[Independent Medical Evidence Agent]
+    MCP --> GraphRAG[Hybrid GraphRAG]
     GraphRAG --> Neo4j[(Neo4j multi-tier KG)]
     GraphRAG --> FAISS[(FAISS reference index)]
     SDA --> Harness
@@ -112,7 +112,31 @@ conditions, note provenance, and visualization JSON. See `docs/GRAPH_SYNC.md`.
 
 ### 4.5 FAISS and embeddings
 
-A pinned pretrained transformer embeds reference-corpus chunks. FAISS provides local vector similarity retrieval. The persisted index is tied to a manifest containing corpus checksum, chunker version, embedding model/revision, dimensions, normalization, index configuration, and artifact checksum. Patient records are not silently added to the reference index.
+A pinned pretrained Sentence Transformers model embeds reference documents/chunks
+and, as explicitly requested for this slice, imported clinical-note chunks.
+Patient indexes live under `patient/<patient-id>/<index-id>`; reference indexes
+live under `reference/<corpus-scope-hash>/<index-id>`. Their SQLite source tables,
+scope checks and manifests are distinct. Patient records never enter a reference
+index. This extends the original reference-only indexing plan within the user's
+requested patient-note scope; it does not add a patient-data modality.
+
+The default is CPU-only `sentence-transformers/all-MiniLM-L6-v2`, pinned to an
+immutable revision, Apache-2.0 licensed, producing 384-dimensional normalized
+vectors. An explicit setup command caches safe weights and checksums; inference
+loads only verified local files, with no remote code or automatic download.
+Long inputs use bounded tokenizer overflow windows and a length-weighted mean
+of normalized window vectors, then final L2 normalization. The model is never
+trained or fine-tuned. A typed provider interface permits later replacement.
+
+FAISS `IndexFlatIP` artifacts are immutable projections. SQLite owns manifests,
+ordered source mappings, source/document checksums, offsets, model/runtime and
+preprocessing versions, CPU settings, and measured inference/load timings.
+Publication rechecks source freshness in a SQLite writer transaction. Readers
+verify trusted manifest/file checksums before FAISS deserialization and reject
+missing, corrupt, stale or incompatible projections. Explicit rebuild creates a
+new generation and preserves earlier artifacts. Query results contain exact
+stored spans and cosine similarity, not clinical probabilities, and remain
+pending clinician review. See [embedding operations](EMBEDDINGS.md).
 
 ### 4.6 Hybrid GraphRAG
 
@@ -124,11 +148,40 @@ Hybrid GraphRAG combines:
 4. deterministic rank fusion and source-aware filtering;
 5. explicit supporting, contradicting, missing, and stale evidence groups.
 
-Retrieval scores retain their native meaning and are never presented as clinical probabilities. Every result resolves to an exact stored text span.
+Retrieval scores retain their native meaning and are never presented as clinical probabilities. Every result resolves to a canonical structured fact or an exact stored text span.
+
+The implemented patient retrieval slice additionally uses bounded BM25 keyword
+matching and explicitly separate `vector_only`, `graph_only` and `hybrid` modes.
+It returns canonical structured facts or exact note chunks with native channel
+scores, normalized scores, weighted RRF contributions and verified Neo4j path
+metadata. Temporal/encounter eligibility precedes channel truncation. Canonical
+source snapshots are rechecked after external reads; missing/stale projections
+produce explicit degraded/unavailable states. No LLM answer or clinical stance
+is inferred. Supporting/contradicting groups remain explicitly unassessed;
+curated reference expansion is still a separate incomplete dependency. See
+[retrieval contracts and operations](RETRIEVAL.md).
 
 ### 4.7 Local generation
 
 An adapter talks to an explicitly configured local Ollama-compatible endpoint. It performs capability/availability checks and records model identity, parameters, prompt/schema version, latency, and outcome. Outputs must conform to Pydantic schemas and cite only supplied source IDs. If inference is unavailable or invalid, the workflow reports that state without canned replacement output.
+
+The Milestone 15 implementation uses a provider-independent async interface,
+loopback-only Ollama, model/digest checks, a total deadline/retry budget and
+Pydantic-validated JSON. Patient synthesis consumes authorized GraphRAG evidence
+as untrusted data and verifies exact note excerpts or canonical source values.
+Per-finding citations are checked and aggregate supporting IDs are composed
+deterministically. Candidates remain source-backed unverified hypotheses; all
+results require clinician review and never become observed facts automatically.
+See [generation contracts and operations](GENERATION.md).
+
+The requested deterministic verification slice now resolves current canonical
+sources independently of client-supplied text, checks citation/record identity,
+patient scope, hashes, time and duplicate claims, and reports missing data and
+potential conflicts. Synthesis includes this report; standalone verification is
+read-only. Reference integrity is distinct from factual entailment, which always
+requires human review. Versioned synthetic cases evaluate those software gates,
+without claiming clinical accuracy or a completed agent workflow. See
+[verification and reproducible evaluations](EVIDENCE_VERIFICATION.md).
 
 ## 5. Agent topology and permissions
 
@@ -139,11 +192,10 @@ flowchart TB
     Harness -->|authorized read tools| MCPClient[MCP client]
     MCPClient -->|real MCP| ContextServer[Single Clinical Context MCP server]
     ContextServer -->|recheck patient and operation scope| Store[(SQLite)]
-    Harness --> StructuredAgent[1. Structured Clinical Data Agent]
-    Harness --> TextAgent[2. Clinical Text Agent]
-    Harness -->|minimized question + concepts| A2AClient[A2A client]
-    A2AClient -->|real A2A task| EvidenceAgent[3. Independent Evidence Agent]
-    EvidenceAgent --> Retrieval[Bounded reference retrieval]
+    Harness --> StructuredAgent[1. Clinical Context Agent]
+    Harness <-->|genuine A2A| EvidenceAgent[2. Independent Medical Evidence Agent]
+    Harness --> TextAgent[3. Verification Agent]
+    ContextServer --> Retrieval[Bounded patient hybrid retrieval]
     StructuredAgent --> Validate[Schema + provenance validation]
     TextAgent --> Validate
     EvidenceAgent -->|structured artifact| Validate
@@ -155,19 +207,75 @@ flowchart TB
 
 The custom harness is an explicit state machine with limits for steps, wall time, retries, tokens, retrieved items, and tool calls. It owns cancellation, idempotency, correlation IDs, artifact validation, verification, and review transitions. It is not an agent.
 
+Milestone 16 implements this control plane in `services/agent_harness`, with
+application-owned SQLite and canonical-verifier adapters. The current
+`source_review` workflow performs deterministic structured/note reads and
+verification checkpoints, then pauses for authenticated review. It does not
+pretend to invoke agents or protocols. Milestone 18 adds the user-revised three
+roles with exactly three independent workflows and `three_agent_review` v2.0.0;
+see [SPECIALIZED_AGENTS.md](SPECIALIZED_AGENTS.md) and the explicit scope/version
+decision in [ADR 001](ADR_001_THREE_AGENT_REVISION.md). A private local bearer credential, explicit patient scope and
+fixed research-review purpose gate every harness API. See [AGENT_HARNESS.md](AGENT_HARNESS.md).
+
 Agents cannot access databases, filesystems, networks, models, or tools except through harness-provided bounded adapters. They cannot spawn agents, grant permission, mutate clinical source records, approve output, prescribe, order, or issue a final diagnosis.
 
-The Structured Clinical Data Agent and Clinical Text Agent run inside the application boundary under the harness. The Evidence Agent starts independently and uses the genuine A2A protocol with capability discovery, task states, structured artifacts, errors/cancellation, propagated scope, and trace correlation.
+All three roles run under the harness; Medical Evidence now delegates to an
+independently started A2A service. Clinical Context reads structured
+facts and note chunks over genuine MCP, preserving exact chronology and text.
+Medical Evidence invokes graph and hybrid MCP tools; its corpus is explicitly
+patient records/notes, not external literature. Verification invokes one local
+read-only deterministic verifier capability. Agent outputs are typed, bounded,
+source-linked pending artifacts. The harness re-verifies canonical reports and
+checks output consistency before review. No LLM is needed for this slice.
+Medical Evidence/combined workflows are v3.0.0; the local roles remain v2.0.0.
+See [A2A.md](A2A.md) and [ADR 002](ADR_002_A2A_PATIENT_EVIDENCE.md).
 
 ## 6. MCP boundary
 
-There is exactly one MCP server: the Clinical Context MCP server. Its narrow, typed, read-only tools are finalized during the MCP milestone and may include scoped timeline retrieval, supported structured-record retrieval, and note/source retrieval. Tool names and schemas are versioned.
+There is exactly one MCP server: the Clinical Context MCP server, implemented
+with official `mcp==2.3.0` Streamable HTTP at `/mcp` in the existing backend.
+Its five versioned typed tools are `get_patient_summary`,
+`get_patient_observations`, `get_patient_notes`,
+`query_patient_knowledge_graph` and `search_clinical_evidence`. They use real
+SQLite clinical services and the existing graph/hybrid retriever; no arbitrary
+database query or write operation is exposed. The SDK owns protocol negotiation,
+transport and dispatch; Pydantic validates advertised input/output contracts.
 
 The harness authorizes before invocation; the server independently authenticates and rechecks patient, purpose, and operation scope. The server exposes no arbitrary SQL/Cypher, general filesystem or network access, shell execution, mutation, prescribing, ordering, or approval tools. Acceptance requires SDK-based discovery and invocation over the real protocol, including denial and unavailable-server cases.
 
+Milestone 17 adds the harness's official SDK client and `mcp_source_review`
+workflow. Five real tool calls alternate with canonical evidence checkpoints
+and pause for review. Short-lived out-of-band signed workflow credentials bind
+patient, tool permissions, purpose, deadline and trace UUID. The server rechecks
+the active persisted workflow and current step/agent grants independently;
+MCP request `_meta` carries the same trace UUID. This local capability scheme
+does not simulate OAuth discovery or an identity provider. SDK/server tracing
+does not export patient payloads; protocol events enter the existing immutable
+content-free ledger. No direct-call fallback satisfies or replaces MCP.
+Real socket tests and a separate CLI process prove discovery/invocation,
+schema/scope denial, timeout and server unavailability. See [MCP.md](MCP.md).
+
 ## 7. A2A boundary
 
-The Evidence Agent is the one independently running A2A agent. It publishes a versioned Agent Card/capability declaration and accepts a minimized evidence-retrieval task. Default payloads contain a research question, authorized non-identifying clinical concepts, constraints, and correlation/scope claims—not patient narratives or a wholesale chart.
+The current Medical Evidence service uses official `a2a-sdk==1.3.1` with protocol
+1.0 JSON-RPC. SDK route factories serve its Agent Card and dispatch task messages,
+GetTask polling and cancellation. The main harness submits a minimal request;
+INPUT_REQUIRED asks for exactly graph/hybrid reads, which the harness authorizes
+and executes over its existing MCP connection. A continuation carries only those
+selected source spans. The independent handler returns a typed A2A artifact and
+the harness independently validates canonical sources before review. It never
+executes Medical Evidence locally if A2A is unavailable.
+
+Signed, expiring delegation capabilities bind payload hash and patient/workflow/
+task/trace/purpose to the workflow deadline. SDK user ownership isolates task
+retrieval/cancellation. The remote process receives no clinical database/model
+client or MCP signing key. Its SDK task cache is ephemeral; main metadata and
+pending artifacts remain durable in SQLite. No distributed infrastructure is
+introduced. See [A2A.md](A2A.md) for limits, failure states and real protocol tests.
+
+Reference-only research remains pending the curated corpus and a distinct
+non-identifying question contract. Current patient-scoped A2A is not external
+medical literature knowledge and does not claim that capability.
 
 It returns structured artifacts containing query interpretation, exact evidence source IDs and spans, ranks/scores, supporting/contradicting groups, limitations, corpus/index versions, and status. Both caller and agent validate scope. A direct Python function or ad hoc REST endpoint does not satisfy this design.
 
@@ -175,29 +283,34 @@ It returns structured artifacts containing query interpretation, exact evidence 
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Created
-    Created --> Authorized: policy and scope pass
-    Created --> Denied: policy or scope fail
-    Authorized --> GatheringContext
-    GatheringContext --> DelegatingEvidence
-    DelegatingEvidence --> Verifying
-    Verifying --> PendingClinicianReview: valid bounded artifacts
-    GatheringContext --> Failed: timeout/error/budget
-    DelegatingEvidence --> Failed: A2A/retrieval failure
-    Verifying --> Failed: schema/citation/policy failure
-    Authorized --> Cancelled: cancellation
-    GatheringContext --> Cancelled: cancellation
-    DelegatingEvidence --> Cancelled: cancellation
-    PendingClinicianReview --> Accepted: explicit authenticated action
-    PendingClinicianReview --> Rejected: explicit authenticated action
-    Denied --> [*]
-    Failed --> [*]
-    Cancelled --> [*]
-    Accepted --> [*]
-    Rejected --> [*]
+    [*] --> PENDING
+    PENDING --> RUNNING: authorized execute
+    RUNNING --> VERIFYING: persist step artifact
+    VERIFYING --> RUNNING: passed checkpoint, more steps
+    VERIFYING --> AWAITING_REVIEW: passed final checkpoint
+    AWAITING_REVIEW --> COMPLETED: authenticated accept, fresh sources
+    AWAITING_REVIEW --> FAILED: reject or changed/unavailable sources
+    PENDING --> FAILED: interrupted control
+    RUNNING --> FAILED: policy, budget, timeout or adapter failure
+    VERIFYING --> FAILED: evidence verification failure
+    PENDING --> CANCELLED
+    RUNNING --> CANCELLED
+    VERIFYING --> CANCELLED
+    AWAITING_REVIEW --> CANCELLED
 ```
 
 Retries are bounded and idempotent. Failures and service unavailability remain visible. No transition automatically accepts a recommendation.
+
+These are the implemented wire states. The earlier conceptual phases (context
+gathering and evidence delegation) become bounded registered steps under
+`RUNNING`. A rejected packet is `FAILED/review_rejected`; `COMPLETED` means
+acceptance of the research packet only. Artifact assertion/review classes do not
+become confirmed clinical records. Migration `0007_agent_harness` stores metadata,
+separate pending artifacts and append-only traces; atomic revision predicates
+prevent stale writers from overwriting cancellation/review. Pending and paused
+runs survive process restarts. Interrupted active runs fail after their saved
+deadline rather than replay uncertain work. No public preexisting workflow wire
+contract was replaced.
 
 ## 9. Provenance model
 
@@ -231,7 +344,7 @@ assertion types. This separation prevents a source fact, model claim, and
 clinician decision from being conflated.
 
 SQLite tables mirror these contracts through Alembic revision
-`0004_clinical_text`. Foreign keys bind normalized records to immutable source
+`0005_text_structure`. Foreign keys bind normalized records to immutable source
 artifacts and patient/encounter context. A source-resource mapping preserves each
 FHIR resource JSON, `fullUrl`, source key, normalization outcome, and stable
 normalized target. SQLite remains operational truth; no graph projection or
@@ -257,12 +370,17 @@ TXT, CSV, JSON, and FHIR `DocumentReference` content normalize into
 `ClinicalNote` records in the unstructured clinical-text modality. The source
 artifact retains the exact decoded input; notes retain separate original and
 deterministically cleaned text. Stable chunks reference exact cleaned-text
-character offsets and checksums. Optional section headings are deterministic
-metadata, not model extraction.
+character offsets and checksums. Versioned section/paragraph/sentence-aware
+chunks additionally retain alignment to decoded original note text. Existing
+chunks remain explicitly legacy after migration `0005_text_structure`. Section
+headings and punctuation boundaries are deterministic metadata, not model
+extraction.
 
 Direct note linkage accepts only existing canonical patient/encounter UUIDs.
-Missing mappings keep notes unlinked; mismatched patient/encounter mappings clear
-both links. FHIR linkage uses the same explicit reference resolver as structured
+Missing/nonexistent mappings reject direct TXT/CSV/JSON imports unless the
+caller explicitly enables `allow_unlinked`; requested IDs and that decision are
+preserved. Mismatched existing patient/encounter mappings always reject. Note and
+individual chunk reads enforce patient/note scope. FHIR linkage uses the same explicit reference resolver as structured
 resources. Patient context retrieval is server-scoped by patient UUID and returns
 source summaries for structured records plus linked notes/chunks.
 
@@ -297,9 +415,17 @@ Evaluation compares deterministic structured/vector baselines and the hybrid wor
 
 ## 13. Architectural decisions fixed for the PoC
 
+Milestone 21's runnable `clinical_intelligence` v1 flow is Context (three MCP
+reads), workflow graph MCP read, independent A2A Medical Evidence (two approved
+MCP reads mediated by the harness), local synthesis on the collected evidence,
+Verification Agent and deterministic review-packet composition. Every step
+passes a harness verification checkpoint. Synthesis/composition are explicit
+bounded operations, not extra agents or disguised read tools. Source tables
+remain untouched. See [CLINICAL_WORKFLOW.md](CLINICAL_WORKFLOW.md).
+
 1. Exactly two patient modalities; FHIR is a format and the reference corpus is separate.
 2. SQLite is operational truth; Neo4j and FAISS are derived, rebuildable stores.
-3. Exactly three specialized agents; the Evidence Agent is the independently running A2A service.
+3. Exactly Clinical Context, Medical Evidence and Verification. Medical Evidence runs independently over genuine A2A; reference-only research remains a separate pending corpus/contract dependency.
 4. Exactly one read-only clinical-context MCP server.
 5. A custom deterministic harness, rather than an autonomous planning framework, owns policy and execution.
 6. Local pretrained embeddings and a local Ollama-compatible LLM prevent default patient-data egress.

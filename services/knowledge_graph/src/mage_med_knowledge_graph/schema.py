@@ -4,13 +4,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
-from neo4j import Driver
+from neo4j import Driver, Query
 
 from mage_med_knowledge_graph.models import RelationKind
 
 
 class QueryDriver(Protocol):
-    def execute_query(self, query_: str, **kwargs: object) -> object: ...
+    def execute_query(self, query_: str | Query, **kwargs: object) -> object: ...
 
 
 @dataclass(frozen=True)

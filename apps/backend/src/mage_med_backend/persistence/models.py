@@ -50,6 +50,54 @@ class Base(DeclarativeBase):
     """Declarative metadata used by Alembic and persistence tests."""
 
 
+class WorkflowRecord(Base):
+    """Operational control metadata, separate from confirmed clinical tables."""
+
+    __tablename__ = "harness_workflows"
+    __table_args__ = (
+        UniqueConstraint("patient_id", "actor_id", "idempotency_key", name="uq_harness_request"),
+        CheckConstraint("revision >= 0", name="ck_harness_revision"),
+        CheckConstraint(
+            "status IN ('PENDING','RUNNING','VERIFYING','AWAITING_REVIEW',"
+            "'COMPLETED','FAILED','CANCELLED')",
+            name="ck_harness_status",
+        ),
+    )
+    internal_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    patient_id: Mapped[str] = mapped_column(
+        ForeignKey("patients.internal_id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    actor_id: Mapped[str] = mapped_column(String(96), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(36), nullable=False)
+    revision: Mapped[int] = mapped_column(nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    state_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    verification_json: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    review_json: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+
+
+class WorkflowArtifactRecord(Base):
+    """Pending extracted/model artifacts; review never promotes them into records."""
+
+    __tablename__ = "harness_artifacts"
+    workflow_id: Mapped[str] = mapped_column(
+        ForeignKey("harness_workflows.internal_id", ondelete="RESTRICT"), primary_key=True
+    )
+    sequence: Mapped[int] = mapped_column(primary_key=True)
+    artifact_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
+class WorkflowTraceRecord(Base):
+    """Append-only, content-free event ledger with monotone per-run sequence."""
+
+    __tablename__ = "harness_traces"
+    workflow_id: Mapped[str] = mapped_column(
+        ForeignKey("harness_workflows.internal_id", ondelete="RESTRICT"), primary_key=True
+    )
+    sequence: Mapped[int] = mapped_column(primary_key=True)
+    trace_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
 class SourceArtifactRecord(Base):
     """Immutable original file/resource payload."""
 
@@ -311,6 +359,10 @@ class ClinicalNoteChunkRecord(Base):
     section: Mapped[str | None] = mapped_column(String(256))
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
 
+    chunker_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_start_offset: Mapped[int | None] = mapped_column()
+    original_end_offset: Mapped[int | None] = mapped_column()
+
 
 class ClinicalAssertionRecord(PatientEncounterFactRecord):
     __tablename__ = "clinical_assertions"
@@ -326,6 +378,65 @@ class ClinicalAssertionRecord(PatientEncounterFactRecord):
         _string_enum(VerificationStatus, "assertion_verification_status"), nullable=False
     )
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+
+
+class ReferenceDocumentRecord(Base):
+    """Explicitly supplied reference corpus; never populated from patient notes."""
+
+    __tablename__ = "reference_documents"
+    __table_args__ = (
+        UniqueConstraint(
+            "corpus_id", "corpus_version", "source_id", name="uq_reference_document_source"
+        ),
+    )
+    internal_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    corpus_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    corpus_version: Mapped[str] = mapped_column(String(128), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    request_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_text: Mapped[str] = mapped_column(Text, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ReferenceChunkRecord(Base):
+    __tablename__ = "reference_chunks"
+    __table_args__ = (
+        UniqueConstraint("document_id", "chunk_index", name="uq_reference_chunk_index"),
+    )
+    internal_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("reference_documents.internal_id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    chunk_index: Mapped[int] = mapped_column(nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    start_offset: Mapped[int] = mapped_column(nullable=False)
+    end_offset: Mapped[int] = mapped_column(nullable=False)
+    original_start_offset: Mapped[int] = mapped_column(nullable=False)
+    original_end_offset: Mapped[int] = mapped_column(nullable=False)
+    section: Mapped[str | None] = mapped_column(String(256))
+    chunker_version: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class EmbeddingIndexRecord(Base):
+    """Trusted index identity/checksums and exact source-to-vector ordinal mapping."""
+
+    __tablename__ = "embedding_indexes"
+    internal_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    build_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    scope_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    patient_id: Mapped[str | None] = mapped_column(
+        ForeignKey("patients.internal_id", ondelete="RESTRICT")
+    )
+    manifest_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 for table_name in (

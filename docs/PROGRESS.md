@@ -4,16 +4,1584 @@
 
 | Field | Value |
 | --- | --- |
-| Current milestone | 10 — Canonical SQLite-to-Neo4j patient projection |
-| Status | Complete for the requested synchronization scope; deterministic and real-Neo4j gates pass |
+| Current milestone | 21 — Main clinical intelligence workflow, source verification and review |
+| Status | Main workflow acceptance demonstrated in live integration and standalone processes; source-linked packet persisted pending review. 462 broad-regression passes, one timing-test failure corrected and all 24 A2A protocol tests subsequently passed |
 | Application | FastAPI backend and React status frontend are runnable |
-| Persistence | Alembic revision `0004_clinical_text`; canonical two-modality records now have one patient-scoped SQLAlchemy read/domain layer |
+| Persistence | Alembic revision `0007_agent_harness`; canonical sources, isolated reference/embedding projections, workflow metadata, pending artifacts and immutable trace ledger |
 | Knowledge graph | Four-tier schema plus deterministic, atomic SQLite projection, patient-scoped bounded reads, idempotent rebuild, and real Neo4j integration tests implemented |
 | Data | Deterministic FHIR and fictional clinical-text fixtures, all explicitly synthetic; no real patient data |
-| Model inference | Not implemented or run; Ollama guidance only |
-| Clinical use | Research PoC foundation only; no clinical feature or action |
+| Model inference | Genuine pretrained Sentence Transformers plus local Ollama/Qwen CPU inference; no training/fine-tuning or hosted generation |
+| Clinical use | Source-grounded research information synthesis pending clinician review; no autonomous clinical action or clinical validation |
 
-## Current prompt scope
+## Milestone 21 — Main clinical intelligence workflow — 2026-11-27
+
+### Scope and implementation
+
+Read repository AGENTS, scope/architecture/plan/progress, applicable implemented
+services and tests, and Git status. Preserved the existing uncommitted changes.
+This connects the existing vertical slices into `clinical_intelligence` v1.0.0,
+without another agent, autonomous framework, protocol substitute or new dependency.
+The official A2A and Ollama structured-output documentation was rechecked; the
+already pinned SDK/provider adapters are reused. Current Medical Evidence is
+patient-corpus research under ADR 002. External reference knowledge remains pending.
+
+- `packages/contracts/.../intelligence.py`, `intelligence.ts`, harness and
+  generation contracts: typed clinician question, explicit trusted operations,
+  source-bound synthesis selection/origin and a persisted `ClinicalReviewPacket`.
+  Packet validators check patient/workflow/trace/as-of/synthetic scope, source IDs,
+  generated evidence, verification findings and pending review semantics.
+- `apps/backend/.../harness/intelligence.py`, service/store, main/config:
+  registered Context → workflow graph MCP read → independent A2A Medical Evidence
+  → local synthesis → Verification → deterministic packet composition. Exactly
+  three agents run once. The successful path uses 18 steps / seven tool calls,
+  including six real MCP calls and one approved local verification call. The
+  remote agent requests only its fixed graph/hybrid reads; the main harness
+  independently authorizes and mediates those genuine MCP calls before the A2A
+  continuation. All steps have independent harness verification checkpoints.
+- The LLM consumes the collected, canonically checked evidence, not a second
+  hidden retrieval path. Its bounded two-source default retains both patient
+  modalities; all collected sources remain in the final packet. Exact-excerpt
+  grammar, supplied-ID citations, conservative unverified hypotheses, explicit
+  missingness and uncertainty reuse the existing local generation policy.
+- `services/agent_harness/.../registry.py`, engine/state: generation and composition
+  are trusted bounded operations, not agents or read-only tool disguises. The
+  main profile has an explicit separate CPU policy: 24 steps, eight tool calls,
+  16,384 tokens, 600 seconds overall, 180 seconds per step and zero retries.
+  Conservative pre-dispatch reservation and one provider attempt bound generation;
+  actual reported token counts reconcile on success. Failure/unknown usage keeps
+  the reservation marked incomplete. Legacy policies, definition fingerprints,
+  request hashes and deterministic workflows remain unchanged.
+- `apps/backend/.../generation/service.py`, generation provider/Ollama: introduced
+  a typed preselected-evidence boundary, shared claim conversion and per-request
+  attempt cap. Missing models, bad output/citations, changed sources or absent
+  token counts produce explicit failure, never canned output or a review packet.
+- Workflow GET now returns the stored packet with all three artifacts, synthesis,
+  source spans/references, graph/ranking provenance, missingness, warning codes,
+  human-review claim IDs and deterministic reports. Existing authenticated
+  create/execute/cancel/review/artifact/trace routes are reused. Unknown patients,
+  unauthorized scope, missing notes/history, empty retrieval, LLM/A2A outage,
+  invalid citations, deadline and cancellation paths fail closed.
+- Existing SQLite `0007` stores state, separate generated artifacts and immutable
+  traces; no clinical schema migration is needed. No workflow writes clinical
+  records. Review pauses at `AWAITING_REVIEW`. An authenticated accept completes
+  a research packet only and rechecks sources; generated content is never promoted
+  to a diagnosis, medication, order or intervention.
+
+### Actual verification
+
+Commands below use the existing `.venv` and repository-local tool activation.
+All clinical-looking data is versioned fictional synthetic fixture data.
+
+| Command / gate | Actual result |
+| --- | --- |
+| `python -m pytest apps/backend/tests/test_generation.py apps/backend/tests/test_harness.py services/agent_harness/tests services/generation/tests -q` | Initial **182 passed / 2 failed in 109.38 s**. Legacy hash tests needed to exclude the new absent optional question when reconstructing the historical wire payload; production hashes already excluded it. |
+| New workflow unit/protocol tests, first attempts | Initial failure exposed repeated graph reads sharing claim IDs. Added a distinct workflow graph namespace, preserving both contributions. A subsequent test collection failed on an incorrect test-only FAISS import and was corrected to the existing module. |
+| `python -m pytest apps/backend/tests/test_intelligence.py -k 'not complete_synthetic' -x -q --basetemp var/test-tmp/intelligence-third` | **9 passed / 1 failed / 1 deselected in 157.18 s**; the missing-notes test unintentionally included a historical note. Corrected the isolated fixture to explicitly future-date all notes before capturing the workflow snapshot. |
+| `python -m pytest apps/backend/tests/test_intelligence.py -k 'missing_notes or input_auth' apps/backend/tests/test_harness.py -q --basetemp var/test-tmp/intelligence-edge-corrected` | **2 passed / 24 deselected in 21.82 s**, covering missing notes, malformed input, authentication/scope and unknown patient. |
+| `python -m pytest apps/backend/tests/test_intelligence.py -k 'unit_inference or invalid_output or missing_usage' -q --basetemp var/test-tmp/intelligence-output-gates` | **3 passed / 11 deselected in 60.72 s**. Explicit unit inference with real MCP/A2A, persisted packet/review/replay, schema rejection, missing token counts and packet-scope tamper checks. |
+| `python -m pytest apps/backend/tests/test_harness.py -k v1_empty services/generation/tests -q --basetemp var/test-tmp/intelligence-compat` | **2 passed / 34 deselected in 7.63 s**; the name filter selected only the legacy-hash tests. Provider tests are included in the broad run, not claimed from this filtered command. |
+| `python -m pytest apps/backend/tests/test_intelligence.py -k complete_synthetic -q --basetemp var/test-tmp/intelligence-live-first`, with all three real-service flags enabled | **1 passed / 11 deselected in 200.76 s**: authenticated real backend HTTP, SQLite, Neo4j, cached MiniLM/FAISS, genuine MCP, independent A2A process, genuine local Ollama, all three agents, deterministic verification and SQLite packet reload. |
+| `ruff format .`; `ruff check .`; `mypy` | Passed, **182 formatted Python files / 96 typed source files**. |
+| `npm run format`; `npm run format:check`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Passed; shared TypeScript contracts, frontend checks, **2 Vitest tests**, production build. |
+| `uv lock --check`; `uv sync --all-packages --frozen` | Passed: **117 resolved / 111 installed packages checked**, no new dependency or model download. |
+| `python -m alembic -c apps/backend/alembic.ini current` | **0007_agent_harness (head)**. An attempted `mage-med db-current` was rejected by the CLI; corrected to the actual Alembic command. |
+| Full `python -m pytest -q --basetemp var/test-tmp/intelligence-full-live`, all three service flags enabled | **462 passed / 1 failed in 1188.57 s**, no skips. All main workflow and genuine live-service gates passed. The existing 0.5-second A2A timeout test expired during Card discovery before receiving a task ID, then incorrectly expected cancellation. |
+| `python -m pytest services/a2a_evidence_agent/tests -q --basetemp var/test-tmp/intelligence-a2a-timeout-corrected` | **24 passed in 21.85 s** after correcting only the fault-test fixture: a two-second budget establishes task submission before testing cancellation, while a separate delayed-Card test proves discovery timeout never claims cancellation of an unknown task. Replaced the fixture's closed captured log stream. No production protocol behavior was weakened. Ruff/mypy passed again. The 20-minute broad suite was not repeated after this test-only correction; its earlier failure remains recorded above. |
+| `python -m mage_med_backend.cli graph-sync --patient-id 9441a0a3-466d-5e01-9b73-6bfdd016ec69` | Refreshed the primary fictional patient's projection after shared test provenance: **15 nodes / 25 relationships / three concepts / two source artifacts**, one explicitly unsupported allergy projection omitted. |
+| `python var/verify_clinical_intelligence_http.py`, standalone backend and independent Evidence service | First cold attempt correctly ended **FAILED/a2a_timeout** before inference, with actual remote cancellation recorded and no review packet. Initial semantic-model library import exceeded the configured 60-second delegation. Preserved that failed run; explicitly configured the local demo MCP/A2A limits to **120/180 seconds** and restarted the known backend for a fresh request. Outcome of the fresh run is recorded below. |
+| Same standalone HTTP runner, fresh request with explicit cold-CPU limits | **Passed**: **AWAITING_REVIEW**, nine source-linked evidence items, **18 steps / seven tool calls / 71 trace events**, six real MCP calls, genuine independent A2A, real Neo4j/MiniLM/FAISS/Ollama and deterministic verification. Canonical source fingerprint unchanged. Packet reloaded through authenticated HTTP and remains pending; no clinician approval was simulated. |
+
+The first actual main-workflow report is
+`var/test-tmp/intelligence-live-first/test_complete_synthetic_case_r0/clinical-intelligence-live-report.json`.
+It records **AWAITING_REVIEW, 18 steps, seven calls, 71 trace events**, unchanged
+canonical source fingerprint and passed reference integrity. Model:
+`qwen2.5:0.5b`, digest
+`a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67`;
+**118,709.22 ms**, **1,397 prompt / 668 completion tokens**, one inference attempt.
+Factual entailment is **requires_human_review** and output is
+**pending_clinician_review**, not a verified medical conclusion. These are actual
+CPU measurements for one fictional case, not quality or performance claims.
+The full-regression run repeated this genuine gate successfully and saved its
+separate report under `var/test-tmp/intelligence-full-live/`: **112,499.57 ms**,
+the same **1,397 / 668 tokens**, **18 steps / seven calls / 71 trace events**, and
+unchanged sources. Remaining suite results are recorded in the command table.
+
+The final standalone report is `var/clinical_intelligence_http_report.json`.
+Workflow ID: `06d0040f-d7fb-5328-9592-21d40f7f72f7`; trace ID:
+`9c8abcf2-8683-4feb-8c00-57060aeb0395`. It records **136,836.28 ms** local
+inference, **1,435 prompt / 688 completion tokens**, one attempt, passed reference
+integrity and `requires_human_review` factual entailment. The packet is stored in
+the primary SQLite database and available through the authenticated workflow GET
+and artifact/trace APIs documented in `CLINICAL_WORKFLOW.md`. The backend and
+independent Evidence service were left running locally for inspection.
+
+### Services, safety, limits and next dependency
+
+Neo4j, cached MiniLM and Ollama were available. Existing services from the prior
+slice were already listening: duplicate Neo4j startup failed on its held store
+lock and duplicate Ollama startup failed on the bound port; health checks
+confirmed the original services remained available. Restarted only the known
+backend and independent Evidence workers to load the new contracts. No data was
+deleted to bypass locks, and no model weights were downloaded or trained.
+
+Generated packets stay separate from canonical clinical records; original text,
+values, temporal scope and provenance are preserved. Traces contain no patient
+content, clinician questions or raw patient IDs. All services/inference stay local;
+no clinical action or extra agent exists. The current bearer boundary remains a
+local research PoC, not enterprise clinician authentication. Full-chart reasoning,
+curated reference knowledge, clinical factual entailment, MLflow evaluation and
+the clinician workbench are not claimed by this slice.
+
+Updated `.env.example`, README, architecture, plan, harness guide and new
+`docs/CLINICAL_WORKFLOW.md` with reproducible requests, policy settings, genuine
+transport boundaries, explicit failures, review semantics and current limitations.
+Milestone 22 may build the clinician workbench against this authenticated API
+with the demonstrated workflow and corrected protocol gates. Earlier reference-corpus and broader data-governance
+gaps remain explicit rather than simulated.
+
+## Milestone 20 — Genuine independent A2A Medical Evidence — 2026-11-27
+
+### Scope, dependencies and versioned decision
+
+Read the replacement AGENTS instructions, current architecture/scope/plan/progress,
+Git state, three-agent/harness/MCP code and tests. Preserved existing uncommitted
+work. The latest user request explicitly moves the current Medical Evidence role
+into a separately started A2A service, keeping Context and Verification inside
+the backend. Recorded that current patient-mode scope in ADR 002 and updated the
+source-of-truth docs. Milestone 19's curated reference retrieval remains pending;
+this transport slice does not fabricate or claim medical literature knowledge.
+
+Verified official A2A documentation, PyPI release metadata and installed source.
+Pinned **a2a-sdk[http-server] 1.3.1**, released November 17, Apache-2.0, Python
+3.10+ compatible with this 3.11 environment. Genuine protocol **1.0 JSON-RPC**
+uses SDK route factories, Card/client factory, executor, task updater and
+owner-scoped store. Old v0.3 app wrappers, custom REST labeled A2A, in-memory
+transports and local Medical Evidence execution do not satisfy acceptance.
+
+Dependencies are existing SQLite/clinical sources, bounded harness, real MCP and
+patient GraphRAG. No extra agent, autonomous-agent framework, broker, cluster,
+new database or hosted inference service was introduced. SDK transitives include
+Protobuf, HTTP support and Google type/auth libraries; no Google-hosted medical
+request, credential discovery, telemetry exporter or model training is used.
+
+Wire/grant schema is 1.0.0; typed agent artifacts stay 2.0.0. Medical Evidence
+capability/workflow and combined workflow are now **3.0.0**; the other workflows
+retain their versions. Additive trace/task fields have defaults and no migration
+is needed. Old pending v2 Medical Evidence definitions cannot silently run under
+a new transport; existing immutable packets and pending reviews stay readable.
+Use a new v3 workflow/idempotency key. See ADR 002 for compatibility details.
+
+### Implemented files and actual flow
+
+- `services/a2a_evidence_agent`: independently started official SDK server, one
+  Agent Card/skill, protocol 1.0 JSON-RPC routes, real task state/artifact flow,
+  error/cancellation handling and signed patient/workflow/task/trace ownership.
+  It has no clinical database, model client, MCP key or unrestricted tool adapter.
+- `packages/contracts/.../a2a.py`: typed prepare/execute task payload and scoped
+  signed grant. The first request excludes chart/prior artifacts; a continuation
+  contains only the fixed two approved MCP selections, bounded to eight evidence
+  items/claims per tool. Wrong roles/scopes, expanded tools and inferred content
+  are rejected. Exact JSON is framed in genuine DataParts to avoid Protobuf's
+  documented integer-to-double coercion changing medical values.
+- `services/agent_harness/.../a2a_client.py`, `a2a_protocol.py`: real SDK Agent Card
+  discovery/strict interface validation, task submit/GetTask polling/continuation,
+  typed artifact validation, timeout and genuine best-effort CancelTask. Private
+  expiring HMAC credentials bind payload hash, purpose and all scope IDs, bounded
+  by the actual workflow deadline. Literal loopback only, proxies/redirects off.
+- The remote task enters SUBMITTED/WORKING/INPUT_REQUIRED and asks for exactly
+  graph/hybrid evidence. The main harness checks that allowlist, executes its
+  existing real MCP tools under normal call/step/time budgets, and resumes the
+  same A2A task with selected authentic context. The remote Medical Evidence
+  logic consumes that explicit context adapter and returns its typed artifact.
+  It does not pretend to invoke MCP internally. The harness checks returned
+  evidence/claims against authorized inputs and canonically verifies sources
+  before AWAITING_REVIEW. The registry has exactly three roles and no fallback.
+- Harness/backend schemas/config/composition and shared TypeScript types expose
+  the new transport, task deadline and A2A events. The immutable SQLite ledger
+  correlates discovery, submitted/input-required/resumed/status/completed or
+  failed/cancelled tasks with the same MCP trace UUID, never clinical content.
+  SDK debug diagnostics are disabled on both sides; no payload exporter is added.
+- Root protocol fixture starts a real independent Python process. New protocol,
+  contract, failure and backend tests cover discovery, task continuation, exact
+  wire types, artifacts, polling, owner isolation, signatures/expiry, bad inputs,
+  unavailable service/key, tool expansion, malicious Card, timeout/cancellation,
+  incorrect artifacts, source integrity and content-free logs. Fault workers and
+  fixture spans are explicitly isolated; actual semantic acceptance uses real
+  SQLite/MCP/Neo4j/MiniLM/FAISS with the independent service.
+
+### Exact commands and outcomes
+
+Commands use the existing `.venv` and repository-local activation/cache paths.
+All exercised patient data is versioned, obviously fictional synthetic data.
+
+| Command | Actual outcome |
+| --- | --- |
+| `uv pip install --target var/a2a-inspect --no-deps a2a-sdk==1.3.1`; `uv lock`; `uv sync --all-packages --frozen` | Inspected the official installed SDK. Resolved **117 packages** and installed SDK/transitives plus the independent service into `.venv`. Initial sandbox PyPI access failed (Win10013); approved network installation succeeded. No model weights downloaded. |
+| `python -m pytest services/a2a_evidence_agent/tests -q --basetemp var/test-tmp/a2a-protocol-first` | Initial **1 passed / 4 failed in 11.13 s** exposed missing version headers in the custom SDK context and a too-short unavailable-port deadline. No fake result masked failures. |
+| Same protocol tests with `--basetemp var/test-tmp/a2a-protocol-second`, then `a2a-protocol-third` | Intermediate **2 passed / 3 failed in 9.60 s**, then **4 passed / 1 failed in 9.29 s**. Fixed Protobuf metadata access, initial failure Task emission and the Windows launcher-PID versus actual worker-PID assertion. Worker identity is measured, not fabricated. |
+| `python -m pytest services/a2a_evidence_agent/tests -q --basetemp var/test-tmp/a2a-protocol-expanded` | **10 passed in 14.01 s**, including genuine independent-process discovery/submit/resume/artifact/get/cancel, ownership, unavailable agent and controlled SDK/TCP failure paths. |
+| Same tests with `--basetemp var/test-tmp/a2a-contracts-final` | **22 passed in 16.09 s** after added endpoint/scope/signature/deadline contract cases. |
+| `python -m pytest services/a2a_evidence_agent/tests apps/backend/tests/test_specialized_agents.py apps/backend/tests/test_mcp_protocol.py -q --basetemp var/test-tmp/a2a-focused-live`, with `MAGE_MED_RUN_NEO4J_SMOKE=1`, `MAGE_MED_RUN_EMBEDDING_MODEL=1` | **36 passed in 253.97 s**, including actual independent A2A plus real MCP/Neo4j/cached MiniLM/FAISS in Medical Evidence and the three-role workflow. Subsequent deadline/privacy/backend-unavailable regressions are covered by the final broad run. |
+| `ruff format`; `ruff check .`; `mypy` | Passed after formatting/import corrections, **94 typed source files**. Protobuf's untyped JSON-format helper has an isolated mypy override; all clinical wire boundaries are validated by Pydantic. |
+| `npm run format`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Passed: TypeScript contracts/frontend, **2 Vitest tests**, production build. |
+| `ruff format --check .`; `ruff check .`; `mypy`; `npm run format:check`; `uv sync --all-packages --frozen --offline`; `alembic -c apps/backend/alembic.ini current`; `git diff --check` | Passed: **178 Python files** formatted, **94 typed source files**, TypeScript formatting, **111 installed packages** checked offline, existing **0007_agent_harness (head)** and no whitespace errors. |
+| Separate SDK `A2ACardResolver` against `http://127.0.0.1:9001`, saved to `var/a2a-card.json` | Actual independent Card discovered: Medical Evidence **3.0.0**, **JSONRPC / protocol 1.0**, interface `/a2a`, one read-only skill. Main backend and service are different Python processes. |
+| Stop the independently started service; `python var/a2a_unavailable_http.py`; restart with `python var/start_a2a_evidence.py` | Actual backend workflow `63504887-0c83-59c9-b566-72a8cb03a13f` persisted **FAILED / a2a_unavailable**, **0 tool calls / 0 artifacts** and a genuine `a2a_failed` trace. No MCP/local fallback was invoked. The independent service was restarted afterward. Metadata: ignored `var/a2a-unavailable-http-report.json`. |
+| `python -m pytest -q --basetemp var/test-tmp/a2a-all-final`, with `MAGE_MED_RUN_NEO4J_SMOKE=1`, `MAGE_MED_RUN_EMBEDDING_MODEL=1`, `MAGE_MED_RUN_OLLAMA_SMOKE=1` | **447 passed in 726.08 s**, **zero failures/skips**. Actual independent A2A process, SDK protocol, MCP, Neo4j, cached pretrained embeddings/FAISS, local Ollama, harness, storage, policy and failure gates ran. |
+| `python -m pytest services/a2a_evidence_agent/tests -q --basetemp var/test-tmp/a2a-final-privacy-contracts`; `python -m pytest --collect-only -q` | Final **23 passed in 20.20 s**; **448 current tests collected in 2.96 s**. The full run collected before one additional numeric-type regression and stricter artifact comparison were added. The final focused run covers that change and all protocol/failure contracts. Python equality can equate True/1/1.0; canonical JSON comparisons now reject such type changes. The restarted demo backend uses this final implementation. |
+| `python -m mage_med_backend.cli graph-sync --patient-id 9441a0a3-466d-5e01-9b73-6bfdd016ec69`; `python var/verify_three_agents_http.py` | Refreshed the primary synthetic projection after tests: **15 nodes / 25 relationships / 3 concepts / 2 artifacts**, one existing unsupported allergy skipped. Final actual HTTP/MCP/A2A smoke passed in **48,271.98 ms total**: all three independent workflows and their combined workflow reached **AWAITING_REVIEW**, with **0 model tokens** and passed canonical reference integrity. The final stricter artifact comparison ran against real Neo4j/MiniLM/FAISS results. |
+| `python var/harness_health.py`; final `ruff format --check .`; `ruff check .`; `git diff --check` | Running backend **healthy**, SQLite/Neo4j **available**, cached CPU embeddings **loaded**, existing local Ollama model **available**. Python formatting/lint/whitespace checks passed. |
+
+Content-free full-run protocol metadata is in
+`var/test-tmp/a2a-all-final/test_real_independent_process_0/a2a-protocol-report.json`;
+actual inference/workflow metadata is in
+`test_all_three_agents_real_har0/three-agents-live-report.json` under that same
+run. Independent Medical Evidence used **26 events / 4 steps / 2 calls**; combined
+execution used **53 events / 12 steps / 6 calls**, including five actual MCP calls
+and a real A2A submit/input-required/continuation/artifact exchange. Exact state
+event counts reflect observed polling and are not hard-coded acceptance metrics.
+The existing genuine Ollama regression passed in **71,391.53 ms**, one attempt,
+**1,323 prompt / 363 completion tokens**, still pending clinician review. This
+LLM regression is separate from the deterministic A2A workflows.
+
+The final demo main backend process is **11808**; the independently started
+Evidence service process is **16584**, with actual SDK Card/interface discovery.
+The separate smoke client's report is `var/a2a-three-agents-http-report.json`
+(copied from its initial legacy report path after execution; future helper runs
+write the A2A-specific path). Its preserved main/remote task identities are:
+
+| Main workflow | SQLite workflow ID | Remote A2A task ID | Events / steps / tool calls |
+| --- | --- | --- | --- |
+| Clinical Context (local) | `f424f2c7-97a0-5268-9d60-f39502db8ec7` | none | 22 / 5 / 3 |
+| Medical Evidence (independent) | `bbc78ee4-be05-5501-94bb-e9034ea80ea1` | `2957766e-b682-4aec-8fb1-7a41b4dfc3e0` | 26 / 4 / 2 |
+| Verification (local) | `068fddfa-6dfa-54d1-9696-c9a2d6c4b8ce` | none | 9 / 3 / 1 |
+| Combined | `389deb87-a20d-51e1-8365-96782c182246` | `995f0635-8160-4771-811a-e1331fff3764` | 53 / 12 / 6 |
+
+All four main workflows are **AWAITING_REVIEW** with passed reference integrity,
+factual entailment requiring human review and zero model tokens. No review was
+accepted or clinical source promoted. The earlier real stopped-service failure
+remains FAILED in SQLite; it was not overwritten with a success result.
+
+### Safety, service status, limitations and next dependency
+
+Only synthetic records/spans are exercised. No new model output, training,
+prescription, intervention, clinical order, final diagnosis or clinician approval
+is introduced. Exact correspondence/potential conflict remains nonconfirmatory;
+all generated research artifacts require human review. A2A COMPLETED never means
+clinician accepted or clinically verified. Backend source records stay unchanged.
+
+Main workflow metadata/artifacts/traces remain durable in SQLite at migration
+0007. The independent task cache is explicitly in memory, limited to 128 accepted
+delegations until restart; persistent/distributed remote recovery is not claimed.
+Timeout/cancel discards late results. Best-effort remote cancellation is traced
+as confirmed only after a genuine CANCELED reply; unavailable/expired service
+cancellation can remain unconfirmed. No local-execution or canned-data fallback.
+
+Local backend/MCP and independent A2A service have been started separately at
+127.0.0.1:8000 and :9001; Neo4j is local at :7687/:7474. Existing Ollama was
+restarted against preserved cached weights with cloud/pruning disabled for the
+regression gate; new A2A workflows invoke no LLM. Private API/MCP/delegation keys
+remain separate, ignored and absent from arguments/logs/tool payloads. The A2A
+service receives only its own key, not backend API/MCP credentials.
+
+Documentation updated: AGENTS, scope/architecture/plan, ADR 002, `docs/A2A.md`,
+specialized-agent and related run docs/environment example, README and progress.
+No staging/commit/push/history rewrite or patient-data deletion. Remaining next
+dependency is Milestone 19's curated reference retrieval and distinct minimized
+reference-only research contract; current patient A2A does not claim that work.
+The requested current patient-mode A2A acceptance is demonstrated, with the
+documented ephemeral-cache and pending reference-corpus limitations above.
+
+## Milestone 18 — Exactly three specialized agents — 2026-11-26
+
+### Scope, dependencies and compatibility
+
+Read AGENTS, scope, architecture, implementation plan, progress, Git status,
+harness/MCP services and related tests before implementation. Preserved earlier
+uncommitted work. The explicit user request revises the earlier three-role split
+to exactly **Clinical Context**, **Medical Evidence** and **Verification**.
+Recorded that scope/version decision in `docs/ADR_001_THREE_AGENT_REVISION.md`
+and updated AGENTS/scope/architecture/plan accordingly. No fourth agent, agent
+framework, training or clinical action was added.
+
+Dependencies: existing bounded harness, canonical SQLite, genuine five-tool MCP,
+actual patient GraphRAG/Neo4j/FAISS and deterministic verifier. The Medical
+Evidence corpus is explicitly **patient records and notes**. External literature
+or guideline coverage is not fabricated. Curated reference hybrid retrieval and
+genuine independent A2A remain future dependencies; local Python execution does
+not claim A2A acceptance. No LLM is needed for these deterministic source reads,
+chronology, exact correspondence, conservative conflicts and verification.
+
+Contracts are version 2.0.0 for agent requests/results/new workflows. There are
+exactly three canonical role values; legacy structured/text/evidence strings and
+Python names are read aliases, not extra registered roles. Immutable stored JSON
+is not rewritten. Existing v1 `source_review` / `mcp_source_review` definitions
+and empty-input idempotency hashes remain compatible; additive fields have
+defaults and no migration is needed. Old agent-specific definitions cannot
+silently resume under a revised role policy.
+
+### Implemented files and behavior
+
+- `packages/contracts/.../agents.py`, `src/agents.ts` and harness contracts:
+  typed requests/results, discriminated artifacts, capabilities, trace IDs,
+  bounded query/focus/reference inputs and mandatory pending review. Timeline
+  fields must match exact cited sources, chronology/as-of and claim linkage;
+  stance groups cannot invent evidence IDs and reports must match artifacts.
+- `services/agent_harness/.../agents.py`: exactly three real async handlers.
+  Clinical Context reads summary/observations/notes through MCP and returns a
+  chronological source index with exact facts/text and missingness. Medical
+  Evidence calls graph and hybrid MCP tools, retains provenance/contributions,
+  identifies exact focus correspondence and conservative potential conflicts,
+  and leaves unsupported semantic stance unassessed. Verification invokes only
+  the approved local deterministic `verify_evidence` capability.
+- Harness registry/engine: independently enforce capability/tool allowlists,
+  per-agent calls/output bounds, patient and trace scope, source-linked artifact
+  consistency, deadlines, cancellation, no retries and zero model-token use.
+  Each agent receives minimized typed inputs; no database, model or network
+  client is passed to a handler. Existing unit-only unclassified adapters retain
+  their original token accounting tests.
+- Backend harness service: independently runnable `clinical_context`,
+  `medical_evidence`, `verification`, and combined `three_agent_review` v2.0.0.
+  The combined workflow uses **12 steps / 6 calls** including agent invocations
+  and independent verification checkpoints, and stops at AWAITING_REVIEW.
+  Deterministic verifier adapters resolve actual source identity/ownership,
+  return only own-patient available content, preserve rejected reports, and
+  re-run the original verification request at checkpoints. No agent can make a
+  forged verification report authoritative or approve the packet.
+- Authenticated, patient-scoped `GET .../workflows/agents` exposes exactly three
+  capabilities. Existing create/execute/artifacts/view/trace/review APIs expose
+  typed results and stored reports; no new clinical write or MCP tool is added.
+- New unit/application tests cover versioned synthetic normal/failure cases,
+  negation/injection preservation, future/unknown time, missing values, exact
+  support versus similarity, conflicts, foreign/nonexistent/forged sources,
+  unsupported assertions, source-field consistency, zero-token operation,
+  denied tools, budgets, timeout/no-retry, cancellation and result trace scope.
+
+### Actual verification
+
+Commands below use the existing `.venv`, with local activation from
+`var/activate.ps1` where needed. All patient fixtures are explicitly synthetic.
+
+| Command | Actual outcome |
+| --- | --- |
+| `python -m pytest services/agent_harness/tests apps/backend/tests/test_harness.py -q --basetemp var/test-tmp/agents-harness-first` | Initial compatibility regression: **95 passed in 52.44 s**. |
+| `python -m pytest services/agent_harness/tests/test_specialized_agent_logic.py apps/backend/tests/test_specialized_agents.py -q --basetemp var/test-tmp/agents-first` | Initial agent run: **53 passed, 1 explicitly skipped in 51.03 s**. Live graph/model flags were not enabled in this run; no protocol/model success was fabricated. |
+| `python -m pytest apps/backend/tests/test_specialized_agents.py -q --basetemp var/test-tmp/agents-live-first`, with `MAGE_MED_RUN_NEO4J_SMOKE=1`, `MAGE_MED_RUN_EMBEDDING_MODEL=1` | **11 passed in 143.45 s**. Real loopback MCP/SQLite, independent Medical Evidence and actual combined Neo4j/MiniLM/FAISS workflow passed. Combined: exactly 3 agents, **44 trace events / 12 steps / 6 calls / 0 tokens**, pending review and unchanged canonical records. |
+| `uv lock --offline`; `uv sync --all-packages --frozen --offline` | Resolved **101 packages**; rebuilt the harness with an explicit pinned dependency on the already installed verification workspace. No new third-party package/model download. Initial unactivated invocation hit the protected default cache; repository-local cache activation resolved it. |
+| `ruff format`; `ruff check .`; `mypy` | Passed after mechanical formatting/import fixes; **88 typed source files**. |
+| `npm run format`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Passed: shared TypeScript contracts, frontend, **2 Vitest tests**, production build. |
+| `ruff format --check .`; `ruff check .`; `mypy`; `npm run format:check`; `uv sync --all-packages --frozen --offline`; `alembic -c apps/backend/alembic.ini current`; `git diff --check` | Final nonmutating checks passed: **166 Python files**, **88 typed source files**, TypeScript formatting, **95 installed packages** checked offline, migration **0007_agent_harness (head)** and no whitespace errors. |
+| `python -m pytest -q --basetemp var/test-tmp/agents-all-final`, with `MAGE_MED_RUN_NEO4J_SMOKE=1`, `MAGE_MED_RUN_EMBEDDING_MODEL=1`, `MAGE_MED_RUN_OLLAMA_SMOKE=1` | **414 passed in 668.54 s**, **zero failures/skips**. All existing and new collected agent/MCP/graph/embedding/generation/storage/policy gates ran against actual services where required. Exactly three agents, independent Medical Evidence and the combined 44-event workflow passed. |
+| `python -m pytest services/agent_harness/tests/test_specialized_agent_logic.py -k request_schema -q --basetemp var/test-tmp/agents-request-contracts` | **9 passed, 46 deselected in 1.07 s**. These additional tests were added after the full run had collected its tests; they verify bad versions, missing trace IDs and naive timestamps across all three request schemas. Runtime code did not change after full collection. |
+| `python -m pytest --collect-only -q`; `ruff format --check .`; `ruff check .`; `git diff --check` | **423 tests collected in 1.77 s**: all covered by the 414-test full run plus 9-test contract run above. Formatting/lint/whitespace checks passed after the additional tests and documentation edits. |
+| `python var/start_mcp_backend.py`; `python -m mage_med_backend.cli graph-sync --patient-id 9441a0a3-466d-5e01-9b73-6bfdd016ec69`; `python var/verify_three_agents_http.py` | Restarted the actual backend with the agent registry, refreshed the synthetic graph (**15 nodes / 25 relationships / 3 concepts / 2 artifacts**, one unsupported allergy skipped), then ran all three independent workflows and the combined workflow over authenticated real HTTP/MCP. **All four reached AWAITING_REVIEW in 40,199.90 ms total**, zero model tokens. Combined: **44 trace events / 12 steps / 6 approved calls**, five of them actual MCP; Verification uses the local deterministic capability. |
+| `python var/harness_health.py` | Actual backend readiness **healthy**, SQLite/Neo4j **available**, pretrained CPU embeddings **loaded**, existing local Ollama model **available**. No fallback model output, new model download or clinical write. |
+
+The real agent gate saves content-free metadata in
+`var/test-tmp/agents-live-first/test_all_three_agents_real_har0/three-agents-live-report.json`.
+It uses the verified cached Apache-2.0 MiniLM revision
+`1110a243fdf4706b3f48f1d95db1a4f5529b4d41` on CPU, actual FAISS and actual
+Neo4j. A poisoned generation boundary proves these agent workflows invoke no
+LLM. All source values/text are imported synthetic fixtures, never arbitrary
+LLM-generated medical ground truth.
+
+The final full-run agent report is
+`var/test-tmp/agents-all-final/test_all_three_agents_real_har0/three-agents-live-report.json`.
+Independent Medical Evidence used **17 trace events / 4 steps / 2 calls**;
+the combined workflow used **44 events / 12 steps / 6 calls**, both with zero
+model tokens and mandatory human review. The unrelated existing genuine Ollama
+synthesis regression also passed in **76,103.74 ms**, one attempt, **1,323 prompt
+/ 363 completion tokens**, pending review. This is not attributed to an agent
+model call; the new agents invoke none.
+
+The separate HTTP client's content-free report is in ignored
+`var/three-agents-http-report.json`. The preserved pending workflows are:
+
+| Workflow | Actual SQLite workflow ID | Steps / tool calls / trace events |
+| --- | --- | --- |
+| Clinical Context | `a0f26e0e-c12e-56bb-96a8-d4bf5c46ef0f` | 5 / 3 / 22 |
+| Medical Evidence | `3677fe1f-2c33-5f14-874b-c9684a9b01b6` | 4 / 2 / 17 |
+| Verification | `deb49323-3d1e-5fe5-9301-4c40fb7cf599` | 3 / 1 / 9 |
+| Combined three-agent review | `6a095a66-a485-5be6-af0d-727e4ecde8d9` | 12 / 6 / 44 |
+
+All four reports passed reference integrity and retained factual entailment as
+requires-human-review. No review was accepted or clinical source promoted.
+Private credentials remain in ignored local files/environment; the smoke helper
+prints only status/roles/workflow IDs/counts/timing, never tool content or keys.
+
+### Safety, limitations, documentation and next dependency
+
+No confirmed clinical record is modified; agent results stay extracted pending
+research artifacts. Exact source correspondence is not clinical entailment.
+Potential contradictions are not adjudications; unassessed and missing evidence
+remain explicit. Wrong-patient sources never expose foreign clinical content.
+The harness remains the orchestrator and independently verifies every agent.
+Review acceptance is still an explicit authenticated backend action, never an
+agent decision. Trace events omit queries, claims, notes, patient IDs and secrets.
+
+This slice provides a bounded chronological source summary, not an LLM narrative
+or medical interpretation. Medical Evidence is patient-corpus retrieval with
+exact/rule-based stance, not a curated guideline/literature research system.
+Curated reference hybrid retrieval, genuine A2A, MLflow and a clinical workbench
+remain pending. Thread-backed reads can finish after cancellation, but their
+results cannot publish or revive a cancelled workflow.
+
+Documentation: AGENTS, scope, architecture, implementation plan, ADR 001, new
+`docs/SPECIALIZED_AGENTS.md`, harness/MCP docs, environment example and this
+progress record. No staging, commit, push, history rewrite or source-data
+deletion. Next dependency: revised Milestone 19, curated reference retrieval;
+that must precede claims of independent A2A medical-literature research. The
+current revised three-agent acceptance is demonstrated and ready for that next
+dependency; those future capabilities remain incomplete.
+
+## Milestone 17 — Genuine MCP server and harness client — 2026-11-26
+
+### Scope, dependencies, contracts and risks
+
+Read the replacement repository instructions, scope, architecture, implementation
+plan, progress, Git state and existing harness/read/retrieval/verification code.
+Preserved prior uncommitted work. This slice exposes exactly five typed read-only
+tools over an official SDK transport and connects the existing bounded harness
+through the real protocol. It does not implement the specialized clinical agents,
+A2A, MLflow or new clinical inference.
+
+Verified current official SDK documentation, PyPI metadata and installed source:
+the stable line is v2. Pinned **mcp 2.3.0** (MIT), with SDK-pinned
+**mcp-types 2.3.0**, existing **httpx2 2.13.1** and **Pydantic 2.14.4**.
+Source links and specific API choices are recorded in `docs/MCP.md`.
+The low-level official `Server`, `Client`, Streamable HTTP transport/session
+manager, schema objects and request metadata APIs are genuine SDK calls.
+No ad hoc REST endpoint, Python-call fallback or in-memory client satisfies the
+acceptance path. No additional MCP server implementation was created.
+
+Principal risks/test plan: credential/permission scope, wrong-patient reads,
+malformed/coercible arguments, stale/mismatching schemas/results, server/service
+unavailability, timeouts/cancellation, source changes, clinical writes, accidental
+logging of notes/credentials, and falsely claiming graph/vector/protocol traffic.
+
+### Implemented files and behavior
+
+- `services/mcp`: official SDK `Server` with one Streamable HTTP app, exactly
+  `get_patient_summary`, `get_patient_observations`, `get_patient_notes`,
+  `query_patient_knowledge_graph`, `search_clinical_evidence`. Pydantic-generated
+  input/output schemas and explicit read-only annotations are discoverable.
+  Strict input limits/extra-field rejection and sanitized errors precede reads.
+- `packages/contracts/.../mcp.py`, `src/mcp.ts` and additive harness contracts:
+  typed patient/query inputs, workflow capability claims, scoped structured
+  output, tool-name allowlists and protocol trace fields. Existing workflow
+  schemas and `source_review` behavior remain usable. No SQLite migration needed.
+- `services/mcp/.../security.py`: short-lived private HMAC workflow credentials
+  scoped to patient, workflow, trace, purpose, tools and deadline. Credentials
+  are out-of-band local service capabilities, not a simulated OAuth provider.
+  Client URLs require literal loopback; redirects/proxies are disabled.
+- `apps/backend/.../harness/mcp_reads.py`: invokes existing real
+  `ClinicalDataService` and canonical source snapshots. Graph and hybrid tools
+  invoke actual existing GraphRAG/Neo4j/FAISS services with parameterized graph
+  templates, exact spans and source verification. Missing graph/vector services
+  fail explicitly instead of presenting another mode as successful retrieval.
+- Both server and client independently resolve active persisted workflow scope
+  and current workflow/agent grants. The server checks ownership before clinical
+  reads and rechecks source fingerprints. Cancelled/expired/revoked runs fail.
+  Server scope is not inferred from a caller's patient header or note text.
+- `services/agent_harness/.../mcp_client.py`: real SDK network discovery,
+  exact five-schema/allowlist checks, typed invocation/response validation,
+  independent client timeout and trace propagation through MCP `_meta`.
+  No canned result is returned if a server/model/index/graph cannot be used.
+- `HarnessService` registers `mcp_source_review` v1.0.0: five MCP calls and five
+  verification checkpoints, then `AWAITING_REVIEW`. Read artifacts retain native
+  retrieval/graph contributions. Repeated evidence compares stable clinical
+  fields while allowing different ranking metadata; conflicting payloads still
+  fail. Generated output is never a confirmed clinical record.
+- Protocol discovery/client/server events enter the existing immutable,
+  content-free SQLite trace, with the same trace UUID. SDK server automatic
+  OpenTelemetry middleware is opted out. No exporter or patient-content logging
+  is introduced. Clinical source/graph/index mutation is not exposed by MCP.
+- `main.py` mounts one `/mcp` endpoint and manages the official session-manager
+  lifespan; existing APIs continue to use established services. Configuration,
+  environment example, manifests and lockfile include the slice.
+- `mage-med mcp-inspect`: a separate-process inspection client runs the actual
+  bounded workflow against a running MCP backend, saving discovered schemas,
+  protocol version and content-free trace/outcome metadata. It neither prints
+  credentials nor accepts a packet as a clinician.
+
+### Actual verification and running services
+
+| Command | Actual outcome |
+| --- | --- |
+| `uv pip install --target var/mcp-inspect --no-deps mcp==2.3.0`; `uv lock`; `uv sync --all-packages --frozen` | Official SDK source inspected; **101 packages resolved**, compatible SDK/transitive packages installed into `.venv`. Initial sandbox registry access was denied; approved network installation succeeded. No model weights downloaded. |
+| `python -m pytest services/mcp/tests apps/backend/tests/test_mcp_protocol.py -q --basetemp var/test-tmp/mcp-protocol-first` | **16 passed in 22.14 s**. Actual uvicorn TCP listener + official SDK + real synthetic SQLite; discovery, three source reads, schema/scope denial, forged/expired/revoked credentials and unavailable server exercised. |
+| Same protocol tests with real graph/embedding flags, `--basetemp var/test-tmp/mcp-protocol-live` | Initial expanded run **18 passed, 1 failed in 151.59 s**. All-five real graph/vector workflow passed; timeout-test cleanup lacked an `asyncio` import, which was corrected. Timeout behavior itself was observed as explicit failure. |
+| `python -m pytest services/mcp/tests apps/backend/tests/test_mcp_protocol.py apps/backend/tests/test_harness.py services/agent_harness/tests -q --basetemp var/test-tmp/mcp-focused-final`, with `MAGE_MED_RUN_NEO4J_SMOKE=1`, `MAGE_MED_RUN_EMBEDDING_MODEL=1` | **115 passed in 132.33 s**, including actual all-five-tool harness execution, corrected timeout/client deadline tests, registered unit-agent → AgentAccess → MCP flow, unavailable-workflow persistence, scope/policy and unchanged harness regressions. |
+| `python var/start_mcp_backend.py`; `python var/run_mcp_inspect.py` | Actual separate-process CLI/SDK client against backend `/mcp` completed in **53,457.19 ms** including cold CPU retrieval. Discovered/invoked all five tools, negotiated **2026-07-28**, used **10 steps / 5 calls**, and paused for review. Actual schemas/42 trace events saved to ignored `var/mcp-inspection.json`. |
+| `python -m pytest -q --basetemp var/test-tmp/mcp-all-final`, with all three live-service flags enabled | First broad run: **347 passed, 1 failed in 591.92 s**. Actual MCP/Neo4j/embedding/Ollama gates passed. An SDK-wrapped HTTP timeout was misclassified as unavailable; fixed by checking deadline expiry and nested exception types without inspecting error messages. |
+| `python -m pytest services/mcp/tests apps/backend/tests/test_mcp_protocol.py -q --basetemp var/test-tmp/mcp-timeout-fixed`, with real graph/embedding flags | **22 passed in 88.24 s** after the timeout fix, including client deadlines of 20/60/120 ms and actual five-tool execution. No fallback data was produced on timeout. |
+| `python -m pytest -q --basetemp var/test-tmp/mcp-all-verified`, with `MAGE_MED_RUN_NEO4J_SMOKE=1`, `MAGE_MED_RUN_EMBEDDING_MODEL=1`, `MAGE_MED_RUN_OLLAMA_SMOKE=1` | **350 passed in 555.94 s**, **zero failures/skips**. Real Neo4j, cached pretrained embeddings/FAISS, local Ollama and genuine MCP gates all ran. Client timeout classification passed at all three deadlines. |
+| `ruff format --check .`; `ruff check .`; `mypy` | Passed: **160 Python files** formatted, **86 typed source files** checked. |
+| `npm run format:check`; `uv sync --all-packages --frozen --offline`; `alembic -c apps/backend/alembic.ini current`; `git diff --check` | Passed: TypeScript formatting, **95 installed packages** checked offline, SQLite at **0007_agent_harness (head)**, no whitespace errors. |
+| `npm run format`; `npm run typecheck`; `npm run lint`; `npm test`; `npm run build` | Passed; **2 Vitest tests**, shared contract build and frontend production build passed. |
+| `python -m mage_med_backend.cli graph-sync --patient-id 9441a0a3-466d-5e01-9b73-6bfdd016ec69`; `python var/run_mcp_inspect.py` | After the full suite, refreshed the primary synthetic projection: **15 nodes / 25 relationships / 3 concepts / 2 source artifacts**, one unsupported allergy skipped. Final separate-process inspection against the restarted backend passed in **36,592.78 ms**, all five tools, **10 steps / 5 calls / 42 trace events**, pending review. |
+| `python var/harness_health.py` | Running backend readiness passed; **SQLite/Neo4j available**, cached local Ollama model available. The inspection actually loaded cached CPU embedding weights; no inference fallback or download occurred. |
+
+The final CLI workflow is `0443a8ab-ffdb-5d2b-8b7d-102eb5397f6f`, preserved
+in SQLite **AWAITING_REVIEW**; the earlier inspection workflow
+`27ebe21c-c7f0-5a64-9eb7-d4c727960cb0` is also preserved. The final schemas and
+42-event trace are in ignored `var/mcp-inspection.json`. The real protocol integration saves
+`mcp-live-report.json` with tool names, protocol version, measured workflow counts,
+actual embedding spec and verified unchanged canonical fingerprint. It uses
+Apache-2.0 MiniLM revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`,
+384-dimensional CPU embeddings and actual FAISS/Neo4j, never fixture vectors or
+fabricated graph relationships.
+
+The final full-run protocol report is
+`var/test-tmp/mcp-all-verified/test_all_five_mcp_tools_in_rea0/mcp-live-report.json`:
+all five tools, protocol **2026-07-28**, **42 trace events**, **10 steps / 5 calls**,
+unchanged canonical sources and mandatory review. The same full run's genuine
+Ollama synthesis passed in **69,529.39 ms**, one attempt, **1,323 prompt / 363
+completion tokens**, using the existing Apache-2.0 `qwen2.5:0.5b` digest
+`a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67`.
+Its metadata is in the corresponding `test_real_local_llm_synthesize0` directory.
+
+Local processes were restarted after the session resumed: Neo4j bound to
+127.0.0.1:7687/7474, backend/MCP on 127.0.0.1:8000, and the preexisting local
+Ollama runtime on 127.0.0.1:11434. Ollama initially could not read cached model
+manifests inside the sandbox; restarting the same runtime with approved local
+file access restored actual model availability. Cloud and pruning are disabled;
+cached weights were preserved. MCP itself never invokes an LLM or requires it.
+Private harness/MCP credentials are stored only in ignored local `var` files
+and environment; launch helpers do not print them or put them in arguments.
+
+### Safety, limitations, documentation and next dependency
+
+Only synthetic patient fixtures were exercised. No training, hosted inference,
+medical-ground-truth generation, clinical order, prescription, intervention or
+clinician approval was introduced. Source correspondence is not factual
+entailment; every packet remains human-review-required. Invalid/unknown scopes
+and references cannot be accepted through MCP. Audit writes are separate
+operational metadata; the source fingerprint remains unchanged.
+
+This local capability scheme does not claim OAuth onboarding, enterprise identity,
+remote deployment or production security. Standard transport interoperability
+was exercised with actual SDK clients and pre-authorized headers. Reference-only
+A2A Evidence Agent/corpus research remains its own boundary; the current search
+tool queries the established patient evidence retriever. SDK/session/caller
+timeouts are bounded; thread-backed reads may finish after cancellation but their
+late results cannot publish. No direct-call or keyword-only fallback disguises
+MCP/vector/graph failure.
+
+Documentation updated: new `docs/MCP.md`, README, architecture, harness docs,
+environment example and this record. No staging, commit, push, history rewrite
+or primary data deletion. Next dependency: Milestone 18, the Structured Clinical
+Data Agent through this genuine MCP boundary; other agent/protocol milestones
+remain unimplemented.
+
+## Milestone 16 — Custom bounded Agent Harness — 2026-11-24
+
+### Scope, dependencies, contracts and risks
+
+Read repository instructions, scope, architecture, implementation plan, progress,
+Git status and existing storage/retrieval/generation/verification contracts before
+implementation. Existing uncommitted ingestion/retrieval/model/verification work
+was preserved. This slice implements the requested bounded control plane, not
+the future three clinical agents, MCP/A2A services, MLflow or clinician workbench.
+No autonomous-agent framework or new third-party runtime dependency was added.
+
+Dependencies are canonical SQLite patient/source records and the existing
+deterministic verifier. The builtin workflow needs neither Neo4j, embeddings nor
+an LLM. Risks addressed include patient/context expansion, unchecked tools,
+unbounded retries/time/calls, late results after cancellation, overwritten
+checkpoints, automatic review acceptance, stale sources and accidental promotion
+of model artifacts into clinical records. Unit tests cover every state pair and
+runtime failure path; SQLite/API tests exercise actual adapters and persistence.
+
+### Implemented files and behavior
+
+- `packages/contracts/.../harness.py` and `src/harness.ts`: versioned
+  `WorkflowContext`, `AgentTask`, `AgentResult`, `ToolPermission`, `WorkflowState`,
+  `ExecutionTrace`, `ReviewRequest`, policies, artifacts and API contracts.
+- `services/agent_harness/.../registry.py`: server-owned workflow/tool/agent
+  registration, exactly three permitted agent roles, read-tool name allowlist,
+  reference-only Evidence Agent grants and definition fingerprints. No clinical
+  ordering, prescription, intervention, shell or arbitrary-query handler exists.
+- `state.py`: explicit `PENDING`, `RUNNING`, `VERIFYING`, `AWAITING_REVIEW`,
+  `COMPLETED`, `FAILED`, `CANCELLED` transitions and fixed safe error codes.
+  Failures cannot transition directly into acceptance; terminal runs do not rerun.
+- `engine.py`: scoped expiring capabilities, step/call/token/time budgets,
+  bounded transient retry, independent verification after every step,
+  durable metadata events, explicit review, cancellation and shutdown handling.
+  Token allowances are reserved before dispatch, retained on unknown outcomes
+  and reconciled with returned usage; incomplete usage is explicitly labeled.
+  A denial persists before adapter access. Suppressed cancellation/late results
+  cannot publish artifacts or resurrect a cancelled run. Explicit cancel returns
+  the persisted cancellation to the waiting HTTP execution request.
+- `ports.py`: narrow store and canonical-checkpoint protocols, with no FastAPI,
+  SQLAlchemy, network or model dependency in the control-plane package.
+- `apps/backend/.../harness/store.py`: transactional SQLite compare-and-swap
+  checkpoints, atomic artifact/report/event persistence, scoped reads and
+  immutable context/definition validation. Completion requires a matching explicit
+  review event and passed source report. Stale writers lose to cancellation.
+  Source fingerprints are checked again inside the SQLite writer transaction
+  before verification publication/acceptance, closing the final source-change gap.
+- Migration `0007_agent_harness` and ORM models add `harness_workflows`,
+  `harness_artifacts`, `harness_traces` only. Foreign keys and unique idempotency
+  scope are enforced. SQLite triggers reject trace/artifact UPDATE/DELETE.
+  Existing clinical/embedding tables and their data remain unchanged.
+- `apps/backend/.../harness/service.py`: genuine deterministic `source_review`
+  workflow, version `1.0.0`, with bounded structured and note-chunk reads and
+  source-derived claims. This is a source packet, not a clinical-agent or LLM
+  output. Each modality selects at most 32 sources, with explicit partial coverage.
+  Every checkpoint and review acceptance resolves canonical sources and rejects
+  a changed patient snapshot. Empty data abstains; warnings remain human review.
+- `routes.py`, composition, error handlers and configuration: create/get/execute/
+  cancel/trace/artifact/review endpoints under
+  `/api/v1/patients/{patient_id}/workflows`. Every harness endpoint requires a
+  configured private bearer token, matching explicit patient header and fixed
+  research-review purpose. Actor identity comes from server configuration, not
+  model text/client review fields. Unconfigured auth returns 503; invalid auth
+  401; scope denial 403; out-of-scope IDs 404; conflicts 409; bad input 422.
+- Shared types, `.env.example`, workspace/backend manifests and `uv.lock`
+  include this slice. Only existing pinned Pydantic 2.14.4 (MIT) and shared
+  contracts are needed by the new harness package.
+
+### Actual checks and running workflow
+
+| Command | Actual outcome |
+| --- | --- |
+| `uv lock --offline`; `uv sync --all-packages --frozen --offline` | Resolved **87** packages; added the local `mage-med-agent-harness==0.1.0` workspace and rebuilt the backend. No new third-party download. |
+| `python -m pytest services/agent_harness/tests apps/backend/tests/test_harness.py apps/backend/tests/test_migrations.py -q --basetemp var/test-tmp/harness-integrated-final` | **92 passed in 56.33 s** after fixing and regression-testing cancelled HTTP execution responses. All 49 transition pairs plus execution/permission/budget/retry/timeout/cancel/review paths ran. Subsequent migration-preservation regression is included in the full run. |
+| `python -m pytest -q --basetemp var/test-tmp/harness-all` with all three real-service flags enabled | Initial broad run: **324 passed, 1 failed in 639.18 s**. The new Windows migration regression passed a percent-encoded SQLAlchemy URL unescaped to ConfigParser. Escaping literal percent signs fixed that test configuration; the actual operational migration had already passed. Real Neo4j/embedding/Ollama gates passed in this run. |
+| `python -m pytest services/agent_harness/tests apps/backend/tests/test_harness.py apps/backend/tests/test_migrations.py -q --basetemp var/test-tmp/harness-guards-final` | **96 passed in 55.69 s**. Includes fixed migration/data preservation, token-reservation reconciliation/unknown usage, and source mutation between review verification and commit. |
+| `python -m pytest -q --basetemp var/test-tmp/harness-all-final` with `MAGE_MED_RUN_NEO4J_SMOKE=1`, `MAGE_MED_RUN_EMBEDDING_MODEL=1`, `MAGE_MED_RUN_OLLAMA_SMOKE=1` | Final **328 passed in 569.33 s**, **zero failures/skips**. Actual Neo4j, cached Sentence Transformers/FAISS and local Ollama gates ran alongside all harness, migration, API, safety and evaluation tests. |
+| `alembic -c apps/backend/alembic.ini upgrade head`; `alembic -c apps/backend/alembic.ini check` | Existing operational database upgraded **0006 → 0007_agent_harness**. No new upgrade operations detected. |
+| `python var/start_harness_backend.py`; `python var/harness_http_smoke.py` | Actual loopback HTTP workflow reached **AWAITING_REVIEW**, using **4 budgeted steps**, **2 tool calls**, **0 model tokens**, **12 trace events**, **2 artifacts**, **5 structured sources** and **5 note chunks**. Source integrity passed; factual entailment remained human review. Create/execute replay was idempotent. Unauthorized/scope/clinical-permission override requests returned **401/403/422**. Before/after canonical fingerprints matched. |
+| `ruff format . --check`; `ruff check .`; `mypy`; `git diff --check` | Passed: **150** Python files already formatted; **79** source files checked by strict mypy; no lint/whitespace errors. |
+| `uv sync --all-packages --frozen --offline` | Final environment/lock check passed: **81 installed packages** checked, no downloads. |
+| `python -m mage_med_backend.cli graph-sync --patient-id 9441a0a3-466d-5e01-9b73-6bfdd016ec69` | Refreshed the synthetic demo graph after integration tests: **15 nodes**, **25 relationships**, **3 concepts**, **2 source artifacts**; one unsupported allergy skipped explicitly. |
+| `python var/harness_health.py` | Final real HTTP checks: backend healthy; SQLite and Neo4j available; configured local Ollama/model available; embeddings `cached_not_loaded` in the restarted API. Content-free result saved to ignored `var/harness-health.json`. |
+| `npm run format`; `npm run format:check`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | Passed, including shared TypeScript types, **2 Vitest tests** and production builds. |
+
+The final strengthened implementation was also exercised over real HTTP. Its
+synthetic workflow ID is `1f07d9db-d22e-5af6-a239-7846c76f6ce1`, preserved in
+SQLite **pending** review. It used the same measured 4 steps/2 calls/12 events
+and has `tokens_reserved=0`, `token_usage_status=not_used`. The earlier smoke
+packet remains preserved; it was not deleted or automatically approved.
+Its content-free acceptance report is in ignored `var/harness-http-result.json`.
+The local backend remains bound to `127.0.0.1:8000`. A generated private local
+development token is stored only in ignored `var/harness_credentials.json` and
+loaded by ignored `var/start_harness_backend.py`; it is not printed, committed,
+included in traces or embedded in a public configuration example. Other starts
+can use the documented environment setting. No clinician approval was fabricated
+for the running packet. Test accept/reject transitions use explicitly synthetic
+cases and test credentials.
+
+The final genuine local CPU Ollama integration call used the previously pinned
+`qwen2.5:0.5b` model, one attempt, 1,323 prompt tokens and 363 completion tokens;
+measured provider-bound elapsed time was **85,584.56 ms**. Its content-free
+metadata is in
+`var/test-tmp/harness-all-final/test_real_local_llm_synthesize0/synthesis-live-report.json`.
+This tests the existing generation boundary; no model runs in the deterministic
+harness demo. Weights were already cached, with no silent test downloads,
+training or hosted inference.
+
+### Safety, recovery and limitations
+
+All exercised patient content was synthetic; no training or hosted inference was
+introduced. Generated/model artifacts remain in dedicated workflow storage with
+nonconfirmed assertion classes, independent of clinical records. Even accepted
+research packets do not confirm diagnoses or mutate a source table. Every source
+report preserves `requires_human_review`; the harness never claims clinical truth.
+Traces contain safe metadata, hashes and correlation IDs, not patient text/IDs,
+prompts or credentials. Review events include a hash of the authenticated actor.
+
+Pending runs execute after restart, and persisted paused packets can be reviewed.
+Interrupted active runs are not silently replayed: they conflict before their
+saved deadline and fail as `interrupted_execution` afterwards. A new idempotency
+key starts a new run. The local control plane has no distributed scheduler.
+Cancellation of a thread-backed read cannot kill its worker thread, but the
+result cannot be published after cancellation. Registered Python adapters are
+trusted cooperative application code, not a sandbox for hostile plugins; future
+model adapters must respect the supplied token budget and report actual usage.
+Unknown token outcomes retain their allowance and mark usage incomplete; zero
+returned tokens are never presented as proof that a failed provider used none.
+
+The implemented authentication scope is one local research reviewer on harness
+routes. Comprehensive application-wide identity/roles, genuine protocols, all
+three specialized agents, integrated clinician UI and broader comparative
+evaluation remain separate incomplete milestones. The complete Milestone 21 is
+not claimed by adding this bounded harness/review primitive.
+
+Milestone 16's requested execution, permission, timeout, trace, persistence and
+human-review acceptance gates passed. No blocker remains for this slice. The
+next dependency is Milestone 17; protocol/agent implementation is not claimed
+or substituted with mocks.
+
+Documentation updated: `docs/AGENT_HARNESS.md`, README, architecture, environment
+example and this record. No staging, commits, pushes, history changes or primary
+data deletion. Next dependency: Milestone 17, the genuine read-only MCP boundary.
+
+## Deterministic evidence verification and synthetic cases — 2026-11-24
+
+### Intended scope and dependencies
+
+The current request adds a reusable deterministic verifier, structured reports,
+SQLite source resolution, synthesis/API integration and at least 20 versioned
+synthetic cases. It revisits the verification portion of Milestone 21 and the
+initial rule-evaluation portion of Milestone 24. It does not mark the intervening
+harness, agents, MCP/A2A, review workflow, MLflow or broader evaluation milestones
+complete. This is the explicitly requested slice after the existing GraphRAG/LLM
+implementation.
+
+Repository instructions, four source-of-truth documents, applicable GraphRAG/
+generation/storage contracts and tests, and Git status were inspected first.
+Existing unrelated and earlier uncommitted work was preserved. Principal risks
+were accepting client-supplied sources, wrong-patient reference leakage, confusing
+old clinical facts with changed source versions, substituting ingestion for
+clinical time, hiding missing data and claiming factual entailment from a text
+match. Test plans covered labeled failure cases, canonical SQLite patient linkage,
+privacy, repeatable files/reports, rule failures and unchanged real-model behavior.
+
+### Implemented files and behavior
+
+- `packages/contracts/.../verification.py` and `src/verification.ts` define
+  versioned source references, claims, explicit time/coverage options, per-source
+  and per-claim results, duplicate links, issues, rule runs and reports. Outcomes
+  are `rejected` or `requires_human_review`; factual entailment always remains
+  `requires_human_review`, independently of a passed reference-integrity check.
+- `services/verification/.../sources.py` defines the trusted resolver boundary,
+  canonical source/hash checks and an explicit fixture catalog. Caller text is
+  never authoritative evidence. IDs must match actual record identities, scope
+  and supplied artifact/hash expectations. The established SQLite ASCII-escaped
+  structured hash is preserved; exact note hashes use UTF-8, including Unicode.
+- `engine.py` checks supplied/missing/invalid citation IDs, source existence,
+  actual patient ownership, source versions, clinical windows, explicit UTC/date
+  precision and claim timestamps. Old observations are distinguished from
+  historical conditions and stale source fingerprints. Missing values/units,
+  unknown times and partial context produce warnings; zero and explicit negative
+  observations are not silently treated as absent.
+- Exact quotations/typed fact selections are checked for correspondence;
+  unsupported free interpretations remain unassessed clinical statements requiring
+  a human. Duplicate claims are detected without erasing source provenance or
+  merging different temporal contexts. Duplicate IDs/references fail safely.
+  An earlier invalid claim does not taint another claim using a valid source.
+  Injection markers remain untrusted text and cannot change review state.
+- `rules.py` exposes server-owned, versioned contradiction hooks. Defaults flag
+  potential same-code/unit/time value disagreements and narrowly opposed note
+  wording. Neither establishes clinical contradiction or truth. Hooks receive
+  copies, cannot inject out-of-scope evidence, and failures are explicitly failed
+  rule runs that reject the report rather than claim success.
+- `apps/backend/.../verification/{service,routes}.py` resolves canonical evidence
+  from SQLite and exposes `POST /api/v1/patients/{patient_id}/verification` behind
+  the existing patient-scope gate. Unknown record hints query ownership only;
+  foreign text/values never enter reports. Snapshot changes require retry. A
+  rejected well-formed packet returns a structured report, not a fabricated pass.
+- The existing synthesis gate now attaches an additive optional
+  `verification_report` after source/excerpt validation and fresh snapshot checks.
+  Invalid verification blocks synthesis; warnings remain visible with review
+  required. No model output becomes an observed fact or review approval.
+- `services/evaluation` adds a CLI that verifies manifest/checksums/synthetic
+  flags and compares actual reports to independently authored expected source IDs,
+  claim outcomes and exact issue codes. Actual run time/matched/failed counts are
+  recorded; a bad fixture bundle is `blocked`, not a made-up success.
+- `scripts/generate_verification_fixtures.py` produces byte-repeatable version
+  `1.0.0`, generator `verification-fixtures-1.0.0`, seed `20261124`. Committed
+  `data/synthetic/evidence_verification/v1/{manifest,sources,cases}.json` contains
+  **34 cases**, **16 source records** and **two fictional patient scopes**.
+  Labels never call a model or verifier for their expected outcomes.
+- Workspace/backend manifests and `uv.lock` add typed verification/evaluation
+  packages with existing shared contracts and pinned Pydantic 2.14.4 (MIT).
+  No new third-party model, GPU dependency, database migration or model download
+  is required for the verifier/evaluation. The complete preexisting services
+  remain separately exercised by integration gates.
+
+### Fixture coverage and actual evaluation
+
+The fixed cases cover normal source matches, relevant past conditions, historical
+and incorrectly current old observations, future/incompatible/unknown/date-only
+times, absent/zero/negative labs, unsupported interpretations and invented exact
+values, missing/nonexistent citations, real and forged wrong-patient ownership,
+stale source hashes, duplicate claims/references, potential contradictory notes
+and measurements, ordinary longitudinal change, incomplete evidence, injection
+instructions and attempted hypothesis promotion. Expected sources and outcomes
+are explicit per case. They are software-integrity labels, not medical truth.
+
+| Command | Actual outcome |
+| --- | --- |
+| `uv lock --offline`; `uv sync --all-packages --frozen --offline` | Resolved 86 workspace/platform packages and installed the verification/evaluation workspaces; no new external download required. |
+| `python scripts/generate_verification_fixtures.py`; `mage-med-evaluate --output var/evaluation/verification-first.json` | Actual **34/34 expected outcomes matched**, zero failed cases, 114.43 ms. |
+| `mage-med-evaluate --output var/evaluation/verification-refined.json` | Actual **34/34 matched**, zero failures, 30.24 ms after source/claim isolation refinements. Timings reflect local software checks, not clinical performance. |
+| `mage-med-evaluate --output var/evaluation/evidence-verification-v1.json` | Final actual **34/34 matched**, zero failures, **142.72 ms**; report records `clinical_performance=not_evaluated`. |
+| `python -m pytest services/verification/tests services/evaluation/tests apps/backend/tests/test_generation.py -q --basetemp var/test-tmp/verification-first` | **56 passed in 65.13 s**. Includes all labeled cases, deterministic reports/files, tampered checksums, deliberately wrong labels, untrusted source/rule failures, Unicode hashes, per-claim isolation and synthesis regression checks. |
+| `python -m pytest apps/backend/tests/test_verification.py -q --basetemp var/test-tmp/verification-api-first` | **4 passed in 24.24 s** against actual SQLite. A forged owner for another imported patient was rejected; query capture proved foreign note text was not selected. API scope/validation/privacy and concurrent source changes passed. |
+| `ruff format . --check`; `ruff check .`; `mypy`; `git diff --check` | Final checks passed: **136** Python files already formatted, no lint/whitespace errors, **69** typed workspace/application source files passed strict mypy. |
+| `npm run format:check`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | All passed; 2 Vitest tests and production/shared-contract builds passed. |
+| `python -m pytest -q --basetemp var/test-tmp/verification-all` with `MAGE_MED_RUN_NEO4J_SMOKE=1`, `MAGE_MED_RUN_EMBEDDING_MODEL=1`, `MAGE_MED_RUN_OLLAMA_SMOKE=1` | **233 passed in 715.79 s**, zero skips/failures. Actual Neo4j, cached Sentence Transformers/FAISS and local Ollama gates ran. The genuine synthesis test checked the new report's passed reference integrity and mandatory human-review entailment. |
+| `python -m mage_med_backend.cli graph-sync --patient-id 9441a0a3-466d-5e01-9b73-6bfdd016ec69` | Refreshed the existing synthetic demo's rebuildable graph after tests: **15 nodes**, **25 relationships**, **3 concepts**, **2 source artifacts**; one previously unsupported allergy skipped explicitly. |
+| `python -m uvicorn mage_med_backend.main:app --host 127.0.0.1 --port 8000 --no-access-log`; `python var/verify_evidence.py` | Restarted the running backend with this implementation. **4 actual HTTP checks passed**: a stored note matched with human review required; nonexistent record and wrong declared patient were rejected; mismatched scope header returned **403**. Results are in ignored `var/verification-http-result.json`; no clinical text is copied to that report. |
+| `uv sync --all-packages --frozen --offline` | Final lock/environment check passed: **80 installed packages checked**, no downloads. |
+
+The deterministic evaluation needs no embedding weights, graph service or LLM.
+Rule results and fixture files repeat for fixed inputs. Evaluation run clocks/
+latencies are actual observations and vary; no clinical accuracy or superiority
+metric is claimed. Full-service checks additionally exercise the unchanged real
+retrieval/model path with the new report attached.
+
+The real CPU Ollama call used the previously pinned Apache-2.0
+`qwen2.5:0.5b` digest, one attempt, 1,323 prompt tokens and 363 completion tokens;
+measured provider-bound elapsed time was **100,084.37 ms**. This is an actual local
+run, not a clinical performance claim. Its content-free metadata is at
+`var/test-tmp/verification-all/test_real_local_llm_synthesize0/synthesis-live-report.json`.
+After verification, SQLite and Neo4j reported available, Ollama/model available,
+and embeddings `cached_not_loaded` in the freshly restarted API process. No
+weights were downloaded during tests and no model was trained.
+
+### Safety, limits, documentation and next dependency
+
+Only explicit synthetic fixtures were used. No LLM answer was used as clinical
+ground truth. Report diagnostics omit source/claim text and foreign patient
+identifiers; scoped source links are returned only for valid owned records.
+Exact source matches can still omit context, carry a source error or be clinically
+misleading, so factual entailment remains human review. Contradiction/prompt-
+injection rules are intentionally limited indicators, not comprehensive clinical
+reasoning or security classifiers. The configurable observation-age threshold is
+a PoC policy, not a medical freshness guideline. Historical condition relevance
+does not prove current disease status or causation.
+
+The API retains the previously documented local PoC patient-header boundary;
+full identity/roles/purpose, persisted workflows, immutable review audit, curated
+reference expansion, genuine agent protocols and formal comparative evaluation
+remain incomplete. No agent or external service was simulated as implemented.
+The requested verification API, invalid-reference/patient-isolation acceptance
+and repeatable fixture gates passed. There is no remaining blocker for this
+requested slice. The next dependency remains the bounded harness and outstanding
+earlier gaps; the complete Milestones 21 and 24 remain incomplete.
+
+Documentation updated: README, `docs/ARCHITECTURE.md`, `docs/GENERATION.md`, new
+`docs/EVIDENCE_VERIFICATION.md`, fixture README and this progress record. No
+staging, commit, push, history rewrite or primary-source deletion performed.
+
+## Local LLM and GraphRAG synthesis — 2026-11-24
+
+### Scope, dependencies and contracts
+
+The current request implements Milestone 15: a provider-independent LLM boundary,
+initial local Ollama transport, and a patient synthesis endpoint connected to
+existing GraphRAG. Repository instructions, scope, architecture, plan, progress,
+Git state, retrieval/graph/embedding contracts, application composition and tests
+were inspected before changes. Existing unrelated and preceding milestone work
+was preserved. Official Ollama chat, structured-output, model-list/info and local
+configuration documentation was checked before protocol implementation.
+
+The current dependencies are the established canonical SQLite/source model,
+patient Neo4j projection, pretrained CPU embeddings, FAISS and GraphRAG. New
+additive contracts cover generic model/availability/metrics and clinical draft/
+synthesis responses. No new agent, harness, MCP/A2A service, training, workflow
+approval or clinical action was introduced. Risks included invented values or
+citations, prompt injection, source changes, model-tag changes, unbounded context/
+retries, hosted data leakage and falsely successful unavailable inference. Tests
+exercise these boundaries, including an actual local LLM and all retrieval services.
+
+### Implemented files and behavior
+
+- `services/generation/.../provider.py` provides an asynchronous generic
+  `LLMProvider` protocol, typed `GenerationInput[T]` / `GenerationResult[T]`,
+  runtime options, safe errors and conservative context budgeting. Pydantic output
+  types and JSON Schemas are caller-supplied; clinical logic does not import the
+  concrete Ollama adapter.
+- `ollama.py` implements actual `/api/version`, `/api/tags`, `/api/show` and
+  schema-constrained `/api/chat` exchange. It checks cached model availability,
+  digest, license receipt, context and completion capability; checks the tag again
+  after inference; and records real identity, parameters, tokens, durations,
+  attempts and latency. There is no model pull or fabricated fallback path.
+- Only loopback HTTP origins are allowed, `localhost` is pinned to loopback,
+  proxies/redirects are disabled, remote/cloud model metadata is refused and tools
+  are not sent. Model requests have a total deadline, a concurrency gate and
+  bounded transient retries. Invalid schemas, truncated replies, tool calls,
+  wrong identities, duplicate JSON keys and non-finite values fail explicitly.
+  Response bodies and input context are bounded before clinical results are served.
+- `packages/contracts/.../generation.py` and `src/generation.ts` define additive
+  model/status/metrics, grounded findings, candidate, conflict and synthesis
+  contracts. Candidates remain `unverified_hypothesis`, `is_diagnosis=false`;
+  potential conflicts require review. All output remains review-required/pending.
+- `apps/backend/.../generation/{service,prompt}.py` retrieves authorized GraphRAG
+  evidence, bounds coverage, keeps both modalities when present, separates fixed
+  instructions from untrusted JSON data and uses prompt version
+  `clinical-synthesis-excerpts-1.0.0`. Native schemas bind quotes to exact supplied
+  evidence IDs. Independent validation rechecks source quotations, modality
+  coverage, source-backed candidate labels, actual context-gap codes and review
+  status. A fresh canonical snapshot rejects source changes during inference.
+- Factual content is extractive: complete source sentences or canonical supplied
+  structured values, including units/ranges and explicit zero/false. No new
+  medical value or free-form unsupported clinical assertion is accepted. The
+  small default packet allows one summary, two observations and one candidate/
+  potential conflict; this is a partial review packet, not a whole-chart summary.
+- The model generates a validated `ClinicalSynthesisDraft` with per-finding
+  source IDs. The server forms the sorted unique aggregate supporting-ID list
+  from verified citations. This removes redundant LLM bookkeeping without adding
+  an assertion or accepting an unsupported citation. Output is transient and
+  never overwrites observed clinical records or simulates a clinician approval.
+- `generation/routes.py` exposes `GET /api/v1/llm/status` and
+  `POST /api/v1/patients/{patient_id}/synthesis`. The existing patient-scope gate
+  runs before retrieval/model access. Model/retrieval unavailability returns 503,
+  context overflow 413, timeout 504, source races 409 and unverified output 502.
+  Errors do not contain provider bodies, raw prompts or clinical text.
+- Composition/configuration and `.env.example` add model/digest/license, context,
+  bytes, output, timeout, retry, CPU and evidence limits. The optional empty
+  digest is normalized to no configured pin; actual digests are still verified
+  and recorded. The new typed generation workspace is declared in root/backend
+  manifests and `uv.lock`. Runtime dependencies use existing pinned HTTPX2 2.13.1
+  (BSD-3-Clause), Pydantic 2.14.4 (MIT) and shared contracts; no GPU/training stack
+  or paid API dependency was added.
+
+### Real installed services and model
+
+The local machine initially had no reachable Ollama or cached generative model.
+The official portable Windows runtime **0.40.18** was downloaded inside `var/`,
+verified against archive SHA-256
+`ca97292ac1e9acc77fcf473bb2741fa6acd12e3798f261b419680068b7cc4c16`, and only CPU
+runtime/notices were extracted (optional accelerator directories skipped). The
+approximately 1.72 GB archive remains ignored local setup data. Startup binds
+`127.0.0.1:11434`, disables cloud features and request-body debugging, and confines
+configuration/keys/model files to ignored workspace paths. The server reported
+CPU compute and cloud disabled.
+
+An explicit model pull cached **qwen2.5:0.5b**, about 398 MB, **494.03M** parameters,
+**Q4_K_M**, **Apache-2.0**. Actual model digest:
+`a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67`.
+The model reports a 32,768-token capability; requests use 16,384 context, 1,536
+maximum output, temperature 0, seed 42, two CPU threads and `num_gpu=0`.
+Model/runtime/license receipts are returned from real API checks. Only model
+setup contacted the external release/model registry; no patient content was sent.
+The small general language model has no demonstrated clinical validity.
+
+### Exact verification and observed outcomes
+
+Commands ran from the repository root using the prepared `.venv` and Windows
+activation helper. Local setup/verification scripts and results are under ignored
+`var/`; committed pytest gates reproduce the relevant application behavior.
+
+| Command | Actual outcome |
+| --- | --- |
+| `uv lock --offline` | Initial refresh could not resolve uncached cross-platform torch metadata; no dependency pin was weakened. |
+| `uv lock`; `uv sync --all-packages --frozen` | Online metadata refresh resolved 84 packages; installed the new generation workspace and rebuilt the editable backend. Existing HTTPX2/Pydantic versions were reused. |
+| `python var/setup_ollama.py`; portable `ollama.exe serve`; explicit `POST /api/pull` for `qwen2.5:0.5b` | Official archive checksum passed; CPU runtime installed; local cloud-disabled server started; explicit model pull returned actual success. No model pull occurs in application/tests. |
+| `python -m pytest services/generation/tests -q --basetemp var/test-tmp/llm-provider-first` | **20 passed in 1.84 s**: structured protocol/metadata, retries, total timeout, malformed/duplicate/non-finite output, truncation, tools, missing model, cloud/endpoint denial and response bounds. Explicitly isolated transports do not satisfy model acceptance. |
+| `python -m pytest services/generation/tests apps/backend/tests/test_generation.py -q --basetemp var/test-tmp/generation-focused` | **30 passed in 38.99 s**, including source/value/citation rejection, source races, review boundary, scope errors and logging privacy. |
+| Same focused tests with `--basetemp var/test-tmp/generation-final-focused` | **30 passed in 32.77 s** after deterministic supporting-ID composition. |
+| `python -m pytest services/generation/tests apps/backend/tests/test_generation.py -q --basetemp var/test-tmp/generation-identity-final` | **32 passed in 36.95 s**. Final additional regressions verify a model digest changing during generation is rejected and the example environment's empty optional digest is accepted. |
+| `$env:MAGE_MED_RUN_NEO4J_SMOKE='1'; $env:MAGE_MED_RUN_EMBEDDING_MODEL='1'; $env:MAGE_MED_RUN_OLLAMA_SMOKE='1'; python -m pytest -q --basetemp var/test-tmp/generation-all` | **182 passed in 407.27 s**, with no skipped/deselected gates. Includes the genuine local synthesis API test and all real Neo4j/embedding/GraphRAG gates; the two final regressions above were added afterward and passed separately. |
+| `ruff format --check .`; `ruff check .`; `mypy` | Passed: 118 Python files; 58 application/workspace source files passed strict mypy. |
+| `npm run format:check`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | All passed; 2 Vitest tests, frontend production build and shared-contract TypeScript build passed. |
+| `python -m alembic -c apps/backend/alembic.ini check` | No new upgrade operations; existing revision 0006 remains current. No generation migration or clinical-record mutation required. |
+| Real Uvicorn on port 8000; `python var/verify_synthesis.py` | First request hit the actual 180-second deadline and returned explicit 504. A subsequent valid-JSON attempt omitted notes and was rejected with 502; another had inconsistent redundant aggregate IDs and was rejected. No mock answer substituted for any failure. The final bounded schema plus deterministic citation aggregation produced actual HTTP **200**. |
+| Secondary real Uvicorn on port 18003 with `MAGE_MED_LLM_MODEL=mage-med-intentionally-missing:local`; actual status/synthesis HTTP requests | Status reported `unavailable` / `model_not_available`; synthesis returned **503**, no answer, one actual attempt and 69.00 ms provider time. Result: ignored `var/synthesis-unavailable-http.json`. The temporary secondary process was stopped. |
+| `python -m mage_med_backend.cli graph-sync --patient-id 9441a0a3-466d-5e01-9b73-6bfdd016ec69` after tests | Refreshed the normal synthetic development projection: 15 nodes, 25 relationships, 3 source-coded concepts, 2 source artifacts; one allergy remains explicitly outside the existing graph schema. SQLite clinical records were not changed. |
+| `uv sync --all-packages --frozen --offline`; final real HTTP readiness/model/embedding status checks; `git diff --check` | 78 installed packages checked in 92 ms. Backend readiness **200**, actual LLM `available`, embedding model `loaded`; diff whitespace check passed. |
+
+The successful HTTP run used the existing synthetic patient's real GraphRAG
+results and genuine local Qwen inference. It supplied four evidence items,
+explicitly omitted four, and returned three verified supporting IDs, both
+modalities, no candidate diagnosis and one potential conflict pending review.
+Actual provider latency was **109,018.04 ms**, **one attempt**, **1,647 prompt
+tokens**, **623 completion tokens**, and **13,360 bounded input bytes**. Ollama
+reported **108,818,481,300 ns** total duration and **49,422,600 ns** model load
+duration. These are warm local observations, not a latency promise or clinical
+performance result. The exact synthetic response is ignored
+`var/synthesis-http-result.json`; prompts/excerpts were not put in general logs.
+
+The committed genuine synthesis API gate independently passed using a newly
+imported synthetic case, real Neo4j/FAISS/embeddings and the same local Ollama
+model. With two evidence items it measured **57,056.92 ms**, one attempt,
+**1,323 prompt tokens**, **363 completion tokens**, **10,484 input bytes** and
+pending clinician review. It checked both modalities, source IDs and every
+supplied structured value/note quote. Its metadata-only report is
+`var/test-tmp/generation-all/test_real_local_llm_synthesize0/synthesis-live-report.json`.
+Different context sizes/cache conditions make these observations unsuitable for
+an unqualified performance comparison. No clinical accuracy metric was fabricated.
+
+### Safety, limits and next dependency
+
+All exercised records are explicitly synthetic. No real patient data, arbitrary
+LLM-generated ground truth, model training, diagnosis, order, prescription or
+automatic review approval was introduced. Individual citations are validated
+against supplied sources, and the optional hypothesis field cannot promote a
+candidate to a diagnosis. Retrieved text remains untrusted. The source-excerpt
+policy prevents invented values but cannot establish clinical correctness of the
+original source or prove that a model-selected pair is actually contradictory.
+No free-form medical explanation is claimed. The system can abstain with an empty
+candidate/conflict list or reject a model that cannot satisfy the source contract.
+
+The new API remains within the existing local PoC patient-header boundary; full
+identity/roles/purpose controls, persisted workflow artifacts, immutable review
+audit and authenticated review transitions remain later milestones. Reference
+corpus/graph curation and formal clinical/retrieval evaluations remain incomplete.
+No MCP, A2A, specialized agent or harness is represented as implemented here.
+The next planned dependency is Milestone 16's bounded Agent Harness, while
+preserving those previously recorded scope gaps.
+
+Documentation updated: README, `.env.example`, `docs/ARCHITECTURE.md`, new
+`docs/GENERATION.md` and this progress record. No commit, push, staging, history
+rewrite or primary-source deletion was performed.
+Acceptance is satisfied: a configured actual local model generated validated,
+evidence-referenced JSON for a synthetic two-modality case; missing models return
+explicit errors. The main backend remains on loopback port 8000, with Neo4j and
+SQLite healthy, cached embeddings loaded and local Ollama available on 11434.
+
+## Hybrid GraphRAG retrieval — 2026-11-24
+
+### Requested scope, dependencies and contracts
+
+This implements the requested patient retrieval slice of Milestone 14, with
+vector-only and graph-only configurations needed for later comparison. It reuses
+the existing structured/text ingestion, canonical SQLite models and source
+endpoints, patient graph projection, cached Sentence Transformers provider and
+persisted FAISS service. The original reference-corpus/stance/evaluation portions
+of the broader plan are not represented as implemented by this patient slice.
+
+Repository instructions, scope/architecture/implementation plan/progress, Git
+state, graph models/repository/projection and embedding/text services were
+inspected before editing. Existing uncommitted work was preserved. The primary
+risks were cross-patient graph paths, post-top-k temporal filtering, stale vector
+or graph projections, source changes during external reads, incompatible scores
+and fabricated fallback success. The test plan covered deterministic fusion,
+baseline dispatch, privacy-safe API errors/logs, temporal precision/unknown time,
+real two-patient isolation, source verification and genuine Neo4j/model/FAISS
+acceptance. Version-sensitive Neo4j path functions and Python query timeout were
+verified against official documentation; sources are linked in `RETRIEVAL.md`.
+
+### Implemented files and behavior
+
+- `packages/contracts/.../retrieval.py` and `src/retrieval.ts` define additive
+  versioned query/filter/configuration, evidence/source, relationship,
+  contribution, per-method availability and response contracts. Modes are
+  `vector_only`, `graph_only`, `hybrid`. Every result carries a stable evidence
+  ID, exact text or structured fact, patient/encounter, one of the two modalities,
+  clinical timestamp/basis, recorded/import times, source/checksums, synthetic
+  status, assertion class, retrieval methods/scores and graph metadata if used.
+- `services/retrieval/.../fusion.py` implements deterministic Unicode query
+  processing, BM25 keyword scoring, precision-aware UTC temporal predicates,
+  stable ranking/deduplication and configurable weighted reciprocal rank fusion.
+  Raw scores, normalized scores, ranks and channel contributions remain visible;
+  retrieval scores are explicitly not clinical probabilities.
+- `apps/backend/.../retrieval/store.py` resolves a bounded, explicit SQLite
+  patient snapshot, validates source/import/encounter linkage and chunk
+  hashes/offsets, and returns structured records and note chunks without an LLM.
+  Date filtering uses clinical/authored time with explicit unknown-time policy;
+  recorded/import times are not substituted. Snapshot hashes detect changes
+  during graph/model operations and reject inconsistent responses for retry.
+- `retrieval/service.py` combines structured token coverage, scoped BM25,
+  verified semantic search and actual Neo4j expansion. It limits each candidate
+  stream, merges repeated canonical evidence IDs, preserves separate conflicting
+  sources, and reports missing/stale/degraded channels without substitute output.
+  Graph-only never invokes embeddings; vector-only never invokes Neo4j. Both
+  necessarily read SQLite for context and verification; graph seed discovery
+  uses deterministic lexical matching rather than an LLM.
+- `retrieval/graph.py` verifies actual graph nodes/edges against the established
+  public deterministic SQLite projection builder. It rejects stale values,
+  wrong scope, foreign endpoints/provenance, disconnected paths and unsupported
+  relationships. Out-of-window clinical fact nodes do not contribute evidence
+  or returned path metadata. Encounters may be context containers. Shared
+  terminology identities/codes and patient-owned mappings remain distinct.
+- `services/knowledge_graph/.../repository.py` adds the allowlisted read-only
+  `expand_retrieval` query with one/two-hop validation, explicit scoped nodes and
+  edges, parameterized seed IDs, result limits and an actual `neo4j.Query`
+  timeout. `schema.py`'s driver protocol now also types that supported query
+  object; no graph schema change or arbitrary query endpoint was introduced.
+- The embedding domain search accepts bounded eligible-source IDs and a
+  candidate limit, preserving the existing API defaults. It filters source
+  eligibility before top-k truncation, avoiding lost in-window note matches.
+  Native FAISS scores and source IDs remain unchanged.
+- `retrieval/routes.py` exposes
+  `POST /api/v1/patients/{patient_id}/retrieval`; composition owns/closes the
+  official graph driver. Configuration and `.env.example` add patient scan and
+  graph timeout limits. All request-dependent logic remains outside routes.
+  Existing source/chunk endpoints resolve returned provenance/content links.
+- New tests cover fusion/query/temporal contracts, dispatch, duplicate removal,
+  graph/source rejection, actual scope denial, source changes during retrieval,
+  missing model/index/graph, stale vector projections, source URLs and request
+  log privacy. The fixture helper gains an optional dataset namespace so real
+  acceptance uses distinct synthetic patients without overwriting local patient
+  graph IDs. Unit providers are explicitly nonsemantic simulations; only the
+  real integration test satisfies GraphRAG acceptance.
+
+### Exercised services and actual verification
+
+The live test imports two different synthetic patients with overlapping codes,
+projects both through real Neo4j, embeds imported note chunks using the cached
+pretrained CPU model, persists FAISS and executes all three retrieval modes.
+It verifies that every result and relationship belongs to the selected patient,
+that dates satisfy the requested clinical window, and that hybrid results contain
+structured facts, note text and verified graph relationships with all four
+method contributions. It records actual IDs/counts/timings, not clinical quality
+or a superiority claim.
+
+| Command | Actual outcome |
+| --- | --- |
+| `python -m pytest apps/backend/tests/test_retrieval.py services/retrieval/tests/test_fusion.py -q --basetemp var/test-tmp/graphrag-first` | Initial run: 15 passed, one temporal test failed because its abbreviation did not lexically seed the structured observation in the isolated one-hop graph double. The test now uses the actual source code. |
+| Focused retrieval/API/model/graph run under `var/test-tmp/graphrag-focused` with both real-service flags enabled | 17 passed, one live isolation test failed: its second identical-file import replayed the first patient. The fixture was corrected to use a distinct synthetic patient/source file and assert different patient UUIDs before graph writes. |
+| `$env:MAGE_MED_RUN_NEO4J_SMOKE='1'; $env:MAGE_MED_RUN_EMBEDDING_MODEL='1'; python -m pytest apps/backend/tests/test_retrieval_live.py -q --basetemp var/test-tmp/graphrag-live-final` | **1 passed in 49.17 s**, using real Neo4j, cached pretrained inference, FAISS and SQLite. All three modes, both modalities, graph relationships, source verification, temporal correctness and two-patient isolation passed. |
+| `ruff format .`; `ruff check . --fix`; `mypy` | Passed: 105 Python files formatted/checked, 50 application/workspace source files passed strict mypy. |
+| `npm run format:check`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | All passed; 2 Vitest tests; frontend production build and shared TypeScript-contract build passed. |
+| `python -m alembic -c apps/backend/alembic.ini check` | No new upgrade operations detected; existing revision 0006 remains current. No SQLite or Neo4j migration is needed. |
+| `$env:MAGE_MED_RUN_NEO4J_SMOKE='1'; $env:MAGE_MED_RUN_EMBEDDING_MODEL='1'; python -m pytest -q --basetemp var/test-tmp/graphrag-all` | **151 passed in 313.63 s**, with no skips/deselections. Includes actual pretrained embeddings, actual Neo4j and the real two-patient hybrid comparison gate. |
+| `python -m mage_med_backend.cli graph-sync --patient-id 9441a0a3-466d-5e01-9b73-6bfdd016ec69` | Refreshed the existing local synthetic patient's projection after tests: 15 nodes, 25 relationships, 3 source-coded concepts and 2 source artifacts; one canonical allergy remains explicitly unprojected by the established graph schema. No SQLite clinical data changed. |
+| `python -m uvicorn mage_med_backend.main:app --host 127.0.0.1 --port 8000 --no-access-log`; `python var/verify_graphrag.py` | Actual restarted HTTP backend passed all three modes, source/provenance and individual chunk URL checks, clinical date filtering and scope denial (403). Readiness returned 200. Actual hybrid returned 8 distinct evidence items with all four contributions and zero rejected paths. Local helper/result are ignored verification artifacts; equivalent model/graph/API gates are committed tests. |
+| `git diff --check` | Passed; no files were staged or committed. |
+
+### Recorded comparison
+
+For the fixed synthetic query and clinical window, the successful real-service
+test measured the following. These are sequential local observations with a
+loaded CPU model, not a benchmark or evidence of better clinical retrieval.
+
+| Mode | Verified evidence count | Actual elapsed ms |
+| --- | --- | --- |
+| Vector-only | 6 | 247.85 |
+| Graph-only | 9 | 1,350.32 |
+| Hybrid | 10 | 575.54 |
+
+Hybrid candidate counts before fusion were structured 2, keyword 5, vector 6 and
+graph 9. No graph paths were rejected in that run. The actual comparison artifact
+is under ignored
+`var/test-tmp/graphrag-live-final/test_real_hybrid_retrieval_and0/graphrag-comparison.json`.
+No evaluation-framework result, clinical accuracy or superiority was fabricated.
+
+The normal development DB retains its five legacy chunks, whereas the live test
+imports the newer structure-aware fixture with seven chunks. Its real HTTP
+comparison therefore returned vector-only 4, graph-only 7 and hybrid 8 eligible
+items for the same date/query. Actual elapsed times were 31,421.11 ms (vector,
+including a cold process model load), 2,743.99 ms (graph) and 463.04 ms (hybrid
+after warmup). These differing run conditions must not be used as a performance
+comparison. The local result is `var/graphrag-http-acceptance.json`.
+
+### Safety, limitations and next dependency
+
+Only committed synthetic FHIR and explicitly fictional narrative fixtures were
+used. No real patient data, new clinical facts, training/fine-tuning, model
+generation, prescribing or treatment action was introduced. Results remain
+`pending_clinician_review`. Source verification means operational source and
+projection consistency, not clinical confirmation. Clinical assertion class,
+units, explicit missing values, original note wording and uncertainty are kept.
+
+Supporting/contradicting arrays remain explicitly unassessed rather than
+classifying similarity or an ownership edge as agreement. Stale/missing groups
+contain sanitized diagnostic codes, not foreign identifiers or negative clinical
+conclusions. Full stance assessment, curated reference-corpus/graph expansion and
+formal baseline/hybrid evaluations remain incomplete. Full identity/role/purpose
+authorization and workflow audit retain the previously documented PoC gaps.
+The graph timeout applies to the expansion query; driver connection/retry behavior
+and cold model loading affect total wall time. Large patient scopes fail at the
+configured cap instead of silently searching an arbitrary prefix.
+
+Documentation updated: README, `.env.example`, `docs/ARCHITECTURE.md`,
+`docs/GRAPH_SYNC.md`, new `docs/RETRIEVAL.md` and this record. No dependency or
+lockfile change, model download, source-data deletion, staging, commit or push
+was required. Next dependencies remain reference-corpus completion and formal
+evaluation before broader reference GraphRAG or clinical-performance claims.
+The requested patient acceptance is satisfied: structured clinical facts, linked
+note chunks and verified graph relationships are retrievable together with valid
+source references. The updated backend remains available on loopback port 8000,
+with SQLite/Neo4j healthy and the actual pretrained model loaded.
+
+## Pretrained embeddings and FAISS — 2026-11-24
+
+### Scope and dependencies
+
+The current request implements Milestone 12 and explicitly extends its original
+reference-only scope to imported clinical-note chunks. The established ingestion
+services, canonical SQLite text/chunk IDs, provenance, patient reads and migration
+boundaries are reused. A minimal separate licensed reference-document store is a
+necessary dependency for document/evidence embedding. It does not complete
+Milestone 11's curated corpus and Neo4j reference projection. No hybrid retriever,
+agent, inference LLM, MCP/A2A service or evaluation baseline is prebuilt.
+
+Before implementation, the repository instructions, scope/architecture/plan/
+progress, existing text ingestion, canonical models, routes, migrations, tests
+and Git state were inspected. Existing unrelated and prior text-ingestion work
+was retained. The affected contracts are additive embedding Pydantic/TypeScript
+schemas, embedding APIs, model/index configuration, SQLite migration 0006 and a
+new retrieval workspace package. Principal risks were silent model downloads,
+truncated long documents, stale/mismatched index mappings, scope leakage and
+fabricated success. Tests cover those risks with both isolated failure-path
+providers and real pretrained inference.
+
+### Implemented behavior and files
+
+- `services/retrieval/.../embedding.py`: replaceable typed provider protocol;
+  explicit safe-weight download/cache with SHA-256 receipt; lazy verified local
+  CPU model loading; bounded batched inference; evaluation/inference mode; actual
+  load/encoding timings; input validation and explicit unavailable exceptions.
+  Every token is covered by tokenizer overflow windows; normalized window
+  vectors are token-count-weighted and normalized again. No training or
+  fine-tuning is performed. Runtime/test inference never downloads a model.
+- Default model: `sentence-transformers/all-MiniLM-L6-v2`, immutable revision
+  `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`, Apache-2.0, general English semantic
+  similarity, CPU, 384 dimensions, 256-token windows, float32/L2 normalization.
+  Its preprocessing version is `token-window-weighted-mean-l2-v1`. This is not a
+  clinically validated model. Official model/runtime/tokenizer/FAISS sources are
+  linked in `docs/EMBEDDINGS.md`.
+- `services/retrieval/.../index.py`: real CPU FAISS `IndexFlatIP`, immutable
+  versioned artifacts, atomic publication and SHA-256/type/dimension/count
+  verification before native deserialization. Patient and reference namespaces
+  are physically separate. Scores are native cosine similarities, explicitly
+  not clinical probabilities. Stable source IDs break equal-score ties.
+- `apps/backend/.../embeddings/{service,routes}.py`: SQLite-owned source selection,
+  ordered chunk/document mapping and source fingerprints; idempotent builds;
+  source rechecks under a writer transaction after inference; bounded source
+  counts; stale/corrupt/model/runtime mismatch rejection; exact source-span
+  search responses. Explicit `?rebuild=true` creates a fresh generation while
+  preserving earlier artifacts and metadata. Cross-scope reads return 404 and
+  the established optional patient-scope header rejects mismatches with 403.
+- Document/evidence ingestion requires explicit source ID, corpus/version,
+  title, publisher, locator, license and synthetic declaration. It reuses
+  structure-aware normalization/chunking, retains original/cleaned offsets and
+  hashes, and supports either chunks or a whole-document vector. Identical
+  imports reuse IDs; conflicting versions reject. Canonical tuple serialization
+  prevents identity collisions involving delimiter characters. Reference text
+  is stored separately and is never synthesized from patient records.
+- Migration `0006_embeddings.py` and `persistence/models.py`: additive
+  `reference_documents`, `reference_chunks`, and `embedding_indexes` tables with
+  intentional unique keys, indexes and foreign keys. SQLite stores source
+  mappings/manifests, model/runtime revisions, content checksums, provenance and
+  measured timings. Existing patient records and text chunks are unchanged.
+- `packages/contracts/.../embeddings.py`, `src/embeddings.ts`, configuration,
+  `.env.example`, composition root and CLI expose the actual service and status.
+  `cache-embedding-model` is the only model-download path. API model startup is
+  lazy; missing/corrupt weights return 503 and create no false success row/vector.
+- Access middleware uses route templates instead of patient/index identifiers.
+  Logging restores application loggers disabled by Alembic configuration and
+  disables Uvicorn's raw-path access logger. Tests verify query text, patient IDs
+  and index IDs are absent from application request logs.
+- Direct dependencies are pinned in `services/retrieval/pyproject.toml` and
+  `uv.lock`: Sentence Transformers 6.3.0, FAISS CPU 1.16.0, Hugging Face Hub 2.4.0,
+  NumPy 2.3.5 and PyTorch 2.10.0. The installed Windows torch is `2.10.0+cpu` from
+  the explicit official CPU wheel index; no CUDA stack was installed. Dependency
+  licenses and operational requirements are documented in `docs/EMBEDDINGS.md`.
+
+### Exercised APIs and services
+
+- `GET /api/v1/embeddings/status` reports unavailable/cached-not-loaded/loaded,
+  offline inference and disabled training.
+- Patient index build/get/search routes are under
+  `/api/v1/patients/{patient_id}/embeddings`; reference import/build/get/search
+  routes are under `/api/v1/embeddings/reference`. Full paths and request shapes
+  are documented in `docs/EMBEDDINGS.md` and generated OpenAPI.
+- New unit/API tests explicitly label their isolated non-semantic test provider;
+  it is never used for acceptance. The three opt-in model tests use genuine
+  safetensors weights, including an initial load with socket connections denied,
+  real note and reference embeddings, long multi-window documents, normalized
+  reproducible vectors and FAISS reopening with semantic source-span retrieval.
+- Live HTTP acceptance used the real loopback Uvicorn backend and existing local
+  synthetic patient: 5 notes/chunks plus the unchanged structured records.
+  It generated 5 genuine 384-dimensional vectors, retrieved the fictional
+  penicillin-negation chunk first, then stopped and independently restarted the
+  backend process. The restarted process loaded the stored manifest/FAISS and
+  returned the same top-three source IDs and scores within `1e-6`.
+
+### Exact verification and actual outcomes
+
+Commands were run from the repository root using the prepared `.venv`; the
+Windows helper `. .\var\activate.ps1` supplies uv/node/npm paths. Network access
+was used for locked dependencies and the explicit pretrained-weight download,
+never for patient content or inference.
+
+| Command | Actual outcome |
+| --- | --- |
+| `uv lock`; `uv sync --all-packages --frozen` | Resolved 83 workspace/platform packages; installed the retrieval workspace and CPU dependencies successfully. |
+| `python -m mage_med_backend.cli cache-embedding-model` | Downloaded the pinned safe-weight snapshot and wrote/verified the local SHA-256 receipt; no patient input was accessed. |
+| `python -m pytest apps/backend/tests/test_embeddings_model.py apps/backend/tests/test_embeddings_api.py -q` with `MAGE_MED_RUN_EMBEDDING_MODEL=1` | Early runs exposed whitespace query validation, then an unsupported tokenizer API in the installed Transformers version. Both were fixed; no fake vectors masked failures. The corrected run passed 5 tests in 42.20 s. |
+| `ruff format .`; `ruff check . --fix`; `mypy` | Passed; all 43 application/workspace source files checked by configured strict mypy. Heavy third-party type graphs are skipped at adapter imports, with runtime vector validation and real-model tests retained. |
+| `$env:MAGE_MED_RUN_EMBEDDING_MODEL='1'; python -m pytest -m 'not neo4j_smoke' -q --basetemp var/test-tmp/embeddings-release` | **126 passed, 3 Neo4j tests deselected**, 262.82 s. Includes all three genuine-model tests and migrations. |
+| `ruff format --check .`; `ruff check .`; `mypy`; then `python -m pytest apps/backend/tests/test_embeddings.py apps/backend/tests/test_embeddings_api.py apps/backend/tests/test_embeddings_model.py services/retrieval/tests -q --basetemp var/test-tmp/embedding-last-regression` with model opt-in | **25 passed**, 110.16 s; checks passed for 93 Python files and 43 typed source files. This final run includes the additional delimiter-collision regression after the broad suite, plus all three genuine-model tests. |
+| `$env:MAGE_MED_RUN_NEO4J_SMOKE='1'; python -m pytest -m neo4j_smoke -q --basetemp var/test-tmp/embedding-neo4j` | **3 passed, 127 deselected**, 26.93 s against the actual local Neo4j process; no connectivity mock. |
+| `npm run format:check`; `npm run lint`; `npm run typecheck`; `npm test`; `npm run build` | All passed; 2 Vitest tests passed; frontend Vite production build and shared-contract TypeScript build passed. |
+| `python var/prepare_embeddings.py` | Took a SQLite backup, applied migration 0006 to the existing development DB and ran Alembic drift check: no new upgrade operations. Verified all 5 existing chunk IDs/text/version values unchanged. Backup/report are under ignored `var/setup/`. |
+| `python -m uvicorn mage_med_backend.main:app --host 127.0.0.1 --port 8000 --no-access-log`; `python var/verify_embeddings.py build`; process restart; `python var/verify_embeddings.py reload` | Real HTTP/model/SQLite/FAISS acceptance passed before and after an independent backend restart. Result: ignored `var/embedding-http-acceptance.json`. Helpers/results are local verification artifacts; equivalent reproducible model gates are committed pytest tests. |
+| `git diff --check` | Passed. No staging, commit, push or source-data deletion performed. |
+| `uv sync --all-packages --frozen --offline` | Final reproducibility check passed: 77 installed packages checked in 693 ms. |
+| Final read-only HTTP `GET /api/v1/embeddings/status` and `GET /api/v1/health/ready` | Actual model state `loaded`; readiness HTTP 200, `healthy`, with real SQLite and Neo4j. |
+
+### Measured latency
+
+These are actual local observations, not performance guarantees or clinical
+metrics. Index metadata records installed ST 6.3.0, Transformers 5.24.0, torch
+2.10.0+cpu, NumPy 2.3.5, FAISS CPU 1.16.0 and HF Hub 2.4.0; inference used two CPU
+threads and batch size 16.
+
+| Observation | Measured value |
+| --- | --- |
+| Genuine test model cold load | 30,115.70 ms |
+| Genuine test encoding, three short texts / repeated call | 443.78 / 54.72 ms |
+| Genuine test seven imported note-chunk vectors / query | 207.33 / 37.76 ms |
+| Live HTTP model cold load | 38,730.60 ms |
+| Live HTTP encoding, five existing chunks / warm query | 595.04 / 55.14 ms |
+| First query encoding after independent restart | 505.07 ms; separate cold loading also occurred |
+| Live semantic top-one cosine | 0.55331838; synthetic negation fixture, not clinical confidence |
+
+The genuine tests verified repeated embeddings within `1e-6`, unit norms,
+multi-window long-document coverage and preserved note/document/source IDs.
+Detailed test latency artifacts remain under ignored `var/test-tmp/`.
+
+### Safety, limitations and next dependency
+
+All exercised patient records and reference plumbing fixtures are explicitly
+synthetic. No real patient data, trained/fine-tuned model, LLM-generated clinical
+ground truth, diagnosis or treatment action was introduced. Embeddings are
+representations, not another modality. Results remain pending clinician review.
+The installed model and FAISS were available and actually run. Neo4j was also
+available and passed its separate smoke gates. Ollama, MCP/A2A, agents and MLflow
+are outside this slice and were not run or represented as implemented.
+
+The general-language embedding model has no demonstrated clinical validity;
+semantic retrieval can miss negation or rank unsupported assertions. Exact text
+is preserved for review. The reference importer is intentionally small and does
+not replace Milestone 11's curated/licensed corpus or graph work. Full identity,
+role/purpose authorization and immutable workflow audit remain the previously
+recorded PoC gaps. Offline tests skip explicitly without model opt-in and fail if
+opt-in requests unavailable weights. Index files are trusted local projections,
+not an arbitrary upload format. Automatic orphan-artifact cleanup is absent;
+crashes may leave unreferenced directories that are not served.
+
+Documentation updated: README, `.env.example`, `docs/ARCHITECTURE.md`,
+`docs/EMBEDDINGS.md` and this progress record. The backend remains running on
+loopback port 8000 with the migrated SQLite DB, loaded genuine model and verified
+persisted patient index. The next dependency is completing the reference corpus
+and reference graph work before claiming the later baseline/hybrid milestones.
+The requested clinical-note embedding/reload/retrieval acceptance is satisfied.
+
+## Clinical text ingestion extension — 2026-11-24
+
+The requested scope revisits Milestone 7: validate and ingest TXT/CSV/JSON notes,
+link them to established structured-data patients, normalize and split text,
+preserve provenance, store versioned chunks in SQLite, and expose scoped note
+and individual-chunk reads. Existing FHIR ingestion, graph projection and the
+earlier setup work are preserved. No later retrieval/agent/model milestone was
+started, and no dependency was added or lockfile regenerated.
+
+### Implemented behavior and files
+
+- `services/ingestion/.../clinical_text.py` rejects ambiguous duplicate IDs/JSON
+  fields/CSV columns, malformed rows, invalid encoding/NUL content, and empty
+  documents. Anonymous note IDs derive from note input fields rather than an
+  upload-local `note-0`, preventing unrelated TXT files from overwriting each
+  other. Explicit source IDs remain preferred for versioned updates.
+- New `text_structure.py` provides deterministic section recognition,
+  paragraph/sentence spans, structure-aware bounded chunking, and an original
+  character-offset map through NFC, CRLF and whitespace cleanup. Chunks stay
+  within sections; they prefer paragraph, sentence, then whitespace boundaries,
+  with a hard size limit for long tokens/sentences. Configured overlap is a
+  maximum. Source words, negation, uncertainty and numbers are not interpreted.
+- The existing `ClinicalTextService` prevalidates the entire upload atomically.
+  Missing/nonexistent patient or encounter references now reject unless the
+  caller explicitly sets `allow_unlinked=true` / `--allow-unlinked`. Invalid
+  UUIDs and mismatched existing patient/encounter pairs always reject. Unlinked
+  outcomes retain requested references, issues and explicit authorization.
+  Existing linked notes cannot be reassigned to another patient or unlinked.
+- Importer/transformation version is `1.1.0`; the chunker is
+  `structure-1.0.0`. Request fingerprints bind metadata, dataset/version,
+  synthetic status, linkage policy and transformation settings. Identical file
+  bytes with conflicting metadata reject rather than replay another scope's
+  import. Legacy TXT replay additionally checks persisted metadata. Stable
+  same-request replays return the original manifest and chunk IDs.
+- Shared Pydantic/TypeScript contracts add chunk version, explicit offset basis,
+  original note offsets, a scoped individual-chunk response, and full note
+  dataset/import/source provenance. Every retrieved note has an actual timestamp
+  with an explicit basis: source-authored UTC time when supplied, otherwise actual
+  ingestion time. Missing clinical/authored time is not invented.
+- Migration `0005_text_structure` and canonical SQLAlchemy models add original
+  offsets and chunker version. Existing chunk IDs/text remain untouched,
+  explicitly `legacy-characters-1` with unavailable original offsets. Both
+  direct-text and FHIR note imports store new chunk metadata. No startup-created
+  tables or automatic destructive reprocessing were introduced.
+- CLI and bounded upload APIs accept explicit unlinked policy and TXT note IDs.
+  `ClinicalDataService` owns note/chunk retrieval; routes remain thin. Note lists
+  now include dataset/source note identity and synthetic status. Existing note
+  and clinical-context reads also enforce the optional patient-scope header.
+
+### Exposed API contracts
+
+- `POST /api/v1/import/text` — existing TXT/CSV/JSON upload, strict linkage by
+  default; optional `allow_unlinked` and TXT `note_id` form fields.
+- `GET /api/v1/patients/{patient_id}/notes` — bounded/filterable note listing.
+- `GET /api/v1/patients/{patient_id}/notes/{note_id}` — original/cleaned content,
+  dataset/import provenance, synthetic declaration and persisted chunks.
+- `GET /api/v1/patients/{patient_id}/notes/{note_id}/chunks/{chunk_id}` — one
+  persisted chunk with source/dataset identity, transformation version and
+  cleaned/original offsets. Wrong patient, wrong note, unknown or superseded
+  chunk IDs return 404; a mismatched `X-Patient-Scope` returns 403.
+- The existing clinical-context endpoint proves that a patient has both
+  structured records and linked unstructured notes.
+
+### Actual verification
+
+| Command | Observed outcome |
+| --- | --- |
+| `.\.venv\Scripts\python.exe -m pytest apps/backend/tests/test_clinical_text_service.py apps/backend/tests/test_clinical_text_api.py apps/backend/tests/test_migrations.py services/ingestion/tests -q --basetemp var/test-tmp/text-focused-1` | 20 passed in 19.24 seconds. |
+| `.\.venv\Scripts\python.exe -m pytest services/ingestion/tests/test_text_structure.py -q` | Initial run: 13 passed and one test expectation failed (the test literal was 147,000 characters, not 140,000); corrected the expectation. |
+| `.\.venv\Scripts\python.exe -m pytest services/ingestion/tests/test_text_structure.py apps/backend/tests/test_clinical_text_service.py apps/backend/tests/test_text_chunks_api.py apps/backend/tests/test_migrations.py -q --basetemp var/test-tmp/text-focused-2` | 38 passed in 66.26 seconds. Covers all three formats, strict/unlinked linkage, empty files, 152 KiB notes, overlong tokens, duplicate metadata, offsets, patient/note isolation and nonempty migration. |
+| `.\.venv\Scripts\python.exe -m pytest -m 'not neo4j_smoke' -q --basetemp var/test-tmp/text-all-1` | 101 passed, 3 Neo4j tests deselected, in 147.09 seconds before the final legacy-TXT regression was added. |
+| `.\.venv\Scripts\python.exe -m pytest -m 'not neo4j_smoke' -q --basetemp var/test-tmp/text-all-final` | **102 passed, 3 Neo4j tests deselected**, in 154.54 seconds. Includes final legacy replay metadata checks, changed-note provenance, blocked patient reassignment, and chunk denial for another existing patient. |
+| `.\.venv\Scripts\ruff.exe format --check .`; `.\.venv\Scripts\ruff.exe check .`; `.\.venv\Scripts\mypy.exe` | Passed: 79 formatted Python files; all lint checks; strict typing over 36 source files. An intermediate mypy run caught reuse of an integer variable for a regex match; fixed with distinct names. |
+| `npm.cmd run format`; `npm.cmd run format:check`; `npm.cmd run lint`; `npm.cmd run typecheck`; `npm.cmd test`; `npm.cmd run build` | Each passed using the previously installed local toolchain: formatting, ESLint, TypeScript, 2 Vitest tests, contracts build and Vite production build. |
+| `$env:MAGE_MED_DATABASE_URL='sqlite:///./var/text-ingestion-extension-demo.db'; .\.venv\Scripts\python.exe -m alembic -c apps/backend/alembic.ini upgrade head` | Fresh real SQLite database upgraded through all five migrations. |
+| With that database, `.\.venv\Scripts\python.exe -m uvicorn mage_med_backend.main:app --host 127.0.0.1 --port 18001 --no-access-log`; `.\.venv\Scripts\python.exe var/verify_text_ingestion.py` | Real HTTP process check passed with committed synthetic fixtures: FHIR plus 4 direct notes; 5 linked notes total; all 6 direct-note chunks retrieved and hashes/offsets verified; duplicate HTTP 200; nonexistent patient HTTP 422; explicit unlinked HTTP 201. Local result is `var/text-ingestion-live-result.json`. No connectivity mock or LLM was used for this check. |
+| `.\.venv\Scripts\python.exe -m alembic -c apps/backend/alembic.ini upgrade head`; `.\.venv\Scripts\python.exe -m alembic -c apps/backend/alembic.ini check` | Applied `0005_text_structure` to the existing local development database after a Python `sqlite3.Connection.backup`; no schema drift detected. A before/after query verified all 5 existing chunk IDs/text values were unchanged and marked `legacy-characters-1`. |
+| With the demo database, `.\.venv\Scripts\python.exe -m mage_med_backend.cli import-text data/synthetic/clinical_text/synthetic_notes.csv --dataset-id synthetic-cli-unlinked --synthetic --synthetic-seed 20261123`, then the same command with `--allow-unlinked` twice | Strict command rejected the missing patient; explicit unlinked import succeeded, retained the opt-in, and the second identical command replayed the same import. Reports are under ignored `var/text-ingestion-cli-result.json`. |
+
+Versioned regression coverage is in `services/ingestion/tests/test_text_structure.py`,
+`apps/backend/tests/test_clinical_text_service.py`,
+`apps/backend/tests/test_text_chunks_api.py`, and the updated migration test.
+The existing structured/FHIR regressions run in the full Python gate. The live
+check's helper/result/database are local ignored artifacts; the equivalent
+three-format API/SQLite acceptance tests are versioned and reproducible.
+
+### Safety, limitations, and next dependency
+
+Only explicit synthetic fixtures were used. No model, external clinical search,
+training, generated clinical assertion, medical finding, or clinician approval
+was produced. Original inputs, source hashes, import metadata and uncertainty in
+the text remain source-linked. Splitting and heading recognition are heuristics,
+not a clinical language-understanding claim. Original offsets refer to decoded
+note text, not JSON/CSV file byte positions. Legacy offsets stay unavailable.
+
+Authentication and purpose-of-use authorization remain deferred; APIs retain
+the trusted local synthetic-data PoC boundary. No unscoped endpoint exposes
+unlinked documents. No Neo4j/MCP/A2A/model/evaluation integration gate is claimed
+by these text-ingestion tests; the unchanged live-Neo4j tests are deselected in
+the unit gate. Earlier Milestone 4/8 gaps and later milestones remain open.
+
+Updated README, architecture, clinical-data-access, clinical-text-ingestion and
+dataset guidance describe the intentional stricter linkage contract and migration.
+This slice does not advance the reference-corpus milestone or alter graph semantics.
+The temporary port-18001 demo process was stopped; its synthetic database and
+result remain under ignored `var/`. The existing backend was restarted on
+loopback port 8000 using the migrated local database.
+Read-only HTTP checks on the restarted backend verified legacy chunk retrieval,
+five linked notes and the unchanged structured observation; frontend-proxied
+readiness returned HTTP 200 with both SQLite and Neo4j available. Final
+`git diff --check` passed; no files were staged or committed.
+
+## Earlier Windows setup and repository review — 2026-11-24
+
+The preceding request was repository familiarization and local setup only. No new
+implementation milestone was started. The source, tests, migrations, fixtures,
+manifests, README, CI/build configuration, lockfile metadata, and project documents
+were reviewed. Milestone 10 remains the latest implemented slice; the recorded
+Milestone 4 and 8 gaps and all later feature limitations remain open.
+
+### Installed environment
+
+- Created `.venv` with CPython **3.11.18**, matching the CI Python minor version,
+  and installed all **47** applicable locked Python packages, including the four
+  editable workspace packages. `uv.lock` still describes 49 packages across its
+  supported platforms/versions; it was not regenerated.
+- Installed repository-local uv **0.13.9**, Node **24.22.3**, and the declared npm
+  **11.16.0**. `npm ci` installed 156 packages and audited 165 packages, reporting
+  zero vulnerabilities. Application dependency pins and both lockfiles are
+  unchanged.
+- Docker, Compose, and GNU Make are unavailable on this Windows machine. Used
+  the official Windows ZIP distribution of **Neo4j Community 2026.10.1** with
+  **Eclipse Temurin JRE 21.0.13.1+2**, all under ignored `var/tools/`. Each Node,
+  Java, and Neo4j download was checked against its publisher's SHA-256 checksum.
+  This follows the [official Windows ZIP installation path](https://neo4j.com/docs/operations-manual/current/installation/windows/).
+  No Windows service, global PATH change, or Docker installation was introduced.
+- Neo4j listens on loopback, uses a 256–512 MiB heap and 256 MiB page cache, and
+  has usage reporting disabled. The existing local demonstration credentials
+  from `.env.example` are used.
+- Created ignored `.env`, `var/activate.ps1`, caches, tools, runtime databases,
+  and import/sync reports under `var/setup/`. The optional clinical-text import
+  root is left unset, rather than treating an empty path as the current directory.
+
+### Checkout correction
+
+The initial Windows checkout used CRLF because `core.autocrlf=true`. This broke
+all five synthetic fixture byte checksums and the frontend Prettier gate.
+Restoring LF produced the exact committed fixture hashes; no manifest was
+rewritten. Other tracked text files were likewise normalized only after checking
+their content against the committed Git blobs. Added `.gitattributes` with
+`* text=auto eol=lf` to preserve reproducible checkout bytes. Existing checksum
+tests exercise the regression. The only intentional versioned additions/edits
+are `.gitattributes` and this setup ledger; application logic is unchanged.
+
+### Commands and observed outcomes
+
+Commands below ran from the repository root in PowerShell. The local activation
+helper supplies tool paths and repository-local uv/npm caches.
+
+| Command | Actual result |
+| --- | --- |
+| `python -m venv var/bootstrap-env` | Created the isolated uv bootstrap environment using the pre-existing Python 3.14.7. |
+| `.\var\bootstrap-env\Scripts\python.exe -m pip install --cache-dir var/cache/pip uv` | Initial sandbox network attempt failed; approved network retry installed uv 0.13.9. |
+| `.\var\bootstrap-env\Scripts\uv.exe python install 3.11 --no-bin` | Installed CPython 3.11.18 beneath `var/python`, with `UV_PYTHON_INSTALL_DIR` and `UV_CACHE_DIR` set to repository-local paths. |
+| `.\var\bootstrap-env\Scripts\uv.exe sync --all-packages --frozen` | Created `.venv`; installed 47 locked packages successfully. |
+| `npm.cmd install --global --prefix var/tools/npm-11.16.0 --cache var/cache/npm npm@11.16.0` | Installed npm locally; the `--global` prefix is inside this repository. |
+| `npm.cmd ci --cache var/cache/npm --no-fund` | Passed: 156 packages installed; audit reported zero vulnerabilities. |
+| `.\.venv\Scripts\python.exe -m alembic -c apps/backend/alembic.ini upgrade head` | Passed: new `var/mage_med.db` upgraded through `0004_clinical_text`. |
+| `.\.venv\Scripts\python.exe -m alembic -c apps/backend/alembic.ini check` | Passed: no new upgrade operations detected, including after fixture import. |
+| `.\.venv\Scripts\python.exe -m pytest -m 'not neo4j_smoke' -q --basetemp var/test-tmp/setup-unit` | Initial run: 30 passed, 38 setup errors because the supplied temporary parent directory did not exist, and 2 checksum failures caused by CRLF. |
+| `.\.venv\Scripts\python.exe -m pytest -m 'not neo4j_smoke' -q --basetemp var/test-tmp/setup-unit-final` | After creating the parent and restoring fixture bytes: **70 passed, 3 live tests deselected**, in 99.44 seconds. |
+| `.\.venv\Scripts\ruff.exe format --check .` | Passed: 75 files already formatted. |
+| `.\.venv\Scripts\ruff.exe check .` | Passed: all checks passed. |
+| `.\.venv\Scripts\mypy.exe` | Passed: no issues in 35 source files. |
+| `npm.cmd run format:check` | Initial CRLF checkout failed; after restoring LF, both workspaces passed. |
+| `npm.cmd run lint`; `npm.cmd run typecheck`; `npm.cmd test`; `npm.cmd run build` | Each passed: ESLint, TypeScript, **2 Vitest tests**, contracts build, and Vite production build. |
+| `& "$env:NEO4J_HOME/bin/neo4j-admin.bat" dbms set-initial-password mage-med-local`; `& "$env:NEO4J_HOME/bin/neo4j.bat" console` | Initialized the new local graph credentials and started the real pinned graph process. |
+| `$env:MAGE_MED_RUN_NEO4J_SMOKE='1'; .\.venv\Scripts\python.exe -m pytest -m neo4j_smoke tests/smoke/test_backend_neo4j.py services/knowledge_graph/tests/test_repository_live.py apps/backend/tests/test_graph_sync_live.py -q --basetemp var/test-tmp/setup-live` | **3 passed** in 42.94 seconds against real Neo4j; schema, scope denial, rebuild, provenance, and backend readiness were exercised. |
+| `.\.venv\Scripts\python.exe -m uvicorn mage_med_backend.main:app --host 127.0.0.1 --port 18000 --no-access-log`; `$env:MAGE_MED_BACKEND_URL='http://127.0.0.1:18000'; npm.cmd --workspace @mage-med/frontend run test:smoke` | Real backend started; **1 frontend-client smoke test passed** against SQLite and Neo4j. Temporary port-18000 process was subsequently stopped. |
+| `.\.venv\Scripts\python.exe -m pytest tests/test_synthetic_fhir_fixtures.py tests/test_synthetic_clinical_text_fixtures.py -q` | After the checkout rule: **5 passed** in 0.19 seconds. |
+| `uv.exe pip check` | Passed: all 47 installed packages are compatible. |
+
+The following actual CLI commands were each executed twice, with JSON reports
+saved under ignored `var/setup/`:
+
+```powershell
+.\.venv\Scripts\python.exe -m mage_med_backend.cli import-fhir data/synthetic/fhir/r4/synthetic_patient_bundle.json --dataset-id mage-med-synthetic-r4 --dataset-version 1 --synthetic-seed 20261123
+.\.venv\Scripts\python.exe -m mage_med_backend.cli import-text data/synthetic/clinical_text/synthetic_notes.json --dataset-id mage-med-synthetic-clinical-text --dataset-version 1.0.0 --synthetic --synthetic-seed 20261123
+.\.venv\Scripts\python.exe -m mage_med_backend.cli graph-sync --rebuild
+```
+
+FHIR imported seven resources; direct text imported four linked notes. Both
+replays returned `idempotent_replay=true`. SQLite contains one patient, one
+encounter, one observation, five notes, five chunks, and two import manifests.
+Both graph rebuilds reported one patient, 15 nodes, 25 relationships, three
+concepts, two source artifacts, and one explicitly skipped allergy.
+
+### Running and resuming this local workspace
+
+Initialize a PowerShell session using a process-only execution policy:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+. .\var\activate.ps1
+```
+
+In separate initialized terminals, the verified development commands are:
+
+```powershell
+& "$env:NEO4J_HOME/bin/neo4j.bat" console
+python.exe -m uvicorn mage_med_backend.main:app --host 127.0.0.1 --port 8000 --no-access-log
+npm.cmd --workspace @mage-med/frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+The three processes were left running at handoff. Actual HTTP requests returned
+200 for backend liveness/readiness, the frontend HTML at
+`http://127.0.0.1:5173/`, and readiness through the frontend `/api` proxy. Both
+SQLite and Neo4j reported available. The activation helper and portable tools are
+local ignored artifacts, not a new bootstrap script distributed with the repo.
+
+Only committed synthetic inputs were imported. No real data, training, inference,
+clinical approvals, or clinical output was introduced. Ollama, MLflow, embedding
+weights, FAISS, MCP, and A2A were not installed or exercised because their owning
+features are unimplemented. `make check`, `make smoke`, and Docker Compose were
+not run; their individual applicable quality/live gates were executed directly.
+The environment is ready for the user's next instruction; milestone statuses
+have not been advanced by this setup work.
+
+Final `git diff --check` passed, and `git diff --name-only` lists only this
+progress document (the new `.gitattributes` is untracked). Git status still
+reports the LF-normalized files as modified after both `git update-index
+--refresh` and a `--really-refresh` attempt; their content diffs are empty and
+the checked hashes match the committed blobs. No files were staged or committed.
+
+## Prior implementation prompt scope
 
 Synchronize canonical normalized FHIR and clinical-text records from SQLite into
 Neo4j without making Neo4j authoritative. Build deterministic patient/encounter/

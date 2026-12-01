@@ -331,6 +331,9 @@ class ClinicalNoteChunk(ContractModel):
     text: str = Field(min_length=1)
     section: str | None = Field(default=None, max_length=256)
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    chunker_version: str = "legacy-characters-1"
+    original_start_offset: int | None = Field(default=None, ge=0)
+    original_end_offset: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def validate_offsets(self) -> ClinicalNoteChunk:
@@ -338,6 +341,14 @@ class ClinicalNoteChunk(ContractModel):
             raise ValueError("chunk end_offset must follow start_offset")
         if self.end_offset - self.start_offset != len(self.text):
             raise ValueError("chunk offsets must exactly span chunk text")
+        if (self.original_start_offset is None) != (self.original_end_offset is None):
+            raise ValueError("original source offsets must be supplied together")
+        if (
+            self.original_start_offset is not None
+            and self.original_end_offset is not None
+            and self.original_end_offset <= self.original_start_offset
+        ):
+            raise ValueError("original chunk offsets must be ordered")
         return self
 
 
