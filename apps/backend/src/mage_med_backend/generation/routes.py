@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from mage_med_contracts.generation import LLMAvailability, SynthesisRequest, SynthesisResponse
 from mage_med_generation.provider import LLMError
@@ -23,7 +23,10 @@ def create_generation_router(service: SynthesisService) -> APIRouter:
 
     @router.post("/patients/{patient_id}/synthesis", response_model=SynthesisResponse)
     async def synthesize(
-        patient_id: UUID, request: SynthesisRequest, patient_scope: PatientScopeHeader = None
+        patient_id: UUID,
+        request: SynthesisRequest,
+        http_request: Request,
+        patient_scope: PatientScopeHeader = None,
     ) -> SynthesisResponse | JSONResponse:
         enforce_patient_scope(patient_id, patient_scope)
         try:
@@ -57,9 +60,8 @@ def create_generation_router(service: SynthesisService) -> APIRouter:
                 content={
                     "error": {
                         "code": exc.code,
+                        "request_id": http_request.state.request_id,
                         "message": "No validated clinical synthesis was produced",
-                        "attempts": exc.attempts,
-                        "elapsed_ms": exc.elapsed_ms,
                     }
                 },
             )

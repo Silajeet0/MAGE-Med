@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import cast
 
-from fastapi import FastAPI, Request, Response, status
+from fastapi import APIRouter, Depends, FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from mage_med_contracts import ErrorResponse, HealthResponse, HealthStatus
@@ -15,6 +15,8 @@ from mage_med_mcp.server import ClinicalMcpServer
 from mage_med_retrieval.embedding import EmbeddingProvider
 
 from mage_med_backend import __version__
+from mage_med_backend.api_catalog import catalog_router
+from mage_med_backend.auth import AuthService, api_authorize, auth_router
 from mage_med_backend.clinical_data import ClinicalDataService
 from mage_med_backend.clinical_data.routes import create_clinical_data_router
 from mage_med_backend.config import Settings, get_settings
@@ -102,6 +104,10 @@ def create_app(
         version=__version__,
         lifespan=lifespan,
     )
+    app.state.settings = resolved_settings
+    app.state.api_max_body_bytes = resolved_settings.api_max_body_bytes
+    app.state.auth_service = AuthService(engine, resolved_settings.auth_token_ttl_seconds)
+    app.include_router(auth_router(app.state.auth_service))
     app.state.health_service = health_service
     app.state.fhir_import_service = FhirImportService(
         engine,
@@ -188,24 +194,40 @@ def create_app(
         expose_headers=["X-Request-ID"],
     )
     register_error_handlers(app)
-    app.include_router(
+    api = APIRouter(
+        dependencies=[Depends(api_authorize)],
+        responses={
+            401: {"model": ErrorResponse},
+            403: {"model": ErrorResponse},
+            413: {"model": ErrorResponse},
+            409: {"model": ErrorResponse},
+            422: {"model": ErrorResponse},
+        },
+    )
+    api.include_router(
         create_import_router(
             app.state.fhir_import_service,
             max_bytes=resolved_settings.fhir_max_upload_bytes,
         )
     )
-    app.include_router(
+    api.include_router(
         create_text_router(
             app.state.clinical_text_service,
             max_bytes=resolved_settings.clinical_text_max_upload_bytes,
         )
     )
-    app.include_router(create_clinical_data_router(app.state.clinical_data_service))
-    app.include_router(create_embeddings_router(app.state.embedding_service))
-    app.include_router(create_retrieval_router(app.state.retrieval_service))
-    app.include_router(create_generation_router(app.state.synthesis_service))
-    app.include_router(create_verification_router(app.state.verification_service))
-    app.include_router(create_harness_router(app.state.harness_service, resolved_settings))
+    api.include_router(create_clinical_data_router(app.state.clinical_data_service))
+    api.include_router(create_embeddings_router(app.state.embedding_service))
+    api.include_router(create_retrieval_router(app.state.retrieval_service))
+    api.include_router(create_generation_router(app.state.synthesis_service))
+    api.include_router(create_verification_router(app.state.verification_service))
+    api.include_router(create_harness_router(app.state.harness_service, resolved_settings))
+
+    api.include_router(catalog_router(app.state.retrieval_service, app.state.harness_service))
+    api.include_router(
+        create_harness_router(app.state.harness_service, resolved_settings, collection="runs")
+    )
+    app.include_router(api)
 
     @app.get(
         "/api/v1/health/live",
@@ -221,6 +243,11 @@ def create_app(
             request_id=cast(str, request.state.request_id),
         )
 
+    @app.get(
+        "/api/v1/operations/health",
+        response_model=HealthResponse,
+        dependencies=[Depends(api_authorize)],
+    )
     @app.get(
         "/api/v1/health/ready",
         response_model=HealthResponse,

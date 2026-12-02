@@ -20,6 +20,7 @@ from neo4j.exceptions import Neo4jError, ServiceUnavailable, SessionExpired
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.embeddings.service import EmbeddingNotFound, EmbeddingService
 from mage_med_backend.graph_sync import GraphSyncError, GraphSyncService
 from mage_med_backend.persistence.models import EmbeddingIndexRecord
@@ -57,6 +58,7 @@ def searchable(item: RetrievedEvidence) -> str:
     ).decode()
 
 
+@secured_service
 class RetrievalService:
     def __init__(
         self,

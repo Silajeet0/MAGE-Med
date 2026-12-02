@@ -4,7 +4,6 @@ from pathlib import Path
 from uuid import UUID
 
 import pytest
-from conftest import AvailableConnectivity
 from embedding_helpers import make_engine
 from generation_helpers import UnitLLM
 from httpx2 import ASGITransport, AsyncClient
@@ -23,6 +22,8 @@ from mage_med_contracts.verification import (
 from retrieval_helpers import UnitGraph
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
+
+from conftest import AvailableConnectivity
 
 ROOT = Path(__file__).resolve().parents[3]
 

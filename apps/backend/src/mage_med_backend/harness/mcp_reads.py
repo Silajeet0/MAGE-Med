@@ -50,6 +50,39 @@ class ApplicationMcpReads:
 
         if datetime.now(UTC) >= state.deadline_at:
             raise McpBoundaryError("mcp_execution_inactive")
+        # Protocol capabilities also recheck the originating account's current grant.
+        try:
+            actor_id = UUID(state.context.actor_id)
+        except ValueError:
+            if not state.context.synthetic:
+                raise McpBoundaryError("mcp_scope_denied") from None
+        else:
+            from fastapi import HTTPException
+            from mage_med_contracts.auth import Principal
+            from sqlalchemy.orm import Session
+
+            from mage_med_backend.auth import principal_context, require_patient
+            from mage_med_backend.persistence.models import LocalUserRecord
+
+            with Session(self.harness.engine) as session:
+                account = session.get(LocalUserRecord, str(actor_id))
+                if account is None or account.disabled:
+                    raise McpBoundaryError("mcp_scope_denied")
+                principal = Principal.model_validate(
+                    dict(
+                        user_id=actor_id,
+                        username=account.username,
+                        role=account.role,
+                        patient_ids=account.patient_ids,
+                    )
+                )
+            marker = principal_context.set(principal)
+            try:
+                require_patient(grant.patient_id, self.harness.engine)
+            except HTTPException:
+                raise McpBoundaryError("mcp_scope_denied") from None
+            finally:
+                principal_context.reset(marker)
         if state.next_step >= len(definition.steps):
             raise McpBoundaryError("mcp_execution_inactive")
         owner = definition.steps[state.next_step].agent

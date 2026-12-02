@@ -1,12 +1,13 @@
 from uuid import UUID
 
 import pytest
-from conftest import AvailableConnectivity
 from embedding_helpers import UnitProvider, make_engine
 from httpx2 import ASGITransport, AsyncClient
 from mage_med_backend.config import Settings
 from mage_med_backend.main import create_app
 from retrieval_helpers import UnitGraph
+
+from conftest import AvailableConnectivity
 
 pytestmark = pytest.mark.anyio
 

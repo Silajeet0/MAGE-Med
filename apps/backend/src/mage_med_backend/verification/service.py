@@ -12,6 +12,7 @@ from mage_med_verification.sources import SourceResolution, check_reference
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.persistence.models import ClinicalNoteChunkRecord, ClinicalNoteRecord
 from mage_med_backend.retrieval.store import (
     MODELS,
@@ -55,6 +56,7 @@ class SqliteEvidenceResolver:
         return SourceResolution("wrong_patient" if row[0] != str(patient_id) else "unavailable")
 
 
+@secured_service
 class VerificationService:
     def __init__(self, store: RetrievalStore, verifier: EvidenceVerifier | None = None) -> None:
         self.store = store

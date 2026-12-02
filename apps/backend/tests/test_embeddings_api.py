@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-from conftest import AvailableConnectivity
 from embedding_helpers import UnitProvider, make_engine
 from httpx2 import ASGITransport, AsyncClient
 from mage_med_backend.config import Settings
@@ -12,6 +11,8 @@ from mage_med_retrieval.embedding import SentenceTransformerProvider
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from test_embeddings import reference_request
+
+from conftest import AvailableConnectivity
 
 pytestmark = pytest.mark.anyio
 

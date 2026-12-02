@@ -43,6 +43,23 @@ def _transport_timeout(error: BaseException, seen: set[int] | None = None) -> bo
     )
 
 
+def _boundary_error(error: BaseException, seen: set[int] | None = None) -> McpBoundaryError | None:
+    """Preserve an allowlisted tool failure wrapped by SDK task-group cleanup."""
+    visited = set() if seen is None else seen
+    if id(error) in visited:
+        return None
+    visited.add(id(error))
+    if isinstance(error, McpBoundaryError):
+        return error
+    nested = list(error.exceptions) if isinstance(error, BaseExceptionGroup) else []
+    nested.extend(item for item in (error.__cause__, error.__context__) if item is not None)
+    for item in nested:
+        found = _boundary_error(item, visited)
+        if found is not None:
+            return found
+    return None
+
+
 class HarnessMcpClient:
     def __init__(
         self,
@@ -182,6 +199,9 @@ class HarnessMcpClient:
         except TimeoutError:
             raise McpBoundaryError("mcp_timeout") from None
         except Exception as exc:
+            boundary_error = _boundary_error(exc)
+            if boundary_error is not None:
+                raise McpBoundaryError(boundary_error.code) from None
             code = (
                 "mcp_timeout"
                 if (deadline is not None and deadline.expired()) or _transport_timeout(exc)

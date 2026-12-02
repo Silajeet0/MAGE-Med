@@ -16,6 +16,7 @@ from mage_med_retrieval.fusion import in_time_window
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.clinical_data.service import ClinicalDataNotFound
 from mage_med_backend.persistence.models import (
     AllergyRecord,
@@ -93,6 +94,7 @@ class PatientSnapshot:
         }
 
 
+@secured_service
 class RetrievalStore:
     def __init__(self, engine: Engine, *, max_records: int = 2048) -> None:
         self.engine = engine

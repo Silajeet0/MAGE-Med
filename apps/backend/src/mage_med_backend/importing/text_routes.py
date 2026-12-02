@@ -4,7 +4,7 @@ from pathlib import PurePath
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile, status
 from mage_med_contracts import (
     ClinicalNoteResponse,
     ErrorResponse,
@@ -48,6 +48,7 @@ def _source_format(filename: str | None) -> tuple[str, SourceFormat]:
 def create_text_router(service: ClinicalTextService, *, max_bytes: int) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["clinical-text"])
 
+    @router.post("/imports/text", response_model=TextImportReport, status_code=201)
     @router.post(
         "/import/text",
         response_model=TextImportReport,
@@ -61,6 +62,7 @@ def create_text_router(service: ClinicalTextService, *, max_bytes: int) -> APIRo
     )
     async def import_text(
         response: Response,
+        http_request: Request,
         file: Annotated[UploadFile, File()],
         dataset_id: Annotated[
             str,
@@ -112,7 +114,7 @@ def create_text_router(service: ClinicalTextService, *, max_bytes: int) -> APIRo
                 dataset_version=dataset_version,
                 synthetic=synthetic,
                 synthetic_seed=synthetic_seed,
-                actor_id="local-api-upload",
+                actor_id=str(http_request.state.principal.user_id),
                 txt_defaults=defaults,
                 allow_unlinked=allow_unlinked,
             )

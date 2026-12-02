@@ -41,6 +41,7 @@ from mage_med_contracts import (
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import principal_context, secured_service
 from mage_med_backend.persistence import (
     AllergyRecord,
     ClinicalNoteChunkRecord,
@@ -180,6 +181,7 @@ def _in_time_window(record: Any, start: date | None, end: date | None) -> bool:
     return (start is None or day >= start) and (end is None or day <= end)
 
 
+@secured_service
 class ClinicalDataService:
     """The sole domain layer used by patient and provenance API routes."""
 
@@ -192,10 +194,19 @@ class ClinicalDataService:
         with Session(self._engine) as session:
             query = select(PatientRecord)
             count_query = select(func.count()).select_from(PatientRecord)
-            if scoped_patient_id is not None:
-                clause = PatientRecord.internal_id == str(scoped_patient_id)
+            actor = principal_context.get()
+            if actor is not None and actor.role != "Admin":
+                clause = PatientRecord.internal_id.in_([str(p) for p in actor.patient_ids])
                 query = query.where(clause)
                 count_query = count_query.where(clause)
+                if actor.role == "Researcher":
+                    synthetic = PatientRecord.provenance["synthetic"].as_boolean() == True  # noqa: E712
+                    query = query.where(synthetic)
+                    count_query = count_query.where(synthetic)
+            if scoped_patient_id is not None:
+                scoped_clause = PatientRecord.internal_id == str(scoped_patient_id)
+                query = query.where(scoped_clause)
+                count_query = count_query.where(scoped_clause)
             total = session.scalar(count_query) or 0
             records = session.scalars(
                 query.order_by(PatientRecord.family_name, PatientRecord.internal_id)

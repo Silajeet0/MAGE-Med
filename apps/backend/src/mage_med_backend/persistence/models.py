@@ -458,3 +458,28 @@ for table_name in (
 @event.listens_for(SourceArtifactRecord, "before_update")
 def _prevent_source_artifact_update(*_: object) -> None:
     raise ValueError("source artifacts are immutable; create a new artifact instead")
+
+
+class LocalUserRecord(Base):
+    __tablename__ = "local_users"
+    user_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    patient_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    disabled: Mapped[bool] = mapped_column(default=False, nullable=False)
+    failures: Mapped[int] = mapped_column(default=0, nullable=False)
+    blocked_until: Mapped[int] = mapped_column(default=0, nullable=False)
+
+
+class LocalTokenRecord(Base):
+    __tablename__ = "local_tokens"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("local_users.user_id"), nullable=False)
+    expires_at: Mapped[int] = mapped_column(nullable=False)
+
+
+class AccessAuditRecord(Base):
+    __tablename__ = "access_audit"
+    event_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    event_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)

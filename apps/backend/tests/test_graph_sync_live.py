@@ -83,6 +83,12 @@ def test_real_fhir_text_projection_is_idempotent_scoped_and_traceable(
         assert provenance["source_artifact_id"] == str(imported.source_artifact_id)
         assert provenance["sha256"] == imported.source_sha256
         graph_json = repository.get_graph_json(patient_id)
+        from mage_med_backend.api_catalog import GraphView
+
+        wire_graph = GraphView.model_validate(
+            {"patient_id": patient_id, **graph_json, "limit": 200}
+        )
+        assert any(node.event_time is not None for node in wire_graph.nodes)
         assert any(item["kind"] == "Patient" for item in graph_json["nodes"])
         assert any(item["type"] == "DERIVED_FROM" for item in graph_json["links"])
 

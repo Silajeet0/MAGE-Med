@@ -42,6 +42,7 @@ from mage_med_ingestion import (
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.persistence import (
     AllergyRecord,
     ClinicalNoteChunkRecord,
@@ -202,6 +203,7 @@ def _to_orm(record: CanonicalClinicalRecord, manifest_id: UUID) -> ClinicalOrmRe
     raise TypeError(f"unsupported canonical record: {type(record).__name__}")
 
 
+@secured_service
 class FhirImportService:
     """Coordinate local parsing, normalization, and one atomic SQLite write."""
 

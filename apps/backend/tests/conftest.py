@@ -59,3 +59,52 @@ async def client(app_factory) -> AsyncIterator[AsyncClient]:
             base_url="http://testserver",
         ) as test_client:
             yield test_client
+
+
+@pytest.fixture(autouse=True)
+def explicit_unit_auth_boundary(request, monkeypatch):
+    """Existing domain/protocol tests isolate account auth; test_auth_api uses real accounts.
+
+    This fixture is test-only and installs no application bypass or configuration.
+    Legacy workflow credential/scope expectations remain exercised here; genuine
+    account policy is independently covered by test_auth_api.
+    """
+    if request.node.path.name == "test_auth_api.py":
+        return
+    import hmac
+    from types import SimpleNamespace
+
+    import mage_med_backend.main as composition
+    from fastapi import HTTPException, Request
+
+    async def unit_auth(http_request: Request):
+        settings = http_request.app.state.settings
+        if "/workflows" in http_request.url.path or "/runs" in http_request.url.path:
+            if settings.harness_api_token is None:
+                raise HTTPException(503, "harness authentication is not configured")
+            expected = "Bearer " + settings.harness_api_token.get_secret_value()
+            if not hmac.compare_digest(http_request.headers.get("authorization", ""), expected):
+                raise HTTPException(
+                    401, "unit credentials required", headers={"WWW-Authenticate": "Bearer"}
+                )
+            if settings.harness_actor_role != "research_reviewer":
+                raise HTTPException(403, "unit reviewer required")
+            patient = http_request.path_params.get("patient_id")
+            if patient:
+                from uuid import UUID
+
+                allowed = settings.harness_allowed_patient_ids
+                if allowed is not None and UUID(str(patient)) not in allowed:
+                    raise HTTPException(403, "unit grant denied")
+                if allowed is None:
+                    synthetic = http_request.app.state.harness_service.patient_access_metadata(
+                        UUID(str(patient))
+                    )
+                    if synthetic is False:
+                        raise HTTPException(403, "unit synthetic grant denied")
+        http_request.state.principal = SimpleNamespace(
+            user_id=settings.harness_actor_id, role="Admin"
+        )
+        yield
+
+    monkeypatch.setattr(composition, "api_authorize", unit_auth)

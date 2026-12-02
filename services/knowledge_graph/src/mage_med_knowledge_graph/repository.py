@@ -456,7 +456,7 @@ class Neo4jGraphRepository:
             "{id: r.id, source: a.id, target: b.id, type: type(r), "
             "assertion_type: r.assertion_type} END) AS raw_links "
             "RETURN [n IN graph_nodes | {id: n.id, kind: n.kind, tier: n.tier, "
-            "event_time: n.event_time, assertion_type: n.assertion_type, "
+            "event_time: toString(n.event_time), assertion_type: n.assertion_type, "
             "source_artifact_id: n.source_artifact_id}] AS nodes, "
             "[link IN raw_links WHERE link IS NOT NULL] AS links",
             {"patient_id": str(patient_id), "limit": limit},

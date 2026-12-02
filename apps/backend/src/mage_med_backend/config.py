@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,6 +18,9 @@ class Settings(BaseSettings):
         extra="ignore",
         case_sensitive=False,
     )
+
+    auth_token_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
+    api_max_body_bytes: int = Field(default=12 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
 
     environment: Literal["development", "test", "ci", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
@@ -66,6 +70,9 @@ class Settings(BaseSettings):
     harness_actor_id: str = Field(
         default="local-research-reviewer", pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$"
     )
+    harness_actor_role: Literal["research_reviewer", "observer"] = "research_reviewer"
+    # Absent means synthetic patients only; an explicit empty grant denies all patients.
+    harness_allowed_patient_ids: set[UUID] | None = None
     harness_max_steps: int = Field(default=16, ge=1, le=64)
     harness_max_tool_calls: int = Field(default=8, ge=0, le=32)
     harness_max_tokens: int = Field(default=4096, ge=0, le=16384)

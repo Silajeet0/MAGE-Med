@@ -1,0 +1,65 @@
+{
+  "dataset_label": "SYNTHETIC TEST DATA - FICTIONAL AND NOT CLINICIAN-AUTHORED",
+  "seed": 20261123,
+  "notes": [
+    {
+      "id": "synthetic-consultation-2026",
+      "note_type": "consultation",
+      "title": "SYNTHETIC consultation narrative",
+      "authored_at": "2026-01-15T09:20:00Z",
+      "source_label": "SYNTHETIC fixture generator; not clinician-authored",
+      "patient_id": "ab4420ba-b859-5f05-8f5e-3607684b9e9d",
+      "encounter_id": "6ba4bb69-313d-5b88-9bff-85e840b9cb1f",
+      "text": "SYNTHETIC NOTE \u2014 FICTIONAL TEST DATA, NOT CLINICIAN-AUTHORED.\n\nHISTORY:\nThis generated narrative accompanies the fictional 2026 encounter.\n\nASSESSMENT:\nThe fixture records an HbA1c value of 7.2 percent for traceability testing."
+    },
+    {
+      "id": "synthetic-contradictory-note",
+      "note_type": "progress",
+      "title": "SYNTHETIC contradictory narrative",
+      "authored_at": "2026-01-15T09:25:00Z",
+      "source_label": "SYNTHETIC fixture generator; not clinician-authored",
+      "patient_id": "ab4420ba-b859-5f05-8f5e-3607684b9e9d",
+      "encounter_id": "6ba4bb69-313d-5b88-9bff-85e840b9cb1f",
+      "text": "SYNTHETIC NOTE \u2014 INTENTIONAL CONFLICT FOR TESTING. This generated text states HbA1c is 6.1 percent, conflicting with the synthetic structured observation. It is not a medical finding."
+    },
+    {
+      "id": "synthetic-negated-note",
+      "note_type": "clinical_narrative",
+      "title": "SYNTHETIC negation narrative",
+      "authored_at": "2026-01-15T09:27:00Z",
+      "source_label": "SYNTHETIC fixture generator; not clinician-authored",
+      "patient_id": "ab4420ba-b859-5f05-8f5e-3607684b9e9d",
+      "encounter_id": "6ba4bb69-313d-5b88-9bff-85e840b9cb1f",
+      "text": "SYNTHETIC NOTE \u2014 NEGATION TEST. The fictional narrative says the test subject denies a penicillin allergy. The negation is retained verbatim and is not reconciled automatically."
+    },
+    {
+      "id": "synthetic-outdated-history",
+      "note_type": "clinical_history",
+      "title": "SYNTHETIC temporally outdated narrative",
+      "authored_at": "2020-01-15T09:00:00Z",
+      "source_label": "SYNTHETIC fixture generator; not clinician-authored",
+      "patient_id": "ab4420ba-b859-5f05-8f5e-3607684b9e9d",
+      "text": "SYNTHETIC NOTE \u2014 OUTDATED TEST DATA. This fictional history predates the 2026 encounter by six years and must not be treated as current evidence."
+    },
+    {
+      "id": "synthetic-demo-polarity-positive",
+      "note_type": "progress",
+      "title": "SYNTHETIC intentional polarity conflict positive",
+      "authored_at": "2026-01-15T09:28:00Z",
+      "source_label": "SYNTHETIC fixture generator; not clinician-authored",
+      "patient_id": "ab4420ba-b859-5f05-8f5e-3607684b9e9d",
+      "encounter_id": "6ba4bb69-313d-5b88-9bff-85e840b9cb1f",
+      "text": "SYNTHETIC FICTIONAL TEST DATA. Patient reports penicillin allergy."
+    },
+    {
+      "id": "synthetic-demo-polarity-negative",
+      "note_type": "progress",
+      "title": "SYNTHETIC intentional polarity conflict negative",
+      "authored_at": "2026-01-15T09:28:00Z",
+      "source_label": "SYNTHETIC fixture generator; not clinician-authored",
+      "patient_id": "ab4420ba-b859-5f05-8f5e-3607684b9e9d",
+      "encounter_id": "6ba4bb69-313d-5b88-9bff-85e840b9cb1f",
+      "text": "SYNTHETIC FICTIONAL TEST DATA. Patient denies penicillin allergy."
+    }
+  ]
+}

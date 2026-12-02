@@ -1,7 +1,6 @@
 from uuid import UUID
 
 import pytest
-from conftest import AvailableConnectivity
 from embedding_helpers import make_service
 from generation_helpers import UnitLLM
 from httpx2 import ASGITransport, AsyncClient
@@ -17,6 +16,8 @@ from pydantic import ValidationError
 from retrieval_helpers import UnitGraph
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from conftest import AvailableConnectivity
 
 pytestmark = pytest.mark.anyio
 

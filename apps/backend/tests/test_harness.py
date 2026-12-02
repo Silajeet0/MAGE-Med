@@ -32,6 +32,32 @@ from sqlalchemy.orm import Session
 TOKEN = "test-only-harness-credential-32-characters"
 
 
+@pytest.mark.anyio
+async def test_nonblocking_start_is_idempotent_and_shutdown_cancels_owned_execution(
+    harness_service,
+):
+    service, _, patient = harness_service
+    entered = asyncio.Event()
+    calls = []
+
+    async def waiting(_context):
+        calls.append(True)
+        entered.set()
+        await asyncio.Event().wait()
+
+    service.registry.tools[ToolName.STRUCTURED] = waiting
+    state = service.create(patient, request(), actor_id="unit-background-owner")
+    first = await service.harness.start(patient, state.context.workflow_id)
+    assert first.status == S.RUNNING
+    await asyncio.wait_for(entered.wait(), timeout=2)
+    repeated = await service.harness.start(patient, state.context.workflow_id)
+    assert repeated.status == S.RUNNING and len(calls) == 1
+    await service.harness.close()
+    stopped = service.store.get(patient, state.context.workflow_id)
+    assert stopped.status == S.CANCELLED and stopped.error_code == "execution_cancelled"
+    assert not service.store.artifacts(patient, state.context.workflow_id)
+
+
 @pytest.fixture
 def harness_service(tmp_path):
     engine, scope = make_engine(tmp_path)
@@ -113,7 +139,7 @@ def test_v1_empty_input_workflow_idempotency_hash_remains_compatible(
             "patient": str(patient),
             "actor": "unit",
             "request": packet.model_dump(
-                mode="json", exclude={"agent_input", "clinician_question"}
+                mode="json", exclude={"agent_input", "clinician_question", "revision_of"}
             ),
             "policy": definition.policy.model_dump(mode="json"),
             "definition_sha256": definition.fingerprint(),

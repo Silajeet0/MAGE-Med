@@ -121,7 +121,24 @@ class AgentTask(HarnessContract):
     agent_input: AgentInput = Field(default_factory=AgentInput)
 
 
+class ReviewHistoryEntry(HarnessContract):
+    review_id: UUID
+    workflow_id: UUID
+    patient_id: UUID
+    reviewer_id: str
+    decision: Literal["APPROVE", "REJECT", "REQUEST_REVISION"]
+    comment: str = Field(max_length=4096)
+    decided_at: AwareDatetime
+    report_id: UUID
+    artifact_sha256: str
+    revision_of: UUID | None = None
+    scope: Literal["research_packet_only_no_clinical_record_promotion"] = (
+        "research_packet_only_no_clinical_record_promotion"
+    )
+
+
 class StepArtifact(HarnessContract):
+    review_event: ReviewHistoryEntry | None = None
     evidence: list[RetrievedEvidence] = Field(default_factory=list, max_length=128)
     claims: list[VerificationClaim] = Field(default_factory=list, max_length=64)
     model_generated: bool = False
@@ -203,6 +220,7 @@ class AgentResult(StepArtifact):
 class WorkflowState(HarnessContract):
     schema_version: Literal["1.0.0"] = "1.0.0"
     context: WorkflowContext
+    revision_of: UUID | None = None
     workflow_name: str
     workflow_version: str
     definition_sha256: str
@@ -224,6 +242,13 @@ class WorkflowState(HarnessContract):
     error_code: str | None = None
 
 
+class WorkflowPage(HarnessContract):
+    items: list[WorkflowState]
+    total: int
+    limit: int
+    offset: int
+
+
 class ExecutionTrace(HarnessContract):
     workflow_id: UUID
     trace_id: UUID
@@ -241,6 +266,7 @@ class ExecutionTrace(HarnessContract):
         "policy_denied",
         "review_accepted",
         "review_rejected",
+        "review_revision_requested",
         "interrupted",
         "mcp_discovered",
         "mcp_client_call",
@@ -279,10 +305,11 @@ class ReviewRequest(HarnessContract):
     workflow_id: UUID
     patient_id: UUID
     report_id: UUID
-    status: Literal["pending", "accepted", "rejected"] = "pending"
+    status: Literal["pending", "accepted", "rejected", "revision_requested"] = "pending"
     requested_at: AwareDatetime
     decided_at: AwareDatetime | None = None
     decided_by: str | None = None
+    comment: str = Field(default="", max_length=4096)
     scope: Literal["research_packet_only_no_clinical_record_promotion"] = (
         "research_packet_only_no_clinical_record_promotion"
     )
@@ -296,6 +323,7 @@ class WorkflowView(HarnessContract):
 
 
 class CreateWorkflowRequest(HarnessContract):
+    revision_of: UUID | None = None
     workflow_name: Literal[
         "source_review",
         "mcp_source_review",
@@ -326,4 +354,13 @@ class CreateWorkflowRequest(HarnessContract):
 
 class ReviewDecision(HarnessContract):
     review_id: UUID
-    decision: Literal["accept", "reject"]
+    decision: Literal["accept", "reject", "APPROVE", "REJECT", "REQUEST_REVISION"]
+    comment: str = Field(default="", max_length=4096)
+
+    @model_validator(mode="after")
+    def valid_comment(self) -> "ReviewDecision":
+        if "\x00" in self.comment or (
+            self.decision in {"APPROVE", "REJECT", "REQUEST_REVISION"} and not self.comment.strip()
+        ):
+            raise ValueError("review decisions require a nonblank comment")
+        return self

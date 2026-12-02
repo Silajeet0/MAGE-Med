@@ -37,6 +37,7 @@ from mage_med_ingestion.text_structure import CHUNKER_VERSION
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.clinical_data import ClinicalDataNotFound, ClinicalDataService
 from mage_med_backend.persistence import (
     ClinicalNoteChunkRecord,
@@ -79,6 +80,7 @@ def _parse_authored_at(value: str | datetime | None) -> datetime | None:
     return parsed.astimezone(UTC) if parsed is not None else None
 
 
+@secured_service
 class ClinicalTextService:
     """Import local notes and expose patient-scoped source-traceable retrieval."""
 

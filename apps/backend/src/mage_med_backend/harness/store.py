@@ -7,17 +7,20 @@ from mage_med_agent_harness.state import HarnessError, check_transition
 from mage_med_contracts.harness import ExecutionStatus as S
 from mage_med_contracts.harness import (
     ExecutionTrace,
+    ReviewHistoryEntry,
     ReviewRequest,
     StepArtifact,
     WorkflowContext,
+    WorkflowPage,
     WorkflowState,
     WorkflowView,
 )
 from mage_med_contracts.verification import VerificationReport
-from sqlalchemy import Engine, select, update
+from sqlalchemy import Engine, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.persistence.models import (
     WorkflowArtifactRecord,
     WorkflowRecord,
@@ -25,6 +28,7 @@ from mage_med_backend.persistence.models import (
 )
 
 
+@secured_service
 class SqliteWorkflowStore:
     def __init__(self, engine: Engine, source_guard: Callable[[WorkflowContext], object]) -> None:
         self.engine = engine
@@ -98,10 +102,12 @@ class SqliteWorkflowStore:
             session.connection().exec_driver_sql("BEGIN IMMEDIATE")
             row = self._record(session, state.context.patient_id, state.context.workflow_id)
             old = WorkflowState.model_validate(row.state_json)
+            previous_review = row.review_json
             if old.revision != state.revision - 1:
                 raise HarnessError("checkpoint_conflict")
             if (
-                old.context != state.context
+                old.revision_of != state.revision_of
+                or old.context != state.context
                 or old.policy != state.policy
                 or old.workflow_name != state.workflow_name
                 or old.workflow_version != state.workflow_version
@@ -172,6 +178,41 @@ class SqliteWorkflowStore:
                     trace_json=trace.model_dump(mode="json"),
                 )
             )
+            if review is not None and review.status != "pending":
+                if (
+                    old.status != S.AWAITING_REVIEW
+                    or previous_review is None
+                    or previous_review["status"] != "pending"
+                    or review.decided_by is None
+                    or review.decided_at is None
+                ):
+                    raise HarnessError("invalid_transition")
+                from mage_med_agent_harness.engine import checksum
+
+                original = self.artifacts(state.context.patient_id, state.context.workflow_id)
+                event = ReviewHistoryEntry(
+                    review_id=review.review_id,
+                    workflow_id=review.workflow_id,
+                    patient_id=review.patient_id,
+                    reviewer_id=review.decided_by,
+                    decision="APPROVE"
+                    if review.status == "accepted"
+                    else "REJECT"
+                    if review.status == "rejected"
+                    else "REQUEST_REVISION",
+                    comment=review.comment,
+                    decided_at=review.decided_at,
+                    report_id=review.report_id,
+                    revision_of=state.revision_of,
+                    artifact_sha256=checksum([a.model_dump(mode="json") for a in original]),
+                )
+                session.add(
+                    WorkflowArtifactRecord(
+                        workflow_id=str(review.workflow_id),
+                        sequence=trace.sequence,
+                        artifact_json=StepArtifact(review_event=event).model_dump(mode="json"),
+                    )
+                )
             if artifact is not None:
                 session.add(
                     WorkflowArtifactRecord(
@@ -225,3 +266,53 @@ class SqliteWorkflowStore:
                     .order_by(WorkflowTraceRecord.sequence)
                 )
             ]
+
+    def pending(self, patient_id: UUID, *, limit: int = 50, offset: int = 0) -> list[WorkflowView]:
+        with Session(self.engine) as session:
+            ids = list(
+                session.scalars(
+                    select(WorkflowRecord.internal_id)
+                    .where(
+                        WorkflowRecord.patient_id == str(patient_id),
+                        WorkflowRecord.status == S.AWAITING_REVIEW.value,
+                    )
+                    .order_by(WorkflowRecord.internal_id)
+                    .limit(limit)
+                    .offset(offset)
+                )
+            )
+        return [self.view(patient_id, UUID(key)) for key in ids]
+
+    def history(self, patient_id: UUID, workflow_id: UUID) -> list[ReviewHistoryEntry]:
+        return [
+            a.review_event
+            for a in self.artifacts(patient_id, workflow_id)
+            if a.review_event is not None
+        ]
+
+    def list_runs(
+        self, patient_id: UUID, *, status: S | None = None, limit: int = 50, offset: int = 0
+    ) -> WorkflowPage:
+        if not 1 <= limit <= 100 or offset < 0:
+            raise ValueError("invalid workflow pagination")
+        criteria = [WorkflowRecord.patient_id == str(patient_id)]
+        if status is not None:
+            criteria.append(WorkflowRecord.status == status.value)
+        with Session(self.engine) as session:
+            total = (
+                session.scalar(select(func.count()).select_from(WorkflowRecord).where(*criteria))
+                or 0
+            )
+            rows = session.scalars(
+                select(WorkflowRecord)
+                .where(*criteria)
+                .order_by(WorkflowRecord.internal_id)
+                .limit(limit)
+                .offset(offset)
+            )
+            return WorkflowPage(
+                items=[WorkflowState.model_validate(row.state_json) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )

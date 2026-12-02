@@ -44,3 +44,5 @@ def configure_logging(level: str) -> None:
             application_logger.disabled = False
     # Uvicorn's default access line includes raw paths and patient identifiers.
     logging.getLogger("uvicorn.access").disabled = True
+    for name in ("httpx", "httpx2", "httpcore", "neo4j", "mcp", "a2a"):
+        logging.getLogger(name).setLevel(logging.WARNING)

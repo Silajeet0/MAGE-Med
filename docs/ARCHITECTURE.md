@@ -66,6 +66,18 @@ projections.
 
 The React/Vite/Tailwind workbench provides patient selection, longitudinal timeline, note/source views, evidence inspection, graph/provenance exploration, agent/tool trace, service status, and explicit accept/reject review. It consumes real backend contracts and must render loading, empty, invalid, unauthorized, unavailable, degraded, and contradictory states. It never fabricates metrics or approval state.
 
+Milestone 22 implements exactly four routes: Overview, Patient Explorer, Clinical
+Assistant, and Knowledge & Operations. Local login gates all four; bearer sessions
+stay in memory. A typed `/api/v1` client combines shared domain contracts with
+clinical read DTOs generated from local OpenAPI. Resource keys/abort handling
+isolate patient, run and filter responses. React escapes all source/model text.
+The UI submits APPROVE, REJECT or REQUEST_REVISION with comments and reloads
+backend state/history; a revision creates a new linked run. Original generated
+artifacts remain inspectable. The graph inspector uses bounded actual JSON,
+with spatial layout deferred. MCP status requires an authorized workflow call;
+registration or Card discovery is never presented as successful execution.
+See [dashboard setup and browser verification](DASHBOARD.md).
+
 ### 4.2 FastAPI application
 
 FastAPI is the external application boundary. It validates Pydantic contracts, authenticates local users, enforces patient and purpose scope, coordinates imports and workflows, serves read models, and records review actions. Route handlers remain thin; domain services own validation, storage, retrieval, and workflow behavior.
@@ -415,13 +427,22 @@ Evaluation compares deterministic structured/vector baselines and the hybrid wor
 
 ## 13. Architectural decisions fixed for the PoC
 
-Milestone 21's runnable `clinical_intelligence` v1 flow is Context (three MCP
+Milestone 21's runnable `clinical_intelligence` v1.1.0 flow is Context (three MCP
 reads), workflow graph MCP read, independent A2A Medical Evidence (two approved
 MCP reads mediated by the harness), local synthesis on the collected evidence,
 Verification Agent and deterministic review-packet composition. Every step
 passes a harness verification checkpoint. Synthesis/composition are explicit
 bounded operations, not extra agents or disguised read tools. Source tables
 remain untouched. See [CLINICAL_WORKFLOW.md](CLINICAL_WORKFLOW.md).
+
+Workflow routes enforce the configured research-reviewer role and server patient
+grants, defaulting to synthetic patients only. Nonblocking start/status/result
+routes reuse the same persisted state machine. The main profile requires actual
+returned graph paths and vector contributions before generation. The versioned
+synthetic case and `scripts/run_clinical_demo.py` reproduce real imports, replay,
+projections, protocol workers, local synthesis, verification and pending review;
+outages produce explicit failures without fabricated output. Existing deterministic
+profiles and immutable review artifacts keep their contracts.
 
 1. Exactly two patient modalities; FHIR is a format and the reference corpus is separate.
 2. SQLite is operational truth; Neo4j and FAISS are derived, rebuildable stores.
@@ -431,3 +452,37 @@ remain untouched. See [CLINICAL_WORKFLOW.md](CLINICAL_WORKFLOW.md).
 6. Local pretrained embeddings and a local Ollama-compatible LLM prevent default patient-data egress.
 7. Source-grounded artifacts and explicit clinician review are required; unavailable components fail honestly.
 8. The implementation is incremental across the 25 milestones in `IMPLEMENTATION_PLAN.md`; this architecture document does not authorize premature scaffolding.
+
+### Human review history and revision lineage (Milestone 21 extension)
+
+Reviewer decisions are authenticated research-packet actions, never clinical
+record mutations or medical validation. APPROVE completes a pending packet after
+canonical reverification; REJECT and REQUEST_REVISION close the reviewed run with
+separate explicit error/review states. A revision starts a new patient-scoped run
+linked by `revision_of`, requiring fresh generation, verification and review.
+Original generation artifacts remain immutable across cycles. The existing
+append-only SQLite artifact ledger stores decision identity, comment, run/report
+IDs, artifact digest and lineage atomically with review state and audit. Comments
+are excluded from the content-free trace. No new agent, migration or clinical
+write capability is introduced. See CLINICAL_WORKFLOW.md for API and compatibility.
+
+### Local account API boundary (Milestone 21 extension)
+
+The account boundary supersedes earlier descriptions of a single configured
+harness HTTP bearer. All clinical routes, including preserved aliases, now use
+SQLite-backed local accounts and expiring digest-only opaque sessions. Clinician
+and Researcher roles require explicit patient grants; Researchers additionally
+require synthetic provenance and cannot review packets. Admin manages imports,
+indexes/reference metadata, grants and access audit. Password provisioning is a
+trusted operator CLI action with getpass, never public registration. Migration
+0008 owns accounts/tokens and an append-only privacy-safe access audit.
+
+Central FastAPI dependencies enforce role/scope before dispatch; decorated
+application services independently refresh database permissions and apply scope
+within threaded/background calls. Patient listings filter before pagination.
+MCP independently verifies current originating account grants alongside its signed
+workflow capability. CLI batch entry points remain trusted local operator paths;
+A2A retains only bounded delegated spans. No hosted identity provider, clinical
+write capability, new agent or infrastructure service is introduced. Detailed
+API paths, error/migration compatibility, local setup and limitations are in
+[API_AUTH.md](API_AUTH.md).

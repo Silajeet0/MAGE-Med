@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "mage-med-core-demonstration-v1",
+  "synthetic": true,
+  "contains_real_patient_data": false,
+  "license": "Repository research fixture; no third-party patient data",
+  "seed": 20261123,
+  "patient_id": "ab4420ba-b859-5f05-8f5e-3607684b9e9d",
+  "as_of": "2026-11-27T00:00:00Z",
+  "question": "Summarize 4548-4 HbA1c and penicillin history from the supplied records.",
+  "fhir_dataset_id": "mage-med-synthetic-core-demo-v1",
+  "text_dataset_id": "mage-med-synthetic-core-demo-notes",
+  "files": [
+    {
+      "path": "patient_bundle.json",
+      "sha256": "eccc86eee3e8f441eab3b47f5162ec38bb4213e7d0452ae351089665e842d8f8"
+    },
+    {
+      "path": "notes.json",
+      "sha256": "c207e099d3118cb021842aab34d3caa6822cd923d7f898064ed35db4e6cd26d3"
+    }
+  ],
+  "expected_warning_codes": [
+    "potential_measurement_conflict",
+    "potential_text_conflict"
+  ],
+  "limitations": [
+    "Intentional fictional conflicts; no clinical interpretation or adjudication.",
+    "Historical note and bounded context preserve missingness.",
+    "Patient corpus only; no external medical knowledge."
+  ]
+}

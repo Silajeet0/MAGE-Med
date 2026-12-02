@@ -72,6 +72,7 @@ export interface AgentTask {
 }
 
 export interface StepArtifact {
+  review_event?: ReviewHistoryEntry | null;
   evidence: RetrievedEvidence[];
   claims: VerificationClaim[];
   model_generated: boolean;
@@ -93,6 +94,7 @@ export interface AgentResult extends StepArtifact {
 }
 
 export interface WorkflowState {
+  revision_of?: string | null;
   schema_version: "1.0.0";
   context: WorkflowContext;
   workflow_name: string;
@@ -136,6 +138,7 @@ export interface ExecutionTrace {
     | "policy_denied"
     | "review_accepted"
     | "review_rejected"
+    | "review_revision_requested"
     | "interrupted"
     | "mcp_discovered"
     | "mcp_client_call"
@@ -166,11 +169,12 @@ export interface ExecutionTrace {
 }
 
 export interface ReviewRequest {
+  comment?: string;
   review_id: string;
   workflow_id: string;
   patient_id: string;
   report_id: string;
-  status: "pending" | "accepted" | "rejected";
+  status: "pending" | "accepted" | "rejected" | "revision_requested";
   requested_at: string;
   decided_at: string | null;
   decided_by: string | null;
@@ -185,6 +189,7 @@ export interface WorkflowView {
 }
 
 export interface CreateWorkflowRequest {
+  revision_of?: string | null;
   workflow_name?:
     | "source_review"
     | "mcp_source_review"
@@ -201,5 +206,27 @@ export interface CreateWorkflowRequest {
 
 export interface ReviewDecision {
   review_id: string;
-  decision: "accept" | "reject";
+  decision: "accept" | "reject" | "APPROVE" | "REJECT" | "REQUEST_REVISION";
+  comment?: string;
+}
+
+export interface ReviewHistoryEntry {
+  review_id: string;
+  workflow_id: string;
+  patient_id: string;
+  reviewer_id: string;
+  decision: "APPROVE" | "REJECT" | "REQUEST_REVISION";
+  comment: string;
+  decided_at: string;
+  report_id: string;
+  artifact_sha256: string;
+  revision_of: string | null;
+  scope: "research_packet_only_no_clinical_record_promotion";
+}
+
+export interface WorkflowPage {
+  items: WorkflowState[];
+  total: number;
+  limit: number;
+  offset: number;
 }

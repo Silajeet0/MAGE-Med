@@ -79,6 +79,7 @@ class AgentHarness:
         self.registry, self.store, self.checkpoint = registry, store, checkpoint
         self._active: dict[UUID, asyncio.Task[Any]] = {}
         self._children: set[asyncio.Task[Any]] = set()
+        self._background: set[asyncio.Task[WorkflowState]] = set()
 
     def _save(
         self,
@@ -189,6 +190,8 @@ class AgentHarness:
             raise
 
     def _validate_artifact(self, context: WorkflowContext, artifact: StepArtifact) -> None:
+        if artifact.review_event is not None:
+            raise HarnessError("invalid_transition")
         if len(artifact.model_dump_json().encode()) > 512 * 1024:
             raise HarnessError("artifact_limit_exceeded")
         if any(item.patient_id != context.patient_id for item in artifact.evidence) or any(
@@ -489,6 +492,28 @@ class AgentHarness:
                 pass
             raise
 
+    async def start(self, patient_id: UUID, workflow_id: UUID) -> WorkflowState:
+        """Start on this process's event loop; persisted state remains authoritative."""
+        state = self.store.get(patient_id, workflow_id)
+        if state.status != S.PENDING:
+            return state
+        definition = self.registry.definition(state.workflow_name, state.workflow_version)
+        if state.policy != definition.policy or state.definition_sha256 != definition.fingerprint():
+            raise HarnessError("workflow_version_unavailable")
+        task = asyncio.create_task(self.execute(patient_id, workflow_id))
+        self._background.add(task)
+
+        def finished(done: asyncio.Task[WorkflowState]) -> None:
+            self._background.discard(done)
+            if not done.cancelled():
+                done.exception()  # Never log clinical adapter exception payloads.
+
+        task.add_done_callback(finished)
+        # execute claims RUNNING synchronously before its first await. A repeated
+        # start therefore observes the existing run rather than dispatching again.
+        await asyncio.sleep(0)
+        return self.store.get(patient_id, workflow_id)
+
     async def execute(self, patient_id: UUID, workflow_id: UUID) -> WorkflowState:
         state = self.store.get(patient_id, workflow_id)
         if state.status in TERMINAL or state.status == S.AWAITING_REVIEW:
@@ -619,10 +644,18 @@ class AgentHarness:
     ) -> WorkflowState:
         view = self.store.view(patient_id, workflow_id)
         state, review = view.state, view.review
-        desired = "accepted" if decision.decision == "accept" else "rejected"
+        desired = {
+            "accept": "accepted",
+            "APPROVE": "accepted",
+            "reject": "rejected",
+            "REJECT": "rejected",
+            "REQUEST_REVISION": "revision_requested",
+        }[decision.decision]
         if review is None or review.review_id != decision.review_id:
             raise HarnessError("review_not_found")
         if review.status == desired:
+            if review.decided_by != actor_id or review.comment != decision.comment:
+                raise HarnessError("idempotency_conflict")
             return state
         if state.status != S.AWAITING_REVIEW or review.status != "pending":
             raise HarnessError("invalid_transition")
@@ -645,16 +678,25 @@ class AgentHarness:
                 "status": desired,
                 "decided_by": actor_id,
                 "decided_at": utc_now(),
+                "comment": decision.comment,
             }
         )
         try:
             return self._save(
                 state,
-                "review_accepted" if desired == "accepted" else "review_rejected",
+                "review_accepted"
+                if desired == "accepted"
+                else "review_revision_requested"
+                if desired == "revision_requested"
+                else "review_rejected",
                 trace_fields={"actor_sha256": checksum(actor_id)},
                 review=decided,
                 status=S.COMPLETED if desired == "accepted" else S.FAILED,
-                error_code=None if desired == "accepted" else "review_rejected",
+                error_code=None
+                if desired == "accepted"
+                else "review_revision_requested"
+                if desired == "revision_requested"
+                else "review_rejected",
             )
         except HarnessError as exc:
             if exc.code != "sources_changed":
@@ -684,7 +726,7 @@ class AgentHarness:
                 child.cancel()
 
     async def close(self) -> None:
-        tasks = list(self._active.values())
+        tasks = list(set(self._active.values()) | self._background)
         for task in tasks:
             task.cancel()
         if tasks:

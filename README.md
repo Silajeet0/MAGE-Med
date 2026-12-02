@@ -8,7 +8,7 @@ It is not a diagnostic system, does not prescribe or order treatment, and is not
 
 ```text
 apps/backend/                 FastAPI composition, SQLite readiness, Alembic
-apps/frontend/                React/Vite/Tailwind application shell and status page
+apps/frontend/                Authenticated React/Vite/Tailwind clinical workbench
 packages/contracts/           Shared Python and TypeScript health/error contracts
 services/ingestion/           Local FHIR R4 parsing and canonical normalization
 services/knowledge_graph/     Bounded four-tier Neo4j schema and repository
@@ -126,7 +126,12 @@ make backend
 make frontend
 ```
 
-Open `http://127.0.0.1:5173`. The frontend makes a real request to `GET /api/v1/health/ready`. Readiness is HTTP 200 only when both SQLite and Neo4j have answered fixed connectivity queries. Neo4j failure returns HTTP 503 with `not_ready`; no success is simulated.
+Open `http://127.0.0.1:5173` and sign in with a locally provisioned account.
+The four-route workbench displays actual patient sources, workflow/review state,
+service responses, graph data and protocol traces. Follow the
+[dashboard setup and browser walkthrough](docs/DASHBOARD.md) to import the
+synthetic case, create an account, prepare real retrieval and run the assistant.
+Unavailable dependencies remain visible; no success or synthesis is simulated.
 
 Backend, frontend, and Neo4j host ports are configurable through the `MAGE_MED_*` variables documented in `.env.example`. The smoke test uses `MAGE_MED_SMOKE_PORT` and defaults to loopback port 18000 to avoid development-server collisions.
 
@@ -217,6 +222,15 @@ verification into a persisted clinician-review packet. See
 [clinical workflow](docs/CLINICAL_WORKFLOW.md) for prerequisites, authenticated
 requests, limits and explicit failure states. It always pauses for review.
 
+After the documented Neo4j/Ollama and cached-embedding setup, run the integrated
+fictional case with `uv run python -m scripts.run_clinical_demo`. It creates an
+isolated SQLite database, proves import replay, builds real projections, starts
+owned backend/MCP and independent A2A workers, and saves the pending packet and
+trace under `var/demo-runs/`. The runner uses no test doubles and exits nonzero
+for blocked services or failed workflow/verification. The API also supports
+nonblocking `start`, `status` and `result`; workflow access requires the configured
+research-reviewer role and server patient grants (synthetic-only by default).
+
 Local Ollama generation is implemented and checks actual model availability.
 The deterministic `source_review` harness workflow can run without a model.
 
@@ -232,3 +246,13 @@ stays local; MLflow integration is not claimed as implemented.
 - [Architecture](docs/ARCHITECTURE.md)
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 - [Progress and actual verification](docs/PROGRESS.md)
+
+## Authenticated local API
+
+All clinical `/api/v1` routes now require a local account session with server-side
+role/patient grants. Provision accounts with `uv run mage-med create-user` after
+`alembic upgrade head`; passwords are prompted, and no default credentials exist.
+Use `/api/v1/auth/login` for an expiring bearer session. Clinician, Researcher and
+Admin permissions, typed API catalog, migration, demo and test compatibility are
+in [API_AUTH.md](docs/API_AUTH.md). Public health probes remain content-free.
+The previous configured harness token is no longer a server authentication path.

@@ -237,3 +237,41 @@ Do not commit, push, rewrite history, delete data, or perform external side effe
 ---
 
 Build the smallest credible, source-grounded, end-to-end PoC. Its contribution is reproducible integration, bounded agent behavior, genuine protocols, traceable evidence, and honest evaluation—not infrastructure breadth.
+
+
+## Session Handoff and Context Management
+
+This project will be developed across multiple Codex sessions.
+
+At the completion of each milestone:
+
+1. Update docs/PROGRESS.md with:
+   - Completed functionality.
+   - Modified files.
+   - Tests executed and actual results.
+   - Known issues.
+   - Next milestone.
+
+2. Update docs/HANDOFF.md with:
+   - Current system architecture summary.
+   - Important code locations.
+   - Recent implementation decisions.
+   - Active dependencies and blockers.
+   - Instructions for the next Codex session.
+
+3. Keep HANDOFF.md concise (preferably under 1,000 words).
+
+4. Avoid copying entire conversations into documentation.
+
+5. Maintain AGENTS.md as the source of persistent engineering rules.
+
+6. Never mark a milestone complete without verification.
+
+At the start of a new session:
+- Read AGENTS.md.
+- Read docs/PROGRESS.md.
+- Read docs/HANDOFF.md.
+- Inspect relevant existing code.
+- Continue from the current implemented state.
+- Do not unnecessarily recreate completed functionality.
+

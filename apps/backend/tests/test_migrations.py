@@ -19,7 +19,7 @@ def test_alembic_upgrades_empty_sqlite_database_to_canonical_model(tmp_path: Pat
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
     tables = set(inspect(engine).get_table_names())
     engine.dispose()
-    assert revision == "0007_agent_harness"
+    assert revision == "0008_local_auth"
     assert {
         "source_artifacts",
         "import_manifests",

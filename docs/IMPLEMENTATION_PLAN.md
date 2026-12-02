@@ -253,6 +253,9 @@ embedded text enters the clinical-text modality rather than creating a modality.
 - The packet shows supporting, contradicting, missing, and uncertain information and stays `pending_clinician_review`.
 - Authenticated accept/reject actions are valid only from pending state and create immutable audit records; no clinical action endpoint exists.
 - Failures and degraded dependencies remain visible and cannot produce fake success.
+- The versioned synthetic demonstration has one runnable command, role/patient
+  grant checks and start/status/result APIs. Empty graph/vector evidence and
+  unavailable MCP, A2A or LLM cannot yield a successful main-profile packet.
 
 ### Milestone 22 — Clinician workbench frontend
 

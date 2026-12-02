@@ -4,7 +4,7 @@ from pathlib import PurePath
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile, status
 from mage_med_contracts import ErrorResponse, FhirImportReport
 
 from mage_med_backend.importing.service import (
@@ -36,6 +36,7 @@ def create_import_router(service: FhirImportService, *, max_bytes: int) -> APIRo
 
     router = APIRouter(prefix="/api/v1", tags=["imports"])
 
+    @router.post("/imports/fhir", response_model=FhirImportReport, status_code=201)
     @router.post(
         "/import/fhir",
         response_model=FhirImportReport,
@@ -50,6 +51,7 @@ def create_import_router(service: FhirImportService, *, max_bytes: int) -> APIRo
     )
     async def import_fhir(
         response: Response,
+        http_request: Request,
         file: Annotated[UploadFile, File()],
         dataset_id: Annotated[
             str,
@@ -79,7 +81,7 @@ def create_import_router(service: FhirImportService, *, max_bytes: int) -> APIRo
                 dataset_id=dataset_id,
                 dataset_version=dataset_version,
                 synthetic_seed=synthetic_seed,
-                actor_id="local-api-upload",
+                actor_id=str(http_request.state.principal.user_id),
             )
         except FhirImportRejected as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc

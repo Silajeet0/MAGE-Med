@@ -1,16 +1,18 @@
 """Authenticated local PoC control API; no workflow-supplied code or clinical writes."""
 
-import hmac
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from mage_med_contracts.agents import AgentCapability
 from mage_med_contracts.harness import (
     CreateWorkflowRequest,
+    ExecutionStatus,
     ExecutionTrace,
     ReviewDecision,
+    ReviewHistoryEntry,
     StepArtifact,
+    WorkflowPage,
     WorkflowState,
     WorkflowView,
 )
@@ -22,23 +24,15 @@ from mage_med_backend.harness.service import HarnessService
 from mage_med_backend.retrieval.store import RetrievalInputError, RetrievalSourceError
 
 
-def create_harness_router(service: HarnessService, settings: Settings) -> APIRouter:
-    def authorize(authorization: Annotated[str | None, Header()] = None) -> str:
-        if settings.harness_api_token is None:
-            raise HTTPException(503, "harness authentication is not configured")
-        expected = "Bearer " + settings.harness_api_token.get_secret_value()
-        if authorization is None or not hmac.compare_digest(
-            authorization.encode(), expected.encode()
-        ):
-            raise HTTPException(
-                401,
-                "valid local harness credentials required",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        return settings.harness_actor_id
+def create_harness_router(
+    service: HarnessService, settings: Settings, *, collection: str = "workflows"
+) -> APIRouter:
+    def authorize(request: Request) -> str:
+        principal = request.state.principal
+        return str(principal.user_id)
 
     Actor = Annotated[str, Depends(authorize)]
-    router = APIRouter(prefix="/api/v1/patients/{patient_id}/workflows", tags=["harness"])
+    router = APIRouter(prefix="/api/v1/patients/{patient_id}/" + collection, tags=["harness"])
 
     def scope(patient_id: UUID, header: UUID | None) -> None:
         if header is None:
@@ -52,6 +46,29 @@ def create_harness_router(service: HarnessService, settings: Settings) -> APIRou
         scope(patient_id, patient_scope)
         service.sources.snapshot(patient_id)
         return service.agent_capabilities
+
+    @router.get("/pending-reviews", response_model=list[WorkflowView])
+    def pending_reviews(
+        patient_id: UUID,
+        actor: Actor,
+        patient_scope: PatientScopeHeader = None,
+        limit: int = Query(default=50, ge=1, le=100),
+        offset: int = Query(default=0, ge=0),
+    ) -> list[WorkflowView]:
+        scope(patient_id, patient_scope)
+        return service.store.pending(patient_id, limit=limit, offset=offset)
+
+    @router.get("", response_model=WorkflowPage)
+    def list_runs(
+        patient_id: UUID,
+        actor: Actor,
+        patient_scope: PatientScopeHeader = None,
+        status: ExecutionStatus | None = None,
+        limit: int = Query(default=50, ge=1, le=100),
+        offset: int = Query(default=0, ge=0),
+    ) -> WorkflowPage:
+        scope(patient_id, patient_scope)
+        return service.store.list_runs(patient_id, status=status, limit=limit, offset=offset)
 
     @router.post("", response_model=WorkflowState)
     def create(
@@ -82,6 +99,30 @@ def create_harness_router(service: HarnessService, settings: Settings) -> APIRou
         scope(patient_id, patient_scope)
         return await service.harness.execute(patient_id, workflow_id)
 
+    @router.post("/{workflow_id}/start", response_model=WorkflowState, status_code=202)
+    async def start(
+        patient_id: UUID, workflow_id: UUID, actor: Actor, patient_scope: PatientScopeHeader = None
+    ) -> WorkflowState:
+        scope(patient_id, patient_scope)
+        return await service.harness.start(patient_id, workflow_id)
+
+    @router.get("/{workflow_id}/status", response_model=WorkflowState)
+    def status(
+        patient_id: UUID, workflow_id: UUID, actor: Actor, patient_scope: PatientScopeHeader = None
+    ) -> WorkflowState:
+        scope(patient_id, patient_scope)
+        return service.store.get(patient_id, workflow_id)
+
+    @router.get("/{workflow_id}/result", response_model=WorkflowView)
+    def result(
+        patient_id: UUID, workflow_id: UUID, actor: Actor, patient_scope: PatientScopeHeader = None
+    ) -> WorkflowView:
+        scope(patient_id, patient_scope)
+        view = service.store.view(patient_id, workflow_id)
+        if view.state.status in {"PENDING", "RUNNING", "VERIFYING"}:
+            raise HTTPException(409, "workflow result is not ready; inspect status")
+        return view
+
     @router.post("/{workflow_id}/cancel", response_model=WorkflowState)
     async def cancel(
         patient_id: UUID, workflow_id: UUID, actor: Actor, patient_scope: PatientScopeHeader = None
@@ -103,6 +144,20 @@ def create_harness_router(service: HarnessService, settings: Settings) -> APIRou
     ) -> list[StepArtifact]:
         scope(patient_id, patient_scope)
         return service.store.artifacts(patient_id, workflow_id)
+
+    @router.get("/{workflow_id}/review-history", response_model=list[ReviewHistoryEntry])
+    def review_history(
+        patient_id: UUID, workflow_id: UUID, actor: Actor, patient_scope: PatientScopeHeader = None
+    ) -> list[ReviewHistoryEntry]:
+        scope(patient_id, patient_scope)
+        return service.store.history(patient_id, workflow_id)
+
+    @router.get("/{workflow_id}/audit", response_model=list[ExecutionTrace])
+    def audit(
+        patient_id: UUID, workflow_id: UUID, actor: Actor, patient_scope: PatientScopeHeader = None
+    ) -> list[ExecutionTrace]:
+        scope(patient_id, patient_scope)
+        return service.store.traces(patient_id, workflow_id)
 
     @router.post("/{workflow_id}/review", response_model=WorkflowState)
     async def review(

@@ -40,6 +40,10 @@ def mcp_server(tmp_path, a2a_process):
     listener = socket.socket()
     listener.bind(("127.0.0.1", 0))
     port = listener.getsockname()[1]
+    real_retrieval = (
+        os.getenv("MAGE_MED_RUN_NEO4J_SMOKE") == "1"
+        and os.getenv("MAGE_MED_RUN_EMBEDDING_MODEL") == "1"
+    )
     settings = Settings(
         database_url=str(engine.url),
         harness_api_token=SecretStr(API_TOKEN),
@@ -47,9 +51,10 @@ def mcp_server(tmp_path, a2a_process):
         mcp_endpoint=f"http://127.0.0.1:{port}/mcp",
         harness_timeout_seconds=120,
         harness_step_timeout_seconds=30,
-        mcp_timeout_seconds=10,
+        mcp_timeout_seconds=120 if real_retrieval else 10,
         a2a_endpoint=a2a_process[0],
         a2a_signing_key=SecretStr(a2a_process[1]),
+        a2a_timeout_seconds=180 if real_retrieval else 60,
     )
     app = create_app(settings)
     server = uvicorn.Server(

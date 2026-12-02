@@ -26,6 +26,12 @@ from mage_med_backend.importing import (
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mage-med")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    user_parser = subparsers.add_parser(
+        "create-user", help="Provision a local account; password is prompted"
+    )
+    user_parser.add_argument("--username", required=True)
+    user_parser.add_argument("--role", required=True, choices=["Clinician", "Researcher", "Admin"])
+    user_parser.add_argument("--patient-id", action="append", type=UUID, default=[])
     mcp_parser = subparsers.add_parser(
         "mcp-inspect", help="Inspect five MCP tools by running the real bounded workflow"
     )
@@ -77,6 +83,23 @@ def main() -> None:
 
     args = _build_parser().parse_args()
     settings = Settings()
+    if args.command == "create-user":
+        import getpass
+
+        from mage_med_backend.auth import AuthService
+
+        password = getpass.getpass("Local password (12+ characters): ")
+        if password != getpass.getpass("Confirm password: "):
+            raise SystemExit("password confirmation does not match")
+        engine = create_sqlite_engine(settings.database_url)
+        try:
+            user = AuthService(engine).create_user(
+                args.username, password, args.role, args.patient_id
+            )
+            print(user.model_dump_json())
+        finally:
+            engine.dispose()
+        return
     if args.command == "mcp-inspect":
         from mage_med_backend.harness.mcp_inspect import inspect_mcp
 

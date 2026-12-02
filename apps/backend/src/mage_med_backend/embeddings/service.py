@@ -32,6 +32,7 @@ from mage_med_retrieval.index import FaissArtifacts, IndexIncompatible, IndexUna
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.persistence.models import (
     ClinicalNoteChunkRecord,
     ClinicalNoteRecord,
@@ -54,6 +55,7 @@ class SourceText:
     text: str
 
 
+@secured_service
 class EmbeddingService:
     def __init__(
         self,

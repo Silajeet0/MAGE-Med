@@ -161,6 +161,10 @@ async def test_full_workflow_unit_inference_real_mcp_a2a_persistence_review_and_
         "token_budget",
         "source_changed",
         "a2a_unavailable",
+        "mcp_unavailable",
+        "empty_graph",
+        "graph_unavailable",
+        "empty_vector",
         "no_evidence",
         "timeout",
         "cancel",
@@ -200,6 +204,23 @@ async def test_workflow_fails_closed_without_review_packet(mcp_server, tmp_path,
         port = listener.getsockname()[1]
         listener.close()
         service.a2a_client.origin = f"http://127.0.0.1:{port}"
+    elif scenario == "mcp_unavailable":
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        listener.close()
+        service.mcp_client.endpoint = f"http://127.0.0.1:{port}/mcp"
+    elif scenario == "empty_graph":
+        app.state.retrieval_service.graph.expand_retrieval = lambda *_args, **_kwargs: []
+    elif scenario == "graph_unavailable":
+        app.state.retrieval_service.graph.unavailable = True
+    elif scenario == "empty_vector":
+        original_search = app.state.embedding_service.search
+
+        def empty_vector(*args, **kwargs):
+            return original_search(*args, **kwargs).model_copy(update={"matches": []})
+
+        app.state.embedding_service.search = empty_vector
     elif scenario == "no_evidence":
         original = service.registry.agents[AgentName.MEDICAL_EVIDENCE]
 
@@ -255,6 +276,10 @@ async def test_workflow_fails_closed_without_review_packet(mcp_server, tmp_path,
         "token_budget": "token_budget_exhausted",
         "source_changed": "sources_changed",
         "a2a_unavailable": "a2a_unavailable",
+        "mcp_unavailable": "mcp_unavailable",
+        "empty_graph": "empty_patient_graph",
+        "graph_unavailable": "mcp_source_unavailable",
+        "empty_vector": "no_vector_evidence",
         "no_evidence": "no_retrieved_evidence",
         "timeout": "step_timeout",
         "cancel": "execution_cancelled",
@@ -348,6 +373,70 @@ async def test_workflow_input_auth_scope_and_missing_patient(mcp_server):
 
 
 @pytest.mark.anyio
+async def test_nonblocking_start_status_result_and_repeated_start_do_not_repeat_inference(
+    mcp_server, tmp_path
+):
+    app, service, context, _, base = mcp_server
+    llm = unit_dependencies(app, service, context.patient_id, tmp_path)
+    headers = {"Authorization": "Bearer " + API_TOKEN, "X-Patient-Scope": str(context.patient_id)}
+    path = f"/api/v1/patients/{context.patient_id}/workflows"
+    async with AsyncClient(base_url=base, headers=headers, trust_env=False) as client:
+        created = await client.post(
+            path,
+            json={
+                "workflow_name": "clinical_intelligence",
+                "clinician_question": QUESTION,
+                "idempotency_key": str(uuid4()),
+                "as_of": "2026-11-27T00:00:00Z",
+            },
+        )
+        assert created.status_code == 200
+        path += "/" + created.json()["context"]["workflow_id"]
+        assert (await client.get(path + "/result")).status_code == 409
+        first = await client.post(path + "/start")
+        assert first.status_code == 202 and first.json()["status"] == "RUNNING"
+        repeated = await client.post(path + "/start")
+        assert repeated.status_code == 202
+        async with asyncio.timeout(60):
+            while True:
+                status = await client.get(path + "/status")
+                assert status.status_code == 200
+                if status.json()["status"] not in {"RUNNING", "VERIFYING"}:
+                    break
+                await asyncio.sleep(0.05)
+        result = await client.get(path + "/result")
+        assert result.status_code == 200
+        assert result.json()["state"]["status"] == "AWAITING_REVIEW", result.text
+        packet = ClinicalReviewPacket.model_validate(result.json()["review_packet"])
+        assert packet.review_status == "pending_clinician_review"
+        assert llm.calls == 1
+        assert (await client.post(path + "/start")).json()["status"] == "AWAITING_REVIEW"
+        assert llm.calls == 1
+
+
+@pytest.mark.anyio
+async def test_versioned_demo_case_import_replay_conflicts_and_missingness(mcp_server, tmp_path):
+    from mage_med_backend.config import Settings
+
+    from scripts.run_clinical_demo import import_sources, load_case
+
+    app, service, _, _, _ = mcp_server
+    case = load_case()
+    import_sources(service.engine, Settings(), case)
+    from uuid import UUID
+
+    patient = UUID(case["patient_id"])
+    llm = unit_dependencies(app, service, patient, tmp_path)
+    start = pending(service, patient)
+    state = await service.harness.execute(patient, start.context.workflow_id)
+    packet, _ = assert_packet(service, state)
+    warnings = {issue.code for issue in packet.verification_warnings}
+    assert set(case["expected_warning_codes"]) <= warnings
+    assert packet.missing_information and packet.human_review_claim_ids
+    assert llm.calls == 1
+
+
+@pytest.mark.anyio
 @pytest.mark.neo4j_smoke
 @pytest.mark.embedding_model
 @pytest.mark.ollama_smoke
@@ -365,17 +454,26 @@ async def test_complete_synthetic_case_real_retrieval_mcp_a2a_llm_verification(
         pytest.skip("not run: requires real Neo4j, cached MiniLM, local Ollama and independent A2A")
     from mage_med_backend.graph_sync import GraphSyncService
 
-    app, service, context, _, base = mcp_server
+    from scripts.run_clinical_demo import import_sources, load_case
+
+    app, service, _, _, base = mcp_server
+    from uuid import UUID
+
+    from mage_med_backend.config import Settings
+
+    case = load_case()
+    import_sources(service.engine, Settings(), case)
+    patient = UUID(case["patient_id"])
     status = await app.state.clinical_synthesis_service.provider.availability()
     assert status.status == "available", status.error_code
     GraphSyncService(service.engine, app.state.retrieval_service.graph).synchronize(
-        patient_id=context.patient_id
+        patient_id=patient
     )
-    app.state.embedding_service.build(EmbeddingScope(kind="patient", patient_id=context.patient_id))
-    before = service.sources.snapshot(context.patient_id).fingerprint
-    headers = {"Authorization": "Bearer " + API_TOKEN, "X-Patient-Scope": str(context.patient_id)}
+    app.state.embedding_service.build(EmbeddingScope(kind="patient", patient_id=patient))
+    before = service.sources.snapshot(patient).fingerprint
+    headers = {"Authorization": "Bearer " + API_TOKEN, "X-Patient-Scope": str(patient)}
     async with AsyncClient(base_url=base, trust_env=False, timeout=610) as client:
-        path = f"/api/v1/patients/{context.patient_id}/workflows"
+        path = f"/api/v1/patients/{patient}/workflows"
         created = await client.post(
             path,
             headers=headers,
@@ -388,8 +486,15 @@ async def test_complete_synthetic_case_real_retrieval_mcp_a2a_llm_verification(
         )
         assert created.status_code == 200
         workflow_id = created.json()["context"]["workflow_id"]
-        executed = await client.post(path + f"/{workflow_id}/execute", headers=headers)
-        assert executed.status_code == 200
+        started = await client.post(path + f"/{workflow_id}/start", headers=headers)
+        assert started.status_code == 202
+        async with asyncio.timeout(610):
+            while True:
+                executed = await client.get(path + f"/{workflow_id}/status", headers=headers)
+                assert executed.status_code == 200
+                if executed.json()["status"] not in {"PENDING", "RUNNING", "VERIFYING"}:
+                    break
+                await asyncio.sleep(0.1)
         from mage_med_contracts.harness import WorkflowState
 
         state = WorkflowState.model_validate(executed.json())
@@ -397,7 +502,10 @@ async def test_complete_synthetic_case_real_retrieval_mcp_a2a_llm_verification(
     assert packet.generation.model_info.provider == "ollama"
     assert any("vector" in item.retrieval_methods for item in packet.evidence)
     assert any(item.graph_relationships for item in packet.evidence)
-    assert service.sources.snapshot(context.patient_id).fingerprint == before
+    assert set(case["expected_warning_codes"]) <= {
+        issue.code for issue in packet.verification_warnings
+    }
+    assert service.sources.snapshot(patient).fingerprint == before
     (tmp_path / "clinical-intelligence-live-report.json").write_text(
         json.dumps(
             {

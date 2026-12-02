@@ -31,6 +31,7 @@ from mage_med_generation.provider import (
 )
 from mage_med_ingestion.text_structure import TextSpan, sentence_spans
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.generation.prompt import PROMPT_VERSION, SYSTEM_PROMPT
 from mage_med_backend.retrieval.service import RetrievalService, searchable
 from mage_med_backend.verification.service import VerificationService
@@ -172,6 +173,7 @@ def verify_synthesis(
         raise LLMError("clinical_review_required")
 
 
+@secured_service
 class SynthesisService:
     def __init__(
         self, retrieval: RetrievalService, provider: LLMProvider, *, max_evidence: int = 4

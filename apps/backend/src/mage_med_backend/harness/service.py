@@ -52,6 +52,7 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from mage_med_backend.auth import secured_service
 from mage_med_backend.generation.service import SynthesisService
 from mage_med_backend.harness.intelligence import IntelligenceOperations
 from mage_med_backend.harness.store import SqliteWorkflowStore
@@ -62,6 +63,7 @@ from mage_med_backend.verification.service import VerificationService
 NAMESPACE = UUID("1180fcea-71b2-47ed-9495-4f6528f109a4")
 
 
+@secured_service
 class HarnessService:
     def __init__(
         self,
@@ -211,7 +213,7 @@ class HarnessService:
         self.registry.register_workflow(
             WorkflowDefinition(
                 name="clinical_intelligence",
-                version="1.0.0",
+                version="1.1.0",
                 steps=(
                     WorkflowStep("clinical-context", agent=AgentName.CONTEXT),
                     WorkflowStep("patient-graph", tool=ToolName.MCP_GRAPH),
@@ -256,6 +258,16 @@ class HarnessService:
                 output = await self.mcp_client.invoke(context, tool, arguments)
             except McpBoundaryError as exc:
                 raise HarnessError(exc.code) from None
+            if state.workflow_name == "clinical_intelligence" and tool in {
+                McpToolName.GRAPH,
+                McpToolName.EVIDENCE,
+            }:
+                if not any(item.graph_relationships for item in output.evidence):
+                    raise HarnessError("empty_patient_graph")
+                if tool == McpToolName.EVIDENCE and not any(
+                    "vector" in item.retrieval_methods for item in output.evidence
+                ):
+                    raise HarnessError("no_vector_evidence")
             prefix = (
                 "clinical-patient-graph"
                 if state.workflow_name == "clinical_intelligence" and state.next_step == 1
@@ -271,6 +283,12 @@ class HarnessService:
         if snapshot.fingerprint != context.source_snapshot_sha256:
             raise HarnessError("sources_changed")
         return snapshot
+
+    def patient_access_metadata(self, patient_id: UUID) -> bool | None:
+        """Read the synthetic flag for authorization without retrieving a chart."""
+        with Session(self.engine) as session:
+            patient = session.get(PatientRecord, str(patient_id))
+            return None if patient is None else patient.provenance.get("synthetic") is True
 
     def _read(self, context: WorkflowContext, text: bool) -> StepArtifact:
         snapshot = self._snapshot(context)
@@ -347,6 +365,8 @@ class HarnessService:
         identity = f"{patient_id}:{actor_id}:{request.idempotency_key}"
         workflow_id = uuid5(NAMESPACE, identity)
         request_payload = request.model_dump(mode="json")
+        if request.revision_of is None:
+            request_payload.pop("revision_of")
         if request.clinician_question is None:
             request_payload.pop("clinician_question")  # Preserve pre-intelligence request hashes.
         if (
@@ -373,6 +393,14 @@ class HarnessService:
             if previous.request_sha256 != request_sha:
                 raise HarnessError("idempotency_conflict")
             return previous
+        if request.revision_of is not None:
+            parent = self.store.view(patient_id, request.revision_of)
+            if (
+                parent.review is None
+                or parent.review.status != "revision_requested"
+                or parent.state.workflow_name != request.workflow_name
+            ):
+                raise HarnessError("invalid_transition")
         snapshot = self.sources.snapshot(patient_id)
         with Session(self.engine) as session:
             patient = session.get(PatientRecord, str(patient_id))
@@ -393,6 +421,7 @@ class HarnessService:
                     source_snapshot_sha256=snapshot.fingerprint,
                     agent_input=request.agent_input,
                 ),
+                revision_of=request.revision_of,
                 workflow_name=definition.name,
                 workflow_version=definition.version,
                 definition_sha256=definition.fingerprint(),
