@@ -1,8 +1,9 @@
 import re
 
 import pytest
-from conftest import UnavailableConnectivity
 from httpx2 import ASGITransport, AsyncClient
+
+from conftest import UnavailableConnectivity
 
 pytestmark = pytest.mark.anyio
 

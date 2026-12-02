@@ -5,10 +5,11 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from conftest import AvailableConnectivity
 from httpx2 import ASGITransport, AsyncClient
 from mage_med_backend.config import Settings
 from mage_med_backend.main import create_app
+
+from conftest import AvailableConnectivity
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = ROOT / "data/synthetic/fhir/r4/synthetic_patient_bundle.json"
