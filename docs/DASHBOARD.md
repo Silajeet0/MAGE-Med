@@ -99,6 +99,12 @@ visible as missingness or failures; no substitute synthesis appears.
 
 With configured Neo4j, cached MiniLM, cached Ollama model and local Chrome:
 
+On Windows, source `scripts/activate.ps1` first. It detects the usual Chrome
+installation; alternatively set `MAGE_MED_CHROME_BIN` to its absolute executable
+path. The smoke passes this path as a subprocess argument, including paths with
+spaces, without shell evaluation. Linux retains `/usr/bin/google-chrome` as its
+default.
+
 ```bash
 uv run python -m scripts.browser_dashboard_smoke
 ```

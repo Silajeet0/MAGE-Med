@@ -75,6 +75,27 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Explicitly report this atomic replacement as a rebuild",
     )
+    reference = subparsers.add_parser(
+        "import-reference-corpus", help="Validate/import a versioned local reference package"
+    )
+    reference.add_argument("path", type=Path)
+    reference_index = subparsers.add_parser(
+        "index-reference-corpus", help="Build/reload the existing FAISS reference index"
+    )
+    reference_index.add_argument("corpus_id")
+    reference_index.add_argument("corpus_version")
+    for name, help_text in (
+        ("reference-graph-sync", "Rebuild a corpus-scoped reference projection"),
+        ("reference-paths", "Read source-verified patient-to-reference graph paths"),
+    ):
+        reference_graph_parser = subparsers.add_parser(name, help=help_text)
+        reference_graph_parser.add_argument("corpus_id")
+        reference_graph_parser.add_argument("corpus_version")
+        reference_graph_parser.add_argument(
+            "--patient-id", type=UUID, required=name == "reference-paths"
+        )
+        if name == "reference-paths":
+            reference_graph_parser.add_argument("--limit", type=int, default=25)
     return parser
 
 
@@ -133,6 +154,104 @@ def main() -> None:
         print(provider.status().model_dump_json())
         return
     engine = create_sqlite_engine(settings.database_url)
+    if args.command in {"reference-graph-sync", "reference-paths"}:
+        from mage_med_ingestion.reference_corpus import CorpusError
+        from mage_med_knowledge_graph import GraphScopeError
+        from mage_med_knowledge_graph.reference import ReferenceGraphRepository
+        from neo4j.exceptions import Neo4jError, ServiceUnavailable, SessionExpired
+
+        from mage_med_backend.embeddings.service import EmbeddingService
+        from mage_med_backend.reference.graph import ReferenceGraphService
+        from mage_med_backend.reference.service import ReferenceCorpusService
+
+        driver = create_neo4j_driver(
+            uri=settings.neo4j_uri,
+            username=settings.neo4j_username,
+            password=settings.neo4j_password,
+            timeout_seconds=settings.neo4j_timeout_seconds,
+        )
+        references = ReferenceCorpusService(
+            engine,
+            EmbeddingService(
+                engine, create_embedding_provider(settings), settings.embedding_index_root
+            ),
+        )
+        graph = ReferenceGraphService(
+            references, ReferenceGraphRepository(driver, database=settings.neo4j_database)
+        )
+        try:
+            if args.command == "reference-graph-sync":
+                print(
+                    graph.synchronize_reference(
+                        args.corpus_id, args.corpus_version, patient_id=args.patient_id
+                    ).model_dump_json()
+                )
+            else:
+                print(
+                    json.dumps(
+                        [
+                            p.model_dump(mode="json")
+                            for p in graph.cross_tier_paths(
+                                args.patient_id,
+                                args.corpus_id,
+                                args.corpus_version,
+                                limit=args.limit,
+                            )
+                        ]
+                    )
+                )
+        except (CorpusError, GraphScopeError, ValueError) as exc:
+            raise SystemExit(str(exc)) from exc
+        except LookupError as exc:
+            raise SystemExit("patient_or_reference_scope_not_found") from exc
+        except (Neo4jError, ServiceUnavailable, SessionExpired) as exc:
+            raise SystemExit("reference_graph_unavailable_or_invalid") from exc
+        finally:
+            driver.close()
+            engine.dispose()
+        return
+    if args.command in {"import-reference-corpus", "index-reference-corpus"}:
+        from mage_med_contracts.embeddings import EmbeddingScope
+        from mage_med_ingestion.reference_corpus import CorpusError
+        from mage_med_retrieval.embedding import EmbeddingUnavailable
+        from mage_med_retrieval.index import IndexUnavailable
+
+        from mage_med_backend.embeddings.service import EmbeddingService
+        from mage_med_backend.reference.service import ReferenceCorpusService
+
+        embedding = EmbeddingService(
+            engine, create_embedding_provider(settings), settings.embedding_index_root
+        )
+        corpus = ReferenceCorpusService(engine, embedding)
+        try:
+            if args.command == "import-reference-corpus":
+                print(corpus.import_package(args.path).model_dump_json())
+            else:
+                corpus.load(args.corpus_id, args.corpus_version)
+                result = embedding.build(
+                    EmbeddingScope(
+                        kind="reference",
+                        corpus_id=args.corpus_id,
+                        corpus_version=args.corpus_version,
+                    )
+                )
+                print(
+                    json.dumps(
+                        {
+                            "index_id": str(result.manifest.index_id),
+                            "vectors": result.manifest.vector_count,
+                            "reused": result.reused,
+                            "model_revision": result.manifest.model.revision,
+                            "corpus_version": result.manifest.scope.corpus_version,
+                            "faiss_sha256": result.manifest.faiss_sha256,
+                        }
+                    )
+                )
+        except (CorpusError, EmbeddingUnavailable, IndexUnavailable) as exc:
+            raise SystemExit(str(exc)) from exc
+        finally:
+            engine.dispose()
+        return
     if args.command == "data-quality-report":
         try:
             print(ClinicalDataService(engine).data_quality_report(args.dataset_id).human_readable)

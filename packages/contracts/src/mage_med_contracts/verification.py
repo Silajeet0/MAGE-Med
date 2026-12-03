@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from mage_med_contracts.reference_workflow import ReferenceVerificationReport
 from mage_med_contracts.retrieval import ClinicalTimestamp, RetrievedEvidence, boundary
 
 RecordKind = Literal[
@@ -130,6 +131,7 @@ class VerificationRuleRun(VerificationContract):
 
 
 class VerificationReport(VerificationContract):
+    reference_report: ReferenceVerificationReport | None = None
     schema_version: Literal["1.0.0"] = "1.0.0"
     verifier_version: Literal["deterministic-evidence-1.0.0"] = "deterministic-evidence-1.0.0"
     report_id: UUID

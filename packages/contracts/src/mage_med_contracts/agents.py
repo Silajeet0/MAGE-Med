@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from mage_med_contracts.mcp import McpToolName
+from mage_med_contracts.reference_evidence import CorpusScope
 from mage_med_contracts.retrieval import ClinicalTimestamp
 from mage_med_contracts.verification import EvidenceReference, VerificationClaim, VerificationReport
 
@@ -117,10 +118,14 @@ class ClinicalContextResult(AgentOutput):
 
 
 class MedicalEvidenceResult(AgentOutput):
+    reference_scope: CorpusScope | None = None
+    reference_evidence_ids: list[str] = Field(default_factory=list, max_length=8)
     agent: Literal[AgentName.MEDICAL_EVIDENCE] = AgentName.MEDICAL_EVIDENCE
     query: str = Field(min_length=1, max_length=512)
     focus: VerificationClaim | None = None
-    corpus: Literal["patient_clinical_records_and_notes"] = "patient_clinical_records_and_notes"
+    corpus: Literal["patient_clinical_records_and_notes", "external_reference"] = (
+        "patient_clinical_records_and_notes"
+    )
     supporting: list[UUID] = Field(default_factory=list)
     potentially_contradictory: list[UUID] = Field(default_factory=list)
     unassessed: list[UUID] = Field(default_factory=list)
@@ -131,6 +136,16 @@ class MedicalEvidenceResult(AgentOutput):
 
     @model_validator(mode="after")
     def evidence_groups(self) -> "MedicalEvidenceResult":
+        if self.corpus == "external_reference":
+            if (
+                self.reference_scope is None
+                or self.evidence_ids
+                or self.claim_ids
+                or (self.status == "completed" and not self.reference_evidence_ids)
+            ):
+                raise ValueError("reference agent output must not masquerade as patient evidence")
+        elif self.reference_scope is not None or self.reference_evidence_ids:
+            raise ValueError("patient-only agent result cannot carry reference citations")
         ids = set(self.evidence_ids)
         if any(
             not set(group) <= ids

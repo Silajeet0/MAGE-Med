@@ -32,7 +32,7 @@ def test_schema_migration_is_static_idempotent_and_versioned() -> None:
     driver.execute_query.return_value = _result(None)
     repository = Neo4jGraphRepository(driver, database="neo4j")
 
-    expected = ("0001_multi_tier_graph", "0002_patient_projection")
+    expected = ("0001_multi_tier_graph", "0002_patient_projection", "0003_reference_projection")
     assert repository.initialize_schema() == expected
     assert repository.initialize_schema() == expected
 

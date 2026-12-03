@@ -36,7 +36,11 @@ def test_clean_schema_idempotent_upsert_and_cross_patient_denial() -> None:
     with GraphDatabase.driver(uri, auth=(username, password)) as driver:
         repository = Neo4jGraphRepository(driver, database=database)
         try:
-            expected = ("0001_multi_tier_graph", "0002_patient_projection")
+            expected = (
+                "0001_multi_tier_graph",
+                "0002_patient_projection",
+                "0003_reference_projection",
+            )
             assert repository.initialize_schema() == expected
             assert repository.initialize_schema() == expected
             source = GraphNode(

@@ -1,3 +1,4 @@
+import type { ReferenceWorkflowOptions } from "@mage-med/contracts";
 import type {
   Principal,
   TokenResponse,
@@ -194,13 +195,21 @@ export class ApiClient {
       id,
     );
   }
-  create(id: string, question: string, revision?: string) {
+  create(
+    id: string,
+    question: string,
+    revision?: string,
+    reference?: ReferenceWorkflowOptions,
+  ) {
     return this.read<WorkflowState>(
       `/api/v1/patients/${id}/runs`,
       {
         method: "POST",
         body: JSON.stringify({
-          workflow_name: "clinical_intelligence",
+          workflow_name: reference
+            ? "clinical_intelligence_reference"
+            : "clinical_intelligence",
+          ...(reference ? { reference_options: reference } : {}),
           clinician_question: question,
           idempotency_key: crypto.randomUUID(),
           as_of: new Date().toISOString(),

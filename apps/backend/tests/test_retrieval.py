@@ -203,3 +203,72 @@ def test_missing_model_after_build_does_not_reuse_stored_vectors_as_query_result
     result = service.retrieve(patient_id, RetrievalRequest(query="4548-4", mode="vector_only"))
     assert result.status == "unavailable" and not result.results
     assert result.methods[2].status == "unavailable"
+
+
+def test_snapshot_provenance_queries_stay_bounded_and_cache_is_request_local(tmp_path):
+    import json
+
+    from mage_med_backend.importing import ClinicalTextService
+    from mage_med_backend.persistence.models import SourceArtifactRecord
+    from mage_med_contracts import SourceFormat
+    from sqlalchemy import event, update
+
+    _, engine, scope, _ = make_service(tmp_path)
+    store = RetrievalStore(engine)
+    statements = []
+
+    def count(*args):
+        statements.append(1)
+
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        small = store.snapshot(scope.patient_id)
+        first_count = len(statements)
+        notes = {
+            "notes": [
+                {
+                    "id": f"load-{i}",
+                    "patient_id": str(scope.patient_id),
+                    "note_type": "clinical_history",
+                    "authored_at": "2026-01-15T09:00:00Z",
+                    "text": "SYNTHETIC SYSTEM PERFORMANCE TEST. No clinical findings asserted.",
+                }
+                for i in range(50)
+            ]
+        }
+        ClinicalTextService(
+            engine,
+            max_upload_bytes=1048576,
+            max_note_bytes=262144,
+            max_notes=100,
+            chunk_characters=1000,
+            chunk_overlap=100,
+        ).import_bytes(
+            json.dumps(notes).encode(),
+            source_format=SourceFormat.JSON,
+            original_filename="synthetic-load.json",
+            source_locator="synthetic://load",
+            dataset_id="snapshot-query-regression",
+            dataset_version="1.0.0",
+            synthetic=True,
+            synthetic_seed=20261202,
+        )
+        statements.clear()
+        large = store.snapshot(scope.patient_id)
+        # Only the new source artifact/import adds reads; 50 notes/chunks do not.
+        assert len(statements) <= first_count + 4
+        assert len(large.evidence) >= len(small.evidence) + 50
+        source = next(iter(small.evidence.values())).source
+        with engine.begin() as connection:
+            connection.execute(
+                update(SourceArtifactRecord)
+                .where(SourceArtifactRecord.internal_id == str(source.source_artifact_id))
+                .values(sha256="a" * 64)
+            )
+        # Controlled fixture corruption must be visible to the NEXT transaction.
+        changed = store.snapshot(scope.patient_id)
+        assert changed.fingerprint != large.fingerprint
+        assert any(e.source.artifact_sha256 == "a" * 64 for e in changed.evidence.values())
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+        engine.dispose()

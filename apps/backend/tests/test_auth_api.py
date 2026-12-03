@@ -19,6 +19,87 @@ from test_mcp_protocol import mcp_server as mcp_server
 
 
 @pytest.mark.anyio
+@pytest.mark.neo4j_smoke
+async def test_real_account_graph_api_scopes_shared_concept_provenance(tmp_path):
+    import os
+    from pathlib import Path
+
+    from mage_med_backend.graph_sync import GraphSyncService
+    from mage_med_backend.importing import FhirImportService
+    from mage_med_backend.retrieval.store import RetrievalStore
+    from mage_med_knowledge_graph import Neo4jGraphRepository, create_neo4j_driver
+
+    if os.getenv("MAGE_MED_RUN_NEO4J_SMOKE") != "1":
+        pytest.skip("requires explicitly enabled isolated Neo4j")
+    namespace = uuid4().hex
+    engine, scope = make_engine(tmp_path, dataset_id="graph-api-a-" + namespace)
+    fixture = (
+        Path(__file__).resolve().parents[3] / "data/synthetic/fhir/r4/synthetic_patient_bundle.json"
+    )
+    original = fixture.read_bytes()
+    original_id = next(
+        e["resource"]["id"]
+        for e in json.loads(original)["entry"]
+        if e["resource"]["resourceType"] == "Patient"
+    )
+    imported = FhirImportService(engine, max_bytes=1048576).import_bytes(
+        original.replace(original_id.encode(), str(uuid4()).encode()),
+        original_filename=fixture.name,
+        source_locator="synthetic://graph-api-b",
+        dataset_id="graph-api-b-" + namespace,
+        synthetic_seed=20261123,
+    )
+    other = next(r.normalized_id for r in imported.resources if r.resource_type == "Patient")
+    assert other is not None and other != scope.patient_id
+    settings = Settings(database_url=str(engine.url))
+    driver = create_neo4j_driver(
+        uri=settings.neo4j_uri,
+        username=settings.neo4j_username,
+        password=settings.neo4j_password,
+        timeout_seconds=5,
+    )
+    repository = Neo4jGraphRepository(driver, database=settings.neo4j_database)
+    try:
+        for patient in (scope.patient_id, other):
+            GraphSyncService(engine, repository).synchronize(patient_id=patient)
+        app = create_app(settings, retrieval_graph=repository)
+        password = secrets.token_urlsafe(48)
+        app.state.auth_service.create_user(
+            "scoped-graph-reader", password, "Clinician", [scope.patient_id]
+        )
+        allowed = {
+            str(e.source.source_artifact_id)
+            for e in RetrievalStore(engine).snapshot(scope.patient_id).evidence.values()
+        }
+        async with (
+            app.router.lifespan_context(app),
+            AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+        ):
+            login = await client.post(
+                "/api/v1/auth/login", json={"username": "scoped-graph-reader", "password": password}
+            )
+            assert login.status_code == 200
+            headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+            response = await client.get(
+                f"/api/v1/patients/{scope.patient_id}/graph", headers=headers
+            )
+            assert response.status_code == 200
+            assert all(n["source_artifact_id"] in allowed for n in response.json()["nodes"])
+            assert (
+                await client.get(f"/api/v1/patients/{other}/graph", headers=headers)
+            ).status_code == 403
+    finally:
+        for patient in (scope.patient_id, other):
+            driver.execute_query(
+                "MATCH (n:TemporalPatientTier {patient_id:$p}) DETACH DELETE n",
+                p=str(patient),
+                database_=settings.neo4j_database,
+            )
+        driver.close()
+        engine.dispose()
+
+
+@pytest.mark.anyio
 async def test_real_account_api_roles_scope_token_storage_revocation_and_openapi(tmp_path, capsys):
     engine, scope = make_engine(tmp_path)
     app = create_app(Settings(database_url=str(engine.url), api_max_body_bytes=2048))
@@ -356,3 +437,62 @@ async def test_real_mcp_rechecks_account_grants_independently(mcp_server):
             "/mcp", json={}, headers={"Authorization": "Bearer " + credential}
         )
         assert denied.status_code == 403
+
+
+@pytest.mark.anyio
+async def test_reference_workflow_real_account_scope_corpus_authorization_and_query_minimization(
+    tmp_path,
+):
+    from datetime import UTC, datetime
+
+    from test_reference_corpus import CORPUS
+
+    engine, scope = make_engine(tmp_path)
+    app = create_app(Settings(database_url=str(engine.url)))
+    app.state.reference_retrieval_service.corpus.import_package(CORPUS)
+    secret = secrets.token_urlsafe(32)
+    app.state.auth_service.create_user(
+        "reference-clinician", secret, "Clinician", [scope.patient_id]
+    )
+    path = f"/api/v1/patients/{scope.patient_id}/runs"
+    payload = {
+        "workflow_name": "clinical_intelligence_reference",
+        "clinician_question": "HbA1c PRIVATE-QUESTION-CANARY",
+        "as_of": datetime(2026, 12, 3, tzinfo=UTC).isoformat(),
+        "idempotency_key": str(uuid4()),
+        "reference_options": {
+            "corpus_id": "medlineplus-diabetes",
+            "corpus_version": "1.0.0",
+            "mode": "hybrid",
+        },
+    }
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        assert (await client.post(path, json=payload)).status_code == 401
+        login = await client.post(
+            "/api/v1/auth/login", json={"username": "reference-clinician", "password": secret}
+        )
+        headers = {
+            "Authorization": "Bearer " + login.json()["access_token"],
+            "X-Patient-Scope": str(scope.patient_id),
+        }
+        created = await client.post(path, json=payload, headers=headers)
+        assert created.status_code == 200, created.text
+        reference = created.json()["context"]["reference_request"]
+        assert "PRIVATE-QUESTION-CANARY" not in reference["query"] and reference["concept_ids"]
+        unauthorized = await client.post(
+            f"/api/v1/patients/{uuid4()}/runs", json=payload, headers=headers
+        )
+        assert unauthorized.status_code == 403
+        bad = {
+            **payload,
+            "idempotency_key": str(uuid4()),
+            "reference_options": {**payload["reference_options"], "corpus_version": "not-granted"},
+        }
+        denied = await client.post(path, json=bad, headers=headers)
+        assert (
+            denied.status_code == 403 and denied.json()["error"]["code"] == "reference_scope_denied"
+        )
+    engine.dispose()

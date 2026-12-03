@@ -22,6 +22,7 @@ from httpx2 import AsyncClient
 from mage_med_contracts.a2a import EVIDENCE_TOOLS, DelegationGrant, EvidenceDelegation
 from mage_med_contracts.agents import AgentInput, AgentName, MedicalEvidenceResult
 from mage_med_contracts.harness import AgentResult, AgentTask, StepArtifact, ToolName
+from mage_med_contracts.reference_evidence import ReferenceRetrievalRequest
 from pydantic import SecretStr, ValidationError
 
 from mage_med_agent_harness.a2a_protocol import (
@@ -97,18 +98,34 @@ class HarnessA2AClient:
             )
         )
 
-    async def delegate(self, original: AgentTask, access: AgentAccess) -> AgentResult:
+    async def delegate(
+        self,
+        original: AgentTask,
+        access: AgentAccess,
+        *,
+        reference_request: ReferenceRetrievalRequest | None = None,
+    ) -> AgentResult:
         try:
             task = original.model_copy(
                 update={
                     "input_evidence_ids": [],
                     "remaining_tokens": 0,
                     "agent_input": AgentInput(
-                        query=original.agent_input.query, focus=original.agent_input.focus
+                        query=reference_request.query
+                        if reference_request
+                        else original.agent_input.query,
+                        focus=None if reference_request else original.agent_input.focus,
                     ),
                 }
             )
-            prepare = EvidenceDelegation(phase="prepare", task=task)
+            mode = "reference" if reference_request else "patient"
+            wire = {
+                "mode": mode,
+                "schema_version": "2.0.0" if reference_request else "1.0.0",
+                "reference_request": reference_request,
+            }
+            prepare = EvidenceDelegation.model_validate({"phase": "prepare", "task": task, **wire})
+            required_tools = (EVIDENCE_TOOLS[1],) if reference_request else EVIDENCE_TOOLS
             async with asyncio.timeout(self.timeout_seconds):
                 async with AsyncClient(
                     timeout=self.timeout_seconds, trust_env=False, follow_redirects=False
@@ -119,7 +136,8 @@ class HarnessA2AClient:
                     card = await A2ACardResolver(http, self.origin).get_agent_card()
                     if (
                         card.name != NAME
-                        or card.version != "3.0.0"
+                        or card.version not in {"3.0.0", "4.0.0"}
+                        or (reference_request is not None and card.version != "4.0.0")
                         or len(card.supported_interfaces) != 1
                         or card.supported_interfaces[0].url != self.origin + "/a2a"
                         or card.supported_interfaces[0].protocol_binding
@@ -208,19 +226,21 @@ class HarnessA2AClient:
                         self._event(task, "a2a_submitted", remote)
                         remote = await poll(remote, TaskState.TASK_STATE_INPUT_REQUIRED)
                         if MessageToDict(remote.metadata).get("required_tools", []) != list(
-                            EVIDENCE_TOOLS
+                            required_tools
                         ):
                             raise HarnessError("a2a_invalid_artifact")
                         self._event(task, "a2a_input_required", remote)
                         artifacts = {}
-                        for tool in EVIDENCE_TOOLS:
+                        for tool in required_tools:
                             value = await access.call(ToolName(tool))
                             # Selected authentic results only, not nested chart/tool payloads.
                             artifacts[tool] = StepArtifact(
-                                evidence=value.evidence, claims=value.claims
+                                evidence=value.evidence,
+                                claims=value.claims,
+                                reference_retrieval=value.reference_retrieval,
                             )
-                        execute = EvidenceDelegation(
-                            phase="execute", task=task, tool_artifacts=artifacts
+                        execute = EvidenceDelegation.model_validate(
+                            {"phase": "execute", "task": task, "tool_artifacts": artifacts, **wire}
                         )
                         previous_id = remote.id
                         remote = await send(execute, remote.id)
@@ -228,9 +248,8 @@ class HarnessA2AClient:
                             raise HarnessError("a2a_invalid_artifact")
                         self._event(task, "a2a_resumed", remote)
                         remote = await poll(remote, TaskState.TASK_STATE_COMPLETED)
-                        if (
-                            len(remote.artifacts) != 1
-                            or remote.artifacts[0].name != "medical-evidence-v2"
+                        if len(remote.artifacts) != 1 or remote.artifacts[0].name != (
+                            "medical-reference-v1" if reference_request else "medical-evidence-v2"
                         ):
                             raise HarnessError("a2a_invalid_artifact")
                         result = unpack(remote.artifacts[0].parts, AgentResult)
@@ -254,6 +273,24 @@ class HarnessA2AClient:
                             or result.verification_report is not None
                             or result.synthesis is not None
                             or result.review_packet is not None
+                        ):
+                            raise HarnessError("a2a_invalid_artifact")
+                        if reference_request is not None:
+                            supplied = artifacts[EVIDENCE_TOOLS[1]].reference_retrieval
+                            if (
+                                result.reference_retrieval is None
+                                or supplied is None
+                                or not exact_result(result.reference_retrieval, supplied)
+                                or result.evidence
+                                or result.claims
+                                or result.agent_output.corpus != "external_reference"
+                                or result.agent_output.reference_evidence_ids
+                                != [r.evidence_id for r in supplied.results]
+                            ):
+                                raise HarnessError("a2a_invalid_artifact")
+                        elif (
+                            result.reference_retrieval is not None
+                            or result.agent_output.corpus != "patient_clinical_records_and_notes"
                         ):
                             raise HarnessError("a2a_invalid_artifact")
                         for item in result.evidence:

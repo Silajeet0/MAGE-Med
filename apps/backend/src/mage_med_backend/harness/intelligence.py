@@ -17,6 +17,8 @@ from mage_med_contracts.retrieval import RetrievedEvidence
 from mage_med_generation.provider import LLMError, canonical
 
 from mage_med_backend.generation.service import SynthesisService, synthesis_claims
+from mage_med_backend.reference.generation import synthesize_references
+from mage_med_backend.reference.verification import ReferenceVerifier
 from mage_med_backend.retrieval.store import PatientSnapshot
 
 
@@ -26,8 +28,10 @@ class IntelligenceOperations:
         store: WorkflowStore,
         source_guard: Callable[[WorkflowContext], PatientSnapshot],
         synthesis: SynthesisService | None,
+        reference_verifier: ReferenceVerifier | None = None,
     ) -> None:
         self.store, self.guard, self.synthesis = store, source_guard, synthesis
+        self.reference_verifier = reference_verifier
 
     def combined_sources(
         self, context: WorkflowContext, artifacts: list[StepArtifact]
@@ -46,6 +50,14 @@ class IntelligenceOperations:
                     source.model_dump(mode="json", exclude=derived)
                 ) != canonical(item.model_dump(mode="json", exclude=derived)):
                     raise HarnessError("inconsistent_evidence")
+                previous = selected.get(item.evidence_id)
+                if (
+                    previous is not None
+                    and (previous.contributions or previous.graph_relationships)
+                    and not (item.contributions or item.graph_relationships)
+                ):
+                    # Canonical verification reads must retain authentic retrieval metadata.
+                    continue
                 selected[item.evidence_id] = item
         return sorted(
             selected.values(), key=lambda item: (-item.retrieval_score, str(item.evidence_id))
@@ -61,7 +73,7 @@ class IntelligenceOperations:
             ),
             None,
         )
-        if medical is None or not medical.evidence:
+        if medical is None or (not medical.evidence and medical.reference_retrieval is None):
             raise HarnessError("no_retrieved_evidence")
         if self.synthesis is None:
             raise HarnessError("llm_unavailable")
@@ -75,21 +87,37 @@ class IntelligenceOperations:
             }
         )
         try:
-            result = await self.synthesis.synthesize_selection(
-                context.patient_id,
-                SynthesisSelection(
-                    question=context.agent_input.query,
-                    evidence=selected,
-                    source_fingerprint=context.source_snapshot_sha256,
-                    as_of=context.as_of,
-                    status="degraded",
-                    context_origin="authorized_workflow_artifacts",
-                    missing=missing,
-                    window_end=context.as_of,
-                ),
-                token_budget=budget,
-                max_attempts=1,
-            )
+            if context.reference_request is not None:
+                if medical.reference_retrieval is None or self.reference_verifier is None:
+                    raise HarnessError("reference_unavailable")
+                result = await synthesize_references(
+                    self.synthesis,
+                    self.reference_verifier,
+                    context.patient_id,
+                    selected,
+                    medical.reference_retrieval,
+                    context.agent_input.query,
+                    context.source_snapshot_sha256,
+                    context.as_of,
+                    missing,
+                    budget,
+                )
+            else:
+                result = await self.synthesis.synthesize_selection(
+                    context.patient_id,
+                    SynthesisSelection(
+                        question=context.agent_input.query,
+                        evidence=selected,
+                        source_fingerprint=context.source_snapshot_sha256,
+                        as_of=context.as_of,
+                        status="degraded",
+                        context_origin="authorized_workflow_artifacts",
+                        missing=missing,
+                        window_end=context.as_of,
+                    ),
+                    token_budget=budget,
+                    max_attempts=1,
+                )
         except LLMError as exc:
             code = (
                 "llm_timeout"
@@ -190,6 +218,7 @@ class IntelligenceOperations:
             in {"incomplete_evidence_context", "unknown_event_time", "source_unit_not_supplied"}
         )
         packet = ClinicalReviewPacket(
+            evidence_package=generation.evidence_package,
             workflow_id=context.workflow_id,
             patient_id=context.patient_id,
             trace_id=context.trace_id,

@@ -1,0 +1,541 @@
+[
+  {
+    "concept_id": "hba1c",
+    "label": "Hemoglobin A1C",
+    "category": "LaboratoryTest",
+    "aliases": [
+      "HbA1C"
+    ],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 0,
+      "end_offset": 41,
+      "quote": "## What is a hemoglobin A1C (HbA1C) test?"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "blood-glucose",
+    "label": "blood glucose",
+    "category": "Biomarker",
+    "aliases": [
+      "blood sugar",
+      "glucose"
+    ],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 43,
+      "end_offset": 196,
+      "quote": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose, also called blood sugar, over the past two to three months."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "diabetes",
+    "label": "diabetes",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 198,
+      "end_offset": 548,
+      "quote": "Glucose is a type of sugar in your blood that comes from the foods you eat. Your cells use glucose for energy. A hormone called insulin helps glucose get into your cells. If you have diabetes your body doesn't make enough insulin, or your cells don't use it well. As a result, glucose can't get into your cells, so your blood glucose levels increase."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "prediabetes",
+    "label": "prediabetes",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 1912,
+      "end_offset": 2173,
+      "quote": "- Prediabetes. Prediabetes means that your blood glucose levels are higher than normal, but not high enough to be diagnosed as diabetes. Lifestyle changes, such as healthy eating and exercise, may help delay or prevent prediabetes from becoming type 2 diabetes."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "insulin",
+    "label": "insulin",
+    "category": "Biomarker",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 198,
+      "end_offset": 548,
+      "quote": "Glucose is a type of sugar in your blood that comes from the foods you eat. Your cells use glucose for energy. A hormone called insulin helps glucose get into your cells. If you have diabetes your body doesn't make enough insulin, or your cells don't use it well. As a result, glucose can't get into your cells, so your blood glucose levels increase."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "hemoglobin",
+    "label": "hemoglobin",
+    "category": "Biomarker",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 0,
+      "end_offset": 41,
+      "quote": "## What is a hemoglobin A1C (HbA1C) test?"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "red-blood-cells",
+    "label": "red blood cells",
+    "category": "ClinicalConcept",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 550,
+      "end_offset": 817,
+      "quote": "Glucose in your blood sticks to hemoglobin, a protein in your red blood cells. As your blood glucose levels increase, more of your hemoglobin will be coated with glucose. An A1C test measures the percentage of your red blood cells that have glucose-coated hemoglobin."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "pancreas",
+    "label": "pancreas",
+    "category": "ClinicalConcept",
+    "aliases": [],
+    "source": {
+      "document_id": "blood-glucose",
+      "start_offset": 985,
+      "end_offset": 1195,
+      "quote": "High blood glucose may also be caused by other conditions that can affect insulin or glucose levels in your blood, such as problems with your pancreas or adrenal glands, and side effects from certain medicines."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "hormone",
+    "label": "hormone",
+    "category": "ClinicalConcept",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 198,
+      "end_offset": 548,
+      "quote": "Glucose is a type of sugar in your blood that comes from the foods you eat. Your cells use glucose for energy. A hormone called insulin helps glucose get into your cells. If you have diabetes your body doesn't make enough insulin, or your cells don't use it well. As a result, glucose can't get into your cells, so your blood glucose levels increase."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "type-2-diabetes",
+    "label": "type 2 diabetes",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 1689,
+      "end_offset": 1910,
+      "quote": "- Type 2 diabetes. With type 2 diabetes your blood glucose gets too high because your body doesn't make enough insulin or doesn't use insulin well. The glucose then stays in your blood and not enough goes into your cells."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "type-1-diabetes",
+    "label": "type 1 diabetes",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 2331,
+      "end_offset": 2440,
+      "quote": "The A1C test isn't used to diagnose type 1 diabetes but may be used for monitoring your blood glucose levels."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "gestational-diabetes",
+    "label": "gestational diabetes",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 3388,
+      "end_offset": 3487,
+      "quote": "- Have had gestational diabetes (diabetes during pregnancy) or given birth to a baby over 9 pounds."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "hyperglycemia",
+    "label": "hyperglycemia",
+    "category": "ClinicalFinding",
+    "aliases": [],
+    "source": {
+      "document_id": "blood-glucose",
+      "start_offset": 408,
+      "end_offset": 983,
+      "quote": "High blood glucose levels (hyperglycemia) may be a sign of prediabetes or diabetes. Prediabetes is a condition in which your blood glucose levels are higher than what is healthy for you, but not high enough to be considered diabetes. If you have diabetes, your body can't make insulin or can't use it as well as it should, or both. Too much glucose stays in your blood and doesn't reach your cells. This can cause glucose levels to get too high. If blood glucose isn't controlled, it can lead to serious, long-term health conditions, such as heart disease and nerve problems."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "hypoglycemia",
+    "label": "hypoglycemia",
+    "category": "ClinicalFinding",
+    "aliases": [],
+    "source": {
+      "document_id": "blood-glucose",
+      "start_offset": 1197,
+      "end_offset": 1617,
+      "quote": "Low blood glucose levels (hypoglycemia) is often caused by certain diabetes medicines for type 1 diabetes or type 2 diabetes, including insulin. In people without diabetes, low blood glucose is much less common. It may be caused by certain medicines and conditions, such as some kidney or liver diseases. Without treatment, severe low blood glucose can lead to major health problems, including seizures and brain damage."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "anemia",
+    "label": "anemia",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 5914,
+      "end_offset": 6304,
+      "quote": "The A1C test is not used to diagnose gestational diabetes. Also, if you have a condition that affects your red blood cells, such as anemia or another type of blood disorder, an A1C test may not be accurate for diagnosing diabetes. Kidney failure and liver disease can also affect A1C results. In these cases, your provider may recommend different tests to diagnose diabetes and prediabetes."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "kidney-disease",
+    "label": "kidney disease",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 1025,
+      "end_offset": 1276,
+      "quote": "High A1C levels are a sign of high blood glucose from diabetes. Diabetes can cause serious health problems, including heart disease, kidney disease, and nerve damage. But with treatment and lifestyle changes, you can control your blood glucose levels."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "heart-disease",
+    "label": "heart disease",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 1025,
+      "end_offset": 1276,
+      "quote": "High A1C levels are a sign of high blood glucose from diabetes. Diabetes can cause serious health problems, including heart disease, kidney disease, and nerve damage. But with treatment and lifestyle changes, you can control your blood glucose levels."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "ketones",
+    "label": "ketones",
+    "category": "Biomarker",
+    "aliases": [],
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 0,
+      "end_offset": 35,
+      "quote": "## What is a ketones in blood test?"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "ketoacidosis",
+    "label": "ketoacidosis",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 644,
+      "end_offset": 945,
+      "quote": "High ketone levels make your blood too acidic. This is a serious condition called ketoacidosis. The most common type of ketoacidosis is a complication of diabetes called diabetic ketoacidosis (DKA). DKA is a medical emergency that often develops quickly and can lead to a coma and be life-threatening."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "dka",
+    "label": "diabetic ketoacidosis",
+    "category": "Disease",
+    "aliases": [
+      "DKA"
+    ],
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 644,
+      "end_offset": 945,
+      "quote": "High ketone levels make your blood too acidic. This is a serious condition called ketoacidosis. The most common type of ketoacidosis is a complication of diabetes called diabetic ketoacidosis (DKA). DKA is a medical emergency that often develops quickly and can lead to a coma and be life-threatening."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "fatigue",
+    "label": "fatigue",
+    "category": "Symptom",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 3952,
+      "end_offset": 3961,
+      "quote": "- Fatigue"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "thirst",
+    "label": "thirst",
+    "category": "Symptom",
+    "aliases": [],
+    "source": {
+      "document_id": "blood-glucose",
+      "start_offset": 3722,
+      "end_offset": 3740,
+      "quote": "- Increased thirst"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "blurred-vision",
+    "label": "blurred vision",
+    "category": "Symptom",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 3900,
+      "end_offset": 3916,
+      "quote": "- Blurred vision"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "weight-loss",
+    "label": "weight loss",
+    "category": "ClinicalFinding",
+    "aliases": [],
+    "source": {
+      "document_id": "diabetes-tests",
+      "start_offset": 2775,
+      "end_offset": 2800,
+      "quote": "- Unexplained weight loss"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "pregnancy",
+    "label": "pregnancy",
+    "category": "ClinicalFinding",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 3388,
+      "end_offset": 3487,
+      "quote": "- Have had gestational diabetes (diabetes during pregnancy) or given birth to a baby over 9 pounds."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "glucose-tolerance",
+    "label": "glucose tolerance test",
+    "category": "LaboratoryTest",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 5396,
+      "end_offset": 5658,
+      "quote": "Providers often use more than one test to diagnose diabetes. So, if your test result was higher than normal, you may have another A1C test or a different type of diabetes test, usually either a fasting blood glucose test or an oral glucose tolerance test (OGTT)."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "fasting-glucose",
+    "label": "fasting blood glucose",
+    "category": "LaboratoryTest",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 5396,
+      "end_offset": 5658,
+      "quote": "Providers often use more than one test to diagnose diabetes. So, if your test result was higher than normal, you may have another A1C test or a different type of diabetes test, usually either a fasting blood glucose test or an oral glucose tolerance test (OGTT)."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "blood-test",
+    "label": "blood test",
+    "category": "LaboratoryTest",
+    "aliases": [],
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 43,
+      "end_offset": 196,
+      "quote": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose, also called blood sugar, over the past two to three months."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "urine-test",
+    "label": "urine test",
+    "category": "LaboratoryTest",
+    "aliases": [],
+    "source": {
+      "document_id": "diabetes-tests",
+      "start_offset": 1120,
+      "end_offset": 1333,
+      "quote": "Other names: blood glucose, fasting plasma glucose, FPG, oral glucose tolerance test, OGTT, glucose screening test, glucose in urine test, hemoglobin A1c, random blood sugar, blood sugar, fasting blood sugar (FBS)"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "c-peptide",
+    "label": "C-peptide",
+    "category": "Biomarker",
+    "aliases": [],
+    "source": {
+      "document_id": "insulin",
+      "start_offset": 3323,
+      "end_offset": 3635,
+      "quote": "- C-peptide tests. Your pancreas makes C-peptide when it makes insulin. However, C-peptide stays in your blood longer than insulin does and isn't found in insulin medicine. So, measuring C-peptide along with your insulin levels can help your provider get a clear idea of how much insulin your pancreas is making."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "insulin-resistance",
+    "label": "insulin resistance",
+    "category": "ClinicalFinding",
+    "aliases": [],
+    "source": {
+      "document_id": "insulin",
+      "start_offset": 3908,
+      "end_offset": 4047,
+      "quote": "Providers can also use a combination of these tests to diagnose and monitor treatment for various conditions, including insulin resistance."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "insulinoma",
+    "label": "insulinoma",
+    "category": "Disease",
+    "aliases": [],
+    "source": {
+      "document_id": "insulin",
+      "start_offset": 2633,
+      "end_offset": 2842,
+      "quote": "- Help diagnose an insulinoma, an uncommon, benign (noncancerous) tumor of the pancreas that makes insulin. Too much insulin from the tumor can cause low blood glucose. They are usually removed during surgery."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "carbohydrates",
+    "label": "carbohydrates",
+    "category": "ClinicalConcept",
+    "aliases": [],
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 182,
+      "end_offset": 642,
+      "quote": "Normally, the cells in your body use blood glucose, also called blood sugar, for energy. You get glucose from foods you eat, such as carbohydrates. Your body breaks down most of that food into glucose and releases it into your bloodstream. If your cells can't get enough glucose, your body will break down fat for energy instead. This process produces an acid called ketones. If your body breaks down fat too fast, ketones can build up in your blood and urine."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "seizure",
+    "label": "seizure",
+    "category": "Symptom",
+    "aliases": [],
+    "source": {
+      "document_id": "diabetes-tests",
+      "start_offset": 705,
+      "end_offset": 838,
+      "quote": "Your blood glucose can also drop below what is healthy for you. If it drops very low, you could lose consciousness or have a seizure."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "coma",
+    "label": "coma",
+    "category": "ClinicalFinding",
+    "aliases": [],
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 644,
+      "end_offset": 945,
+      "quote": "High ketone levels make your blood too acidic. This is a serious condition called ketoacidosis. The most common type of ketoacidosis is a complication of diabetes called diabetic ketoacidosis (DKA). DKA is a medical emergency that often develops quickly and can lead to a coma and be life-threatening."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "dehydration",
+    "label": "dehydration",
+    "category": "ClinicalFinding",
+    "aliases": [],
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 2696,
+      "end_offset": 2709,
+      "quote": "- Dehydration"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "nausea",
+    "label": "nausea",
+    "category": "Symptom",
+    "aliases": [],
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 2723,
+      "end_offset": 2744,
+      "quote": "- Nausea and vomiting"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  },
+  {
+    "concept_id": "vomiting",
+    "label": "vomiting",
+    "category": "Symptom",
+    "aliases": [],
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 2212,
+      "end_offset": 2257,
+      "quote": "- Vomiting or diarrhea that lasts a long time"
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03"
+  }
+]

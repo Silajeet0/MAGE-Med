@@ -7,6 +7,11 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 from mage_med_contracts.clinical_data import NotePage, ObservationPage, PatientDetail
+from mage_med_contracts.reference_evidence import (
+    CorpusScope,
+    ReferenceRetrievalRequest,
+    ReferenceRetrievalResponse,
+)
 from mage_med_contracts.retrieval import (
     ClinicalTimestamp,
     RetrievalResponse,
@@ -33,12 +38,22 @@ class PatientToolInput(McpContract):
 
 
 class EvidenceToolInput(PatientToolInput):
+    reference_request: ReferenceRetrievalRequest | None = None
     query: str = Field(min_length=1, max_length=512)
     date_from: ClinicalTimestamp | None = None
     date_to: ClinicalTimestamp | None = None
 
     @model_validator(mode="after")
     def validate_query(self) -> "EvidenceToolInput":
+        if self.reference_request is not None and (
+            self.query != self.reference_request.query
+            or self.date_from is not None
+            or self.date_to is not None
+            or self.reference_request.top_k > self.limit
+        ):
+            raise ValueError(
+                "reference search requires its own bounded public query and time semantics"
+            )
         if not self.query.strip() or "\x00" in self.query:
             raise ValueError("query requires nonempty text")
         self.query.encode("utf-8")
@@ -61,6 +76,7 @@ INPUT_MODELS: dict[McpToolName, type[PatientToolInput]] = {
 
 
 class McpGrant(McpContract):
+    corpus_scope: CorpusScope | None = None
     version: Literal["1.0.0"] = "1.0.0"
     audience: Literal["mage-med-clinical-context"] = "mage-med-clinical-context"
     workflow_id: UUID
@@ -72,6 +88,7 @@ class McpGrant(McpContract):
 
 
 class McpToolOutput(McpContract):
+    reference_retrieval: ReferenceRetrievalResponse | None = None
     schema_version: Literal["1.0.0"] = "1.0.0"
     tool: McpToolName
     workflow_id: UUID
@@ -89,6 +106,17 @@ class McpToolOutput(McpContract):
 
     @model_validator(mode="after")
     def scoped_output(self) -> "McpToolOutput":
+        if self.reference_retrieval is not None:
+            if (
+                self.tool != McpToolName.EVIDENCE
+                or self.evidence
+                or any(
+                    v is not None
+                    for v in (self.summary, self.observations, self.notes, self.retrieval)
+                )
+            ):
+                raise ValueError("reference search must remain distinct from patient evidence")
+            return self
         if any(item.patient_id != self.patient_id for item in self.evidence):
             raise ValueError("evidence is outside scope")
         expected = {

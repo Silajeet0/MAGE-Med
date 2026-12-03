@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "version": "1.0.0",
+  "synthetic": true,
+  "purpose": "software_research_not_clinical_ground_truth",
+  "files": {
+    "data/synthetic/clinical_demo/v1/patient_bundle.json": "eccc86eee3e8f441eab3b47f5162ec38bb4213e7d0452ae351089665e842d8f8",
+    "data/synthetic/clinical_demo/v1/notes.json": "c207e099d3118cb021842aab34d3caa6822cd923d7f898064ed35db4e6cd26d3",
+    "data/synthetic/evidence_verification/v1/manifest.json": "1717b6673868f07a25584829858734ff7e9a26c04a8db538bed3070b7af4ddda",
+    "data/synthetic/evidence_verification/v1/sources.json": "2235e148fa761d0838450dc0ac60fb805d72839394aaf5193214a58a8dc16643",
+    "data/synthetic/evidence_verification/v1/cases.json": "2d630debcdda960466624863b411902bb87b2fcb7217c329ed96750b1c30fd7f",
+    "data/synthetic/research_evaluation/v1/retrieval_cases.json": "bbc2afe22acb6e4a3f1e05ac91179e1cdc48239c34adc2d422298cfd5ab1670e"
+  },
+  "fixed_settings": {
+    "schema_version": "1.0.0",
+    "seed": 20261202,
+    "repeats": 1,
+    "top_k": 4,
+    "bootstrap_samples": 2000,
+    "llm_output_tokens": 512,
+    "workflow_output_tokens": 768,
+    "experiments": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "run_live": false
+  }
+}

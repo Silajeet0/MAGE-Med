@@ -11,6 +11,7 @@ from mage_med_contracts.agents import (
     VerificationAgentResult,
 )
 from mage_med_contracts.generation import SynthesisResponse
+from mage_med_contracts.reference_workflow import UnifiedEvidencePackage
 from mage_med_contracts.retrieval import RetrievedEvidence, boundary
 from mage_med_contracts.verification import VerificationIssue, VerificationReport
 
@@ -18,6 +19,7 @@ from mage_med_contracts.verification import VerificationIssue, VerificationRepor
 class ClinicalReviewPacket(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     schema_version: Literal["1.0.0"] = "1.0.0"
+    evidence_package: UnifiedEvidencePackage | None = None
     workflow_id: UUID
     patient_id: UUID
     trace_id: UUID
@@ -43,6 +45,27 @@ class ClinicalReviewPacket(BaseModel):
 
     @model_validator(mode="after")
     def scope_and_sources(self) -> "ClinicalReviewPacket":
+        if self.evidence_package is not None:
+            package = self.evidence_package
+            ref_ids = {r.evidence_id for r in package.external_reference_evidence}
+            if self.medical_evidence.corpus != "external_reference" or (
+                set(self.medical_evidence.reference_evidence_ids) != ref_ids
+                or not set(self.generation.reference_context_evidence_ids) <= ref_ids
+            ):
+                raise ValueError("reference agent/generation citations must match the package")
+            if (
+                self.generation.evidence_package != package
+                or self.generation.reference_analysis is None
+                or (
+                    self.verification.reference_report is None
+                    or self.verification.reference_report.reference_integrity != "passed"
+                )
+                or any(
+                    r.patient_id != self.patient_id
+                    for r in package.structured_patient_facts + package.clinical_note_evidence
+                )
+            ):
+                raise ValueError("mixed evidence packet scope or verification mismatch")
         for output in (self.clinical_context, self.medical_evidence, self.verification_agent):
             if (output.patient_id, output.workflow_id, output.trace_id, output.as_of) != (
                 self.patient_id,

@@ -55,10 +55,12 @@ export interface ClinicalContextResult extends AgentOutput {
   }>;
 }
 export interface MedicalEvidenceResult extends AgentOutput {
+  reference_scope?: { corpus_id: string; corpus_version: string } | null;
+  reference_evidence_ids?: string[];
   agent: "medical_evidence_agent";
   query: string;
   focus: VerificationClaim | null;
-  corpus: "patient_clinical_records_and_notes";
+  corpus: "patient_clinical_records_and_notes" | "external_reference";
   supporting: string[];
   potentially_contradictory: string[];
   unassessed: string[];

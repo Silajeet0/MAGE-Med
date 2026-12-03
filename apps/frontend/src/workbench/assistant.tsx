@@ -7,6 +7,7 @@ import type {
 } from "@mage-med/contracts";
 import { PatientPicker, PatientSummaryCard } from "./patient";
 import { RunList } from "./overview";
+import { ReferenceInspector } from "./reference";
 import { useSession } from "./session";
 import { useResource, State, Panel, Badge, Json, date } from "./ui";
 export function active(status: string) {
@@ -307,6 +308,7 @@ export function RunPacket({
           </p>
         </Panel>
       )}
+      {packet && <ReferenceInspector packet={packet} />}
       <ReviewControls
         view={view}
         onSaved={() => {
@@ -337,6 +339,7 @@ function AssistantPatient() {
   const [params, setParams] = useSearchParams();
   const runId = params.get("run") ?? "";
   const [question, setQuestion] = useState("");
+  const [includeReferences, setIncludeReferences] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -353,7 +356,18 @@ function AssistantPatient() {
         resource.data?.review?.status === "revision_requested"
           ? runId
           : undefined;
-      const created = await api.create(patient, question, revision);
+      const created = await api.create(
+        patient,
+        question,
+        revision,
+        includeReferences
+          ? {
+              corpus_id: "medlineplus-diabetes",
+              corpus_version: "1.0.0",
+              mode: "hybrid",
+            }
+          : undefined,
+      );
       setParams({ run: created.context.workflow_id });
       await api.start(patient, created.context.workflow_id);
       setVersion((v) => v + 1);
@@ -384,6 +398,15 @@ function AssistantPatient() {
             title="Ask a source-grounded question"
             description="The harness runs all three agents, real MCP/A2A, patient GraphRAG, local inference and deterministic verification."
           >
+            <label>
+              <input
+                type="checkbox"
+                checked={includeReferences}
+                onChange={(e) => setIncludeReferences(e.target.checked)}
+              />
+              Include NLM reference evidence (medlineplus-diabetes 1.0.0,
+              hybrid)
+            </label>
             <label>
               Clinical evidence question
               <textarea

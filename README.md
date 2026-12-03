@@ -17,7 +17,7 @@ services/generation/          Provider-independent local Ollama generation
 services/verification/        Deterministic source/scope/consistency checks
 services/agent_harness/       Bounded workflows, permissions, verification and review
 services/mcp/                 One official SDK read-only MCP server/transport boundary
-services/evaluation/          Versioned synthetic verification-rule evaluation
+services/evaluation/          Reproducible research experiments, metrics and MLflow
 data/synthetic/               Fixed-seed, explicitly synthetic FHIR fixtures
 tests/smoke/                  Real backend-to-Neo4j smoke test
 infrastructure/compose.yaml   One Neo4j Community service
@@ -25,8 +25,11 @@ scripts/smoke.sh              Live frontend → backend → Neo4j verification
 docs/                         Scope, architecture, plan, and factual progress
 ```
 
-Specialized clinical agents, the genuine A2A service, MLflow and broader
-workflow/comparative evaluation remain their own unfinished milestones.
+The three specialized agents, genuine independent A2A service, account boundary,
+review API and four-route workbench are implemented. The research runner compares
+retrieval, temporal filtering, verification and harness controls, exercises full
+protocol workflows and records actual measurements in local MLflow. Curated
+reference research and clinical validation remain unclaimed.
 
 ## Prerequisites
 
@@ -41,7 +44,7 @@ Copy `.env.example` to `.env` and change the local example password when appropr
 
 ```bash
 uv sync --all-packages --frozen
-npm install
+npm ci
 uv run alembic -c apps/backend/alembic.ini upgrade head
 ```
 
@@ -110,6 +113,31 @@ After lockfiles exist, use the reproducible path:
 make bootstrap
 make db-upgrade
 ```
+
+### Windows PowerShell
+
+This workspace also supports native Windows tools without Make or Docker when
+the documented local Neo4j and Ollama installations are available. From the root:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+. .\scripts\activate.ps1
+uv sync --all-packages --frozen
+npm.cmd ci
+uv run alembic -c apps/backend/alembic.ini upgrade head
+```
+
+The activation script uses the existing `.venv` and repository-local tools under
+ignored `var/` when present, with process-local caches and no global PATH edits.
+Otherwise install the prerequisites above. In separate activated terminals run
+`uv run uvicorn mage_med_backend.main:app --host 127.0.0.1 --port 8000 --no-access-log`,
+`uv run mage-med-evidence-agent`, and
+`npm.cmd --workspace @mage-med/frontend run dev -- --host 127.0.0.1 --port 5173`.
+Configure private signing keys in your ignored `.env`, start actual Neo4j/Ollama,
+and provision a local account as described in [DASHBOARD.md](docs/DASHBOARD.md).
+Use `VITE_API_BASE_URL=` for the Vite same-origin proxy. Browser acceptance accepts
+`MAGE_MED_CHROME_BIN` pointing to a real Chrome executable; activation detects the
+usual Windows Chrome path. No service or model availability is simulated.
 
 ## Run locally
 
@@ -214,7 +242,7 @@ running this version; it preserves existing chunks as explicitly legacy.
 See [clinical text ingestion](docs/CLINICAL_TEXT_INGESTION.md) for schemas,
 configured-root rules, limits, timestamp semantics, and retrieval APIs.
 
-## Local Ollama and future MLflow guidance
+## Local Ollama and research evaluation
 
 The main `clinical_intelligence` workflow now connects patient history and notes,
 the three agents, real MCP/A2A, GraphRAG, local synthesis and deterministic
@@ -235,12 +263,31 @@ Local Ollama generation is implemented and checks actual model availability.
 The deterministic `source_review` harness workflow can run without a model.
 
 - `ollama serve` exposes the local generation service. Model weights require an explicit setup step; missing/unavailable models return errors without substitute answers. See [generation setup](docs/GENERATION.md).
-- MLflow is not installed into the application environment yet. For optional local exploration, run `uvx --from mlflow==3.18.0 mlflow server --host 127.0.0.1 --port 5000`. The application does not connect to or claim MLflow tracking until its owning milestone.
+- The evaluation runner uses pinned MLflow Skinny with a separate local SQLite store and allowlisted, content-free artifacts. A tracking server is unnecessary; general application-wide MLflow instrumentation remains a separate milestone gate.
 
-The corresponding URLs are documented in `.env.example`. Patient generation
-stays local; MLflow integration is not claimed as implemented.
+Run fixed synthetic experiments with:
+
+```bash
+uv run mage-med-research --experiments 3 4 5 --output var/evaluation/offline-study
+uv run mage-med-research --live --output var/evaluation/live-study
+```
+
+Use a fresh output directory. The live command requires real Neo4j, cached local
+embeddings and Ollama; it starts isolated backend/MCP and independent A2A workers.
+Exports include JSON, CSV, charts, failure summaries and exploratory uncertainty
+intervals. Failed model calls remain failures. The chest X-ray experiment is
+blocked because no compatible identified model and labeled dataset are present.
+See [definitions, baseline settings and reproducible commands](docs/RESEARCH_EVALUATION.md)
+and [actual execution results](docs/PROGRESS.md). No models are trained.
 
 ## Scope references
+
+For real integration gates, browser patient isolation, service-outage probes and
+CPU/read-query baselines, see [system testing](docs/INTEGRATION_TESTING.md).
+`uv run python -m scripts.benchmark_system --repeats 10 --workflows --output <new-directory>`
+exports actual measurements and a bounded seven-case synthetic workflow profile.
+Use a separate Neo4j test instance; live tests rebuild/clean test projections.
+DICOM and image-inference testing are not applicable to the current application.
 
 - [PoC scope](docs/POC_SCOPE.md)
 - [Architecture](docs/ARCHITECTURE.md)

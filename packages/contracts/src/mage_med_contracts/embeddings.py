@@ -2,6 +2,7 @@
 
 from datetime import date
 from typing import Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -11,6 +12,16 @@ from mage_med_contracts.clinical import AwareDateTime
 
 class EmbeddingContract(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+ReferenceLicense = Literal[
+    "CC0-1.0",
+    "CC-BY-4.0",
+    "CC-BY-SA-4.0",
+    "Apache-2.0",
+    "MIT",
+    "LicenseRef-NLM-Public-Domain",
+]
 
 
 class EmbeddingModelSpec(EmbeddingContract):
@@ -171,9 +182,22 @@ class ReferenceDocumentInput(EmbeddingContract):
     source_locator: str = Field(min_length=1, max_length=2048)
     version: str = Field(min_length=1, max_length=128)
     publication_date: date | None = None
-    license: Literal["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "Apache-2.0", "MIT"]
+    license: ReferenceLicense
     text: str = Field(min_length=1, max_length=65536)
     synthetic: bool = True
+
+    @model_validator(mode="after")
+    def validate_permission_scope(self) -> "ReferenceDocumentInput":
+        if self.license == "LicenseRef-NLM-Public-Domain":
+            url = urlsplit(self.source_locator)
+            if (
+                url.scheme != "https"
+                or url.hostname != "medlineplus.gov"
+                or not url.path.startswith("/lab-tests/")
+                or ".." in url.path.split("/")
+            ):
+                raise ValueError("NLM medical-test permission cannot license another source")
+        return self
 
     @field_validator("text")
     @classmethod

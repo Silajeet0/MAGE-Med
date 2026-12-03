@@ -76,6 +76,16 @@ def lexical_scores(documents: dict[UUID, str], terms: list[str]) -> dict[UUID, f
     return scores
 
 
+def rank_contribution(
+    raw: float, upper: float, method: str, weight: float, rank: int, k: int
+) -> tuple[float, float]:
+    """Shared patient/reference score normalization and weighted RRF calculation."""
+    normalized = (
+        min(1.0, max(0.0, (raw + 1) / 2)) if method == "vector" else raw / upper if upper > 0 else 0
+    )
+    return normalized, weight / (k + rank)
+
+
 @dataclass(frozen=True)
 class RankedHit:
     evidence: RetrievedEvidence
@@ -127,12 +137,8 @@ def fuse(
         for rank, hit in enumerate(hits, start=1):
             key = hit.evidence.evidence_id
             evidence[key] = hit.evidence
-            normalized = (
-                min(1.0, max(0.0, (hit.score + 1) / 2))
-                if method == "vector"
-                else hit.score / upper
-                if upper > 0
-                else 0
+            normalized, contribution = rank_contribution(
+                hit.score, upper, method, weights[method], rank, request.rrf_k
             )
             contributions.setdefault(key, []).append(
                 RetrievalContribution(
@@ -140,7 +146,7 @@ def fuse(
                     rank=rank,
                     raw_score=hit.score,
                     normalized_score=normalized,
-                    fusion_contribution=weights[method] / (request.rrf_k + rank),
+                    fusion_contribution=contribution,
                 )
             )
             relationships.setdefault(key, {}).update(

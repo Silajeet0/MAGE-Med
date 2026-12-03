@@ -190,6 +190,11 @@ class AgentHarness:
             raise
 
     def _validate_artifact(self, context: WorkflowContext, artifact: StepArtifact) -> None:
+        if artifact.reference_retrieval is not None and (
+            context.reference_request is None
+            or artifact.reference_retrieval.request != context.reference_request
+        ):
+            raise HarnessError("inconsistent_evidence")
         if artifact.review_event is not None:
             raise HarnessError("invalid_transition")
         if len(artifact.model_dump_json().encode()) > 512 * 1024:

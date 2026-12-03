@@ -4,6 +4,11 @@
 
 The architecture supports a local-first, reproducible, source-grounded clinical decision-support PoC using exactly two patient-data modalities. It prioritizes provenance, patient isolation, bounded agent behavior, genuine MCP/A2A interoperability, explicit degraded states, and clinician review over infrastructure breadth.
 
+Current recovery status, 2026-12-03: R4 adds distinct reference GraphRAG; R5 adds
+reference-enabled A2A/MCP/local synthesis and canonical verification while
+retaining patient-only mode. The dated implementation section at the end and
+PROGRESS.md supersede earlier statements that these reference paths are pending.
+
 ## 2. System context
 
 ```mermaid
@@ -423,6 +428,20 @@ Every service exposes an actual health/capability status. The UI distinguishes r
 
 Lightweight tracing propagates one correlation ID across API, harness, MCP, A2A, retrieval, generation, and review without recording patient text. Audit events are separate, append-oriented domain records. MLflow tracks actual run configuration, manifests, metrics, artifacts, and outcome status.
 
+The implemented research runner (`mage-med-research`) owns isolated synthetic
+SQLite/index artifacts and calls the established ingestion, retrieval, generation,
+verification and harness services. Its live reliability arm starts real backend/
+MCP and independent A2A workers. Policy ablations use explicitly labeled read-only
+fixture capabilities; they do not replace live protocol acceptance. Production
+authorization and verification gates are unchanged. No additional agent exists.
+
+Evaluation MLflow uses the official local SQLite client, typed allowlisted
+metadata and hash correlations, with telemetry disabled. It never uploads raw
+clinical text, prompts, source IDs, credentials or protocol traces. This bounded
+tracking integration does not claim global application autologging. Chest X-ray
+evaluation is a blocked prerequisite entry, not another patient modality or an
+implemented imaging service. See [research evaluation](RESEARCH_EVALUATION.md).
+
 Evaluation compares deterministic structured/vector baselines and the hybrid workflow on versioned synthetic questions and expected source sets. It measures retrieval, citation/provenance coverage, policy behavior, latency, errors, and review-state correctness without converting model confidence into clinical probability.
 
 ## 13. Architectural decisions fixed for the PoC
@@ -486,3 +505,139 @@ A2A retains only bounded delegated spans. No hosted identity provider, clinical
 write capability, new agent or infrastructure service is introduced. Detailed
 API paths, error/migration compatibility, local setup and limitations are in
 [API_AUTH.md](API_AUTH.md).
+
+### Projection read isolation and request-local provenance loading
+
+Graph views and neighborhoods authorize source artifacts through the requesting
+patient's own observation provenance, and concepts through that patient's own
+mapping edges. Shared concept nodes do not confer access to another patient's
+source metadata. Concept provenance in responses comes from the requesting
+patient's mappings, including when a legacy shared node stores another source
+ID. This is a read-boundary correction; stored IDs and response contracts remain
+compatible. Genuine Neo4j tests cover distinct imports and shared Bundles.
+
+Canonical SQLite snapshots retain ORM provenance/encounter references only for
+their read transaction to prevent repeated identity-map loads. No patient-data
+cache survives the request. See [integration testing](INTEGRATION_TESTING.md)
+for measured query counts, scope regressions and cold/warm latency limitations.
+
+### Recovery R2/R3: implemented reference corpus and graph
+
+The 2026-12-03 recovery adds a small actual NLM MedlinePlus diabetes/glycemic-test
+corpus, version `medlineplus-diabetes/1.0.0`. It is external reference knowledge,
+separate from both patient modalities. Publication dates remain unknown/null;
+document snapshot versions, supplied source-update dates, publisher/URLs,
+public-domain permission/attribution, original text/checksum and exact spans are
+preserved. See [REFERENCE_CORPUS.md](REFERENCE_CORPUS.md) for the implemented
+manifest and CSV/JSON concept/relationship contract, sources and commands.
+
+SQLite migration `0009_reference_corpus` adds corpus, concept and relationship
+catalogs, reusing existing reference document/chunk storage and transaction
+writer. Offline TXT/Markdown input is bounded, path-safe and hash-verified.
+Same-version changes are rejected; repeat import is idempotent. Catalog,
+document metadata, content and complete aligned chunks are checked on reads.
+Existing cached CPU MiniLM and separate FAISS reference scope are reused, with
+model revision and corpus version in the persisted index provenance.
+
+`ReferenceGraphService` and `ReferenceGraphRepository` extend the existing
+typed Neo4j boundary. Existing node kinds represent EvidenceDocument,
+EvidenceChunk, SourceArtifact and ClinicalConcept. Graph schema migration
+`0003_reference_projection` adds a corpus-scope index; DERIVED_FROM now also
+permits chunk→document, without adding a tier or patient modality. The actual
+operator projection has 97 public nodes, 447 internal relationships and eight
+scoped patient mention bridges. Public concepts are versioned per corpus, not
+implicitly equivalent across corpora or terminology systems.
+
+```text
+patient-owned prefix                  public corpus suffix
+Patient → [Encounter →] Assertion/Note → Concept ← Chunk → Document → SourceArtifact
+```
+
+Every mention/association retains source IDs, exact offsets/hash, curation state
+and corpus version. Concept→concept ASSOCIATED_WITH is explicitly noncausal;
+MAPS_TO is available only with supplied source provenance. Candidate assertions
+are extracted/UNVERIFIED, never automatically clinically confirmed. Literal
+patient mentions do not establish disease presence, negation handling or expert
+medical entailment. The read service independently checks the entire fixed
+path against canonical SQLite-derived nodes/edges. Public sharing never permits
+expansion into another patient's records. Current account scope is refreshed
+and import/sync is Admin-only; CLI remains trusted local operator access.
+
+Per-corpus rebuilds run transactionally and preserve other versions/patients.
+Rebuilding a patient's existing projection removes that patient's derived
+reference bridges, which require an explicit reference resync. Stale/corrupt
+reference content/graph properties are rejected rather than silently repaired.
+The original patient queries exclude `reference_scope` edges: their patient-only
+API and vector/graph/hybrid retrieval behavior remain unchanged.
+
+This is source-linked reference projection, **not reference-aware GraphRAG**.
+R4 still requires a separate reference evidence contract/resolver and retrieval
+fusion. R5 must then integrate that path with A2A, synthesis and verification.
+Harness, MCP, A2A, generation and the two-modality enum were not changed here.
+Earlier aspirational diagrams describe the target; those R4/R5 paths are still
+pending. No new service, autonomous role, PDF parser or model training is added.
+
+### Recovery R4/R5: reference-aware retrieval and clinical workflow
+
+Separate `ReferenceEvidence` schema 1.0.0 carries stable `ref:<chunk UUID>` IDs,
+exact corpus/document versions, stored text/offsets/hashes, publisher/URL/license,
+publication/update/import/retrieval dates, concept IDs, actual graph paths,
+channel contributions, provenance and applicability limits. It has no patient
+ID or patient modality. Existing patient evidence remains unchanged; new mixed
+synthesis uses `pat:<existing UUID>` aliases without changing patient source IDs.
+
+`ReferenceRetrievalService` reuses existing MiniLM, reference FAISS, BM25, shared
+normalization/weighted RRF and the Neo4j repository. Three modes explicitly select
+vector-only, graph-only or four-channel hybrid (vector/keyword/concept/graph).
+Graph-only/hybrid traverse public concepts, at most one curated association,
+chunk, document and source artifact, checking all returned properties against
+the canonical R3 projection. Corpus/version allowlisting, source/index integrity,
+bounded limits, unique chunk identity and explicit degraded/unavailable channels
+are independent of patient access. No vector hit is called a graph path.
+
+The existing MCP server retains its five tool names. The evidence-search input
+gains optional reference scope/query/configuration, and a signed corpus grant
+bound to the active patient/workflow/purpose/trace. Reference results occupy a
+separate collection; patient evidence is empty for that branch. Both endpoints
+recheck authorization; the server checks current account grants and exact
+server-owned reference request. No SQL/Cypher/write/general-network tool exists.
+
+The independent Medical Evidence Card 4.0.0 / A2A protocol 1.0 retains patient
+delegation schema 1.0.0 and adds reference schema 2.0.0. Reference tasks contain
+public catalog-derived labels, concept IDs and corpus/configuration, without
+chart/notes. Opaque patient/workflow/task/trace IDs remain for signed local task
+ownership. INPUT_REQUIRED requests only the existing evidence-search MCP tool;
+the harness invokes genuine MCP and resumes the same A2A task with authentic
+reference results. The service returns `medical-reference-v1`, and the harness
+checks exact source/result equality. No new agent or remote model/store client.
+
+`clinical_intelligence_reference` 1.0.0 registers Context, patient graph, patient
+hybrid, reference Evidence over A2A, mixed local synthesis, Verification and review
+composition. Original `clinical_intelligence` 1.1.0 remains available. The existing
+harness controls all state, scope, permissions, deadlines, tool/token/step budgets,
+verification checkpoints and human review; this is an extension, not a new engine.
+
+Mixed context reserves both patient modalities and reference spans. The configured
+Ollama provider uses prompt `clinical-reference-synthesis-1.1.0`, constrained exact
+quote choices and unconfirmed applicability labels. Contradiction choices are
+distinct patient sources flagged by existing deterministic rules, never invented
+same-source pairs. Other possible contradictions remain unassessed. The typed
+package keeps structured facts, notes, patient graph edges, references, conflicts,
+missingness and provenance separate. Pure verification reads cannot erase actual
+retrieval contributions during packet composition.
+
+Existing patient verification still checks canonical scope/values/units/time.
+`ReferenceVerifier` separately resolves authorized corpus versions, document/chunk
+identity, hashes, exact excerpts and real graph paths. Citation types, duplicate
+claims, missingness and source consistency are checked; clinical applicability
+and semantic entailment require review. The Verification Agent consumes the report
+and independent harness gates repeat it, including on approval after a review
+pause. Generated content remains in workflow artifacts, never clinical records.
+
+React adds a reference-mode checkbox and source inspector (title/publisher/URL,
+exact excerpt, dates/version/hash/offsets, actual path JSON and verification).
+Historical patient-only packets remain readable. There is no full graph redesign.
+Actual isolated real-model/protocol acceptance and failed attempts are recorded
+in PROGRESS.md; runtime-wide MLflow/trace joining remains R6, visualization R7,
+final evaluation R8 and release R9. See ADR 003, GRAPHRAG.md, MCP_A2A.md and
+REFERENCE_EVIDENCE_CONTRACTS.md for contracts, commands and limitations.

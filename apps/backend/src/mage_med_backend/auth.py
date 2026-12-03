@@ -128,6 +128,8 @@ def secured_service(cls: T) -> T:
                         "data_quality_report",
                         "add_reference_documents",
                         "import_documents",
+                        "import_package",
+                        "synchronize_reference",
                         "build",
                     }
                     and actor.role != "Admin"

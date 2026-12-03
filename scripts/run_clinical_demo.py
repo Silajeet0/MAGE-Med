@@ -2,159 +2,42 @@
 
 import argparse
 import asyncio
-import hashlib
 import json
 import os
 import secrets
-import socket
-import subprocess
-import sys
 import time
 from contextlib import ExitStack
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
-from alembic import command
-from alembic.config import Config
-from httpx2 import Client, HTTPError
+from httpx2 import Client
 from mage_med_backend.config import Settings
 from mage_med_backend.database import create_sqlite_engine
-from mage_med_backend.embeddings import create_embedding_provider
-from mage_med_backend.embeddings.service import EmbeddingService
+from mage_med_backend.demo import (
+    CASE as CASE,
+)
+from mage_med_backend.demo import (
+    ROOT,
+    load_case,
+    port,
+    prepare,
+    worker,
+)
+from mage_med_backend.demo import (
+    import_sources as import_sources,
+)
+from mage_med_backend.demo import (
+    stop as stop,
+)
 from mage_med_backend.generation import create_llm_provider
-from mage_med_backend.graph_sync import GraphSyncService
-from mage_med_backend.importing import ClinicalTextService, FhirImportService
 from mage_med_backend.retrieval.store import RetrievalStore
-from mage_med_contracts import SourceFormat
-from mage_med_contracts.embeddings import EmbeddingScope
 from mage_med_contracts.harness import WorkflowView
-from mage_med_knowledge_graph import Neo4jGraphRepository, create_neo4j_driver
-
-ROOT = Path(__file__).resolve().parents[1]
-CASE = ROOT / "data/synthetic/clinical_demo/v1"
 
 
-def load_case():
-    manifest = json.loads((CASE / "manifest.json").read_bytes())
-    if manifest["synthetic"] is not True or manifest["contains_real_patient_data"] is not False:
-        raise ValueError("demo_requires_synthetic_manifest")
-    for item in manifest["files"]:
-        path = (CASE / item["path"]).resolve()
-        if (
-            not path.is_relative_to(CASE)
-            or hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]
-        ):
-            raise ValueError("demo_fixture_checksum_mismatch")
-    return manifest
-
-
-def import_sources(engine, settings, manifest):
-    """Import the committed two-modality case with real parsers and replay checks."""
-    fhir = FhirImportService(engine, max_bytes=settings.fhir_max_upload_bytes)
-    text = ClinicalTextService(
-        engine,
-        max_upload_bytes=settings.clinical_text_max_upload_bytes,
-        max_note_bytes=settings.clinical_text_max_note_bytes,
-        max_notes=settings.clinical_text_max_notes,
-        chunk_characters=settings.clinical_text_chunk_characters,
-        chunk_overlap=settings.clinical_text_chunk_overlap,
-    )
-    replays = []
-    for _ in range(2):
-        fhir_report = fhir.import_bytes(
-            (CASE / "patient_bundle.json").read_bytes(),
-            original_filename="patient_bundle.json",
-            source_locator="synthetic://clinical_demo/v1/patient_bundle.json",
-            dataset_id=manifest["fhir_dataset_id"],
-            dataset_version="1.0.0",
-            synthetic_seed=manifest["seed"],
-        )
-        text_report = text.import_bytes(
-            (CASE / "notes.json").read_bytes(),
-            source_format=SourceFormat.JSON,
-            original_filename="notes.json",
-            source_locator="synthetic://clinical_demo/v1/notes.json",
-            dataset_id=manifest["text_dataset_id"],
-            dataset_version="1.0.0",
-            synthetic=True,
-            synthetic_seed=manifest["seed"],
-        )
-        replays.append(fhir_report.idempotent_replay and text_report.idempotent_replay)
-    if replays != [False, True]:
-        raise ValueError("demo_import_replay_failed")
-
-
-def prepare(settings, manifest):
-    """Migrate isolated SQLite, import twice to prove replay, and build real projections."""
-    config = Config(str(ROOT / "apps/backend/alembic.ini"))
-    config.set_main_option("sqlalchemy.url", settings.database_url)
-    command.upgrade(config, "head")
-    engine = create_sqlite_engine(settings.database_url)
-    driver = create_neo4j_driver(
-        uri=settings.neo4j_uri,
-        username=settings.neo4j_username,
-        password=settings.neo4j_password,
-        timeout_seconds=settings.neo4j_timeout_seconds,
-    )
-    try:
-        import_sources(engine, settings, manifest)
-        patient = UUID(manifest["patient_id"])
-        scope = EmbeddingScope(kind="patient", patient_id=patient)
-        # Cached weights only. No fixture vectors or fallback embedding provider.
-        index = EmbeddingService(
-            engine, create_embedding_provider(settings), settings.embedding_index_root
-        ).build(scope)
-        graph = GraphSyncService(
-            engine, Neo4jGraphRepository(driver, database=settings.neo4j_database)
-        ).synchronize(patient_id=patient)
-        return {
-            "idempotent_import_replay": True,
-            "index": index.model_dump(mode="json"),
-            "graph": graph.model_dump(mode="json"),
-            "source_fingerprint": RetrievalStore(engine).snapshot(patient).fingerprint,
-        }
-    finally:
-        driver.close()
-        engine.dispose()
-
-
-def port():
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        return listener.getsockname()[1]
-
-
-def stop(process):
-    if process.poll() is None:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=5)
-
-
-def worker(stack, directory, name, args, env, ready_url):
-    log = stack.enter_context((directory / f"{name}.log").open("wb"))
-    process = subprocess.Popen(
-        [sys.executable, *args], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT
-    )
-    stack.callback(stop, process)
-    with Client(trust_env=False, timeout=1) as client:
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            if process.poll() is not None:
-                raise RuntimeError(f"{name}_startup_failed")
-            try:
-                if client.get(ready_url).status_code == 200:
-                    return
-            except HTTPError:
-                pass
-            time.sleep(0.1)
-    raise RuntimeError(f"{name}_startup_timeout")
-
-
-def run(directory, manifest, settings, report):
+def run(
+    directory: Path, manifest: dict[str, Any], settings: Settings, report: dict[str, Any]
+) -> None:
     report["stage"] = "llm_availability"
     llm = asyncio.run(create_llm_provider(settings).availability())
     report["llm_availability"] = llm.model_dump(mode="json")
@@ -318,13 +201,18 @@ def run(directory, manifest, settings, report):
             )
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
     directory = (args.output_dir or ROOT / "var/demo-runs" / str(uuid4())).resolve()
     directory.mkdir(parents=True, exist_ok=False)
-    report = {"status": "blocked", "synthetic": True, "test_doubles": False, "stage": "setup"}
+    report: dict[str, Any] = {
+        "status": "blocked",
+        "synthetic": True,
+        "test_doubles": False,
+        "stage": "setup",
+    }
     try:
         manifest = load_case()
         report["case_id"] = manifest["case_id"]

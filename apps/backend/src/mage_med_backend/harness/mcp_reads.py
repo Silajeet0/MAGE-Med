@@ -46,6 +46,20 @@ class ApplicationMcpReads:
             or state.deadline_at is None
         ):
             raise McpBoundaryError("mcp_execution_inactive")
+        if grant.corpus_scope is not None:
+            requested = state.context.reference_request
+            reference = self.harness.reference_retrieval
+            if (
+                requested is None
+                or reference is None
+                or (requested.corpus_id, requested.corpus_version)
+                != (grant.corpus_scope.corpus_id, grant.corpus_scope.corpus_version)
+            ):
+                raise McpBoundaryError("mcp_scope_denied")
+            try:
+                reference.authorize(grant.corpus_scope)
+            except ValueError:
+                raise McpBoundaryError("mcp_scope_denied") from None
         from datetime import UTC, datetime
 
         if datetime.now(UTC) >= state.deadline_at:
@@ -114,6 +128,30 @@ class ApplicationMcpReads:
         self.authorize(grant, tool, arguments.patient_id)
         context = self.harness.store.get(grant.patient_id, grant.workflow_id).context
         snapshot = self.harness._snapshot(context)
+        reference_request = getattr(arguments, "reference_request", None)
+        if reference_request is not None:
+            service = self.harness.reference_retrieval
+            if (
+                tool != McpToolName.EVIDENCE
+                or grant.corpus_scope is None
+                or service is None
+                or reference_request != context.reference_request
+            ):
+                raise McpBoundaryError("mcp_scope_denied")
+            response = service.retrieve(reference_request)
+            if response.status != "available" or not response.results:
+                raise McpBoundaryError("mcp_source_unavailable")
+            self.harness._snapshot(context)
+            return McpToolOutput(
+                tool=tool,
+                workflow_id=grant.workflow_id,
+                patient_id=grant.patient_id,
+                trace_id=grant.trace_id,
+                synthetic=context.synthetic,
+                source_snapshot_sha256=snapshot.fingerprint,
+                evidence=[],
+                reference_retrieval=response,
+            )
         items = [
             item for _, item in sorted(snapshot.evidence.items(), key=lambda pair: str(pair[0]))
         ]

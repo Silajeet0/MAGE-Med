@@ -11,6 +11,7 @@ from mage_med_contracts import ErrorResponse, HealthResponse, HealthStatus
 from mage_med_contracts.harness import ExecutionPolicy
 from mage_med_generation.provider import LLMProvider
 from mage_med_knowledge_graph import Neo4jConnectivity, Neo4jGraphRepository, create_neo4j_driver
+from mage_med_knowledge_graph.reference import ReferenceGraphRepository
 from mage_med_mcp.server import ClinicalMcpServer
 from mage_med_retrieval.embedding import EmbeddingProvider
 
@@ -38,6 +39,9 @@ from mage_med_backend.importing.text_routes import create_text_router
 from mage_med_backend.importing.text_service import ClinicalTextService
 from mage_med_backend.logging import configure_logging
 from mage_med_backend.middleware import RequestIdMiddleware
+from mage_med_backend.reference.retrieval import ReferenceRetrievalService
+from mage_med_backend.reference.routes import reference_router
+from mage_med_backend.reference.service import ReferenceCorpusService
 from mage_med_backend.retrieval.routes import create_retrieval_router
 from mage_med_backend.retrieval.service import RetrievalService
 from mage_med_backend.retrieval.store import RetrievalStore
@@ -79,9 +83,10 @@ def create_app(
         if retrieval_graph is None
         else None
     )
+    graph_repository: Neo4jGraphRepository
     if retrieval_graph is None:
         assert retrieval_driver is not None
-        graph_repository = Neo4jGraphRepository(
+        graph_repository = ReferenceGraphRepository(
             retrieval_driver, database=resolved_settings.neo4j_database
         )
     else:
@@ -138,6 +143,11 @@ def create_app(
         graph_repository,
         graph_timeout_seconds=resolved_settings.retrieval_graph_timeout_seconds,
     )
+    app.state.reference_retrieval_service = ReferenceRetrievalService(
+        ReferenceCorpusService(engine, app.state.embedding_service),
+        graph_repository if isinstance(graph_repository, ReferenceGraphRepository) else None,
+        allowed_corpora=frozenset(resolved_settings.reference_allowed_corpora),
+    )
     app.add_middleware(RequestIdMiddleware)
     app.state.synthesis_service = SynthesisService(
         app.state.retrieval_service,
@@ -154,6 +164,7 @@ def create_app(
         engine,
         app.state.retrieval_service.store,
         app.state.verification_service,
+        reference_retrieval=app.state.reference_retrieval_service,
         policy=ExecutionPolicy(
             max_steps=resolved_settings.harness_max_steps,
             max_tool_calls=resolved_settings.harness_max_tool_calls,
@@ -219,6 +230,7 @@ def create_app(
     api.include_router(create_clinical_data_router(app.state.clinical_data_service))
     api.include_router(create_embeddings_router(app.state.embedding_service))
     api.include_router(create_retrieval_router(app.state.retrieval_service))
+    api.include_router(reference_router(app.state.reference_retrieval_service))
     api.include_router(create_generation_router(app.state.synthesis_service))
     api.include_router(create_verification_router(app.state.verification_service))
     api.include_router(create_harness_router(app.state.harness_service, resolved_settings))

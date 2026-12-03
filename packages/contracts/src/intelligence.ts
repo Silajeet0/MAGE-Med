@@ -1,3 +1,4 @@
+import type { UnifiedEvidencePackage } from "./reference";
 import type {
   ClinicalContextResult,
   MedicalEvidenceResult,
@@ -8,6 +9,7 @@ import type { RetrievedEvidence } from "./retrieval";
 import type { VerificationIssue, VerificationReport } from "./verification";
 
 export interface ClinicalReviewPacket {
+  evidence_package?: UnifiedEvidencePackage | null;
   schema_version: "1.0.0";
   workflow_id: string;
   patient_id: string;

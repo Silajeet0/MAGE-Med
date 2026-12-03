@@ -1,0 +1,62 @@
+[
+  {
+    "relationship_id": "hba1c-associated-blood-glucose",
+    "source_id": "hba1c",
+    "target_id": "blood-glucose",
+    "kind": "ASSOCIATED_WITH",
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 43,
+      "end_offset": 196,
+      "quote": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose, also called blood sugar, over the past two to three months."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03",
+    "causal": false
+  },
+  {
+    "relationship_id": "insulin-associated-blood-glucose",
+    "source_id": "insulin",
+    "target_id": "blood-glucose",
+    "kind": "ASSOCIATED_WITH",
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 198,
+      "end_offset": 548,
+      "quote": "Glucose is a type of sugar in your blood that comes from the foods you eat. Your cells use glucose for energy. A hormone called insulin helps glucose get into your cells. If you have diabetes your body doesn't make enough insulin, or your cells don't use it well. As a result, glucose can't get into your cells, so your blood glucose levels increase."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03",
+    "causal": false
+  },
+  {
+    "relationship_id": "diabetes-associated-insulin",
+    "source_id": "diabetes",
+    "target_id": "insulin",
+    "kind": "ASSOCIATED_WITH",
+    "source": {
+      "document_id": "hba1c",
+      "start_offset": 198,
+      "end_offset": 548,
+      "quote": "Glucose is a type of sugar in your blood that comes from the foods you eat. Your cells use glucose for energy. A hormone called insulin helps glucose get into your cells. If you have diabetes your body doesn't make enough insulin, or your cells don't use it well. As a result, glucose can't get into your cells, so your blood glucose levels increase."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03",
+    "causal": false
+  },
+  {
+    "relationship_id": "ketones-associated-dka",
+    "source_id": "ketones",
+    "target_id": "dka",
+    "kind": "ASSOCIATED_WITH",
+    "source": {
+      "document_id": "ketones",
+      "start_offset": 1527,
+      "end_offset": 1754,
+      "quote": "A ketones in blood test is mostly used to check for diabetic ketoacidosis (DKA) in people with diabetes. DKA can affect anyone with diabetes, but it is most common with type 1 diabetes. With type 2 diabetes, DKA is less common."
+    },
+    "curation": "candidate",
+    "curator": "codex-source-inspection-2026-12-03",
+    "causal": false
+  }
+]

@@ -1,3 +1,5 @@
+import type { ReferenceRetrievalRequest } from "./reference";
+
 export type McpToolName =
   | "get_patient_summary"
   | "get_patient_observations"
@@ -11,6 +13,7 @@ export interface McpPatientToolInput {
 }
 
 export interface McpEvidenceToolInput extends McpPatientToolInput {
+  reference_request?: ReferenceRetrievalRequest | null;
   query: string;
   date_from?: string | null;
   date_to?: string | null;

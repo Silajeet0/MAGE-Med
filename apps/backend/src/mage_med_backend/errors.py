@@ -32,7 +32,13 @@ def register_error_handlers(app: FastAPI) -> None:
             request=request,
             code=exc.code,
             message="Workflow operation could not be completed",
-            status_code=404 if exc.code in {"workflow_not_found", "review_not_found"} else 409,
+            status_code=404
+            if exc.code in {"workflow_not_found", "review_not_found"}
+            else 403
+            if exc.code == "reference_scope_denied"
+            else 503
+            if exc.code == "reference_unavailable"
+            else 409,
         )
 
     @app.exception_handler(HTTPException)

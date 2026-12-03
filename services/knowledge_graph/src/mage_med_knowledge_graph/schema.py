@@ -57,6 +57,13 @@ GRAPH_SCHEMA_MIGRATIONS = (
             "FOR (n:GraphEntity) ON (n.projection_source)",
         ),
     ),
+    GraphSchemaMigration(
+        version="0003_reference_projection",
+        statements=(
+            "CREATE INDEX mage_reference_scope IF NOT EXISTS "
+            "FOR (n:GraphEntity) ON (n.reference_scope)",
+        ),
+    ),
 )
 
 

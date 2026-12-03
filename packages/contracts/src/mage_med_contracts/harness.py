@@ -16,6 +16,11 @@ from mage_med_contracts.agents import AgentName as AgentName
 from mage_med_contracts.generation import SynthesisResponse
 from mage_med_contracts.intelligence import ClinicalReviewPacket
 from mage_med_contracts.mcp import McpToolName, McpToolOutput
+from mage_med_contracts.reference_evidence import (
+    ReferenceRetrievalRequest,
+    ReferenceRetrievalResponse,
+)
+from mage_med_contracts.reference_workflow import ReferenceWorkflowOptions
 from mage_med_contracts.retrieval import RetrievedEvidence, boundary
 from mage_med_contracts.verification import (
     VerificationClaim,
@@ -66,6 +71,7 @@ class ExecutionPolicy(HarnessContract):
 
 
 class WorkflowContext(HarnessContract):
+    reference_request: ReferenceRetrievalRequest | None = None
     schema_version: Literal["1.0.0"] = "1.0.0"
     workflow_id: UUID
     patient_id: UUID
@@ -138,6 +144,7 @@ class ReviewHistoryEntry(HarnessContract):
 
 
 class StepArtifact(HarnessContract):
+    reference_retrieval: ReferenceRetrievalResponse | None = None
     review_event: ReviewHistoryEntry | None = None
     evidence: list[RetrievedEvidence] = Field(default_factory=list, max_length=128)
     claims: list[VerificationClaim] = Field(default_factory=list, max_length=64)
@@ -160,6 +167,15 @@ class StepArtifact(HarnessContract):
 
     @model_validator(mode="after")
     def separate_inference(self) -> "StepArtifact":
+        if (
+            isinstance(self.agent_output, MedicalEvidenceResult)
+            and self.agent_output.corpus == "external_reference"
+        ):
+            response = self.reference_retrieval
+            if response is None or self.agent_output.reference_evidence_ids != [
+                r.evidence_id for r in response.results
+            ]:
+                raise ValueError("reference agent citations do not match authentic retrieval")
         if self.model_generated and self.assertion_class == "extracted":
             raise ValueError("model artifacts require an explicitly nonconfirmed inference class")
         if (
@@ -332,15 +348,24 @@ class CreateWorkflowRequest(HarnessContract):
         "verification",
         "three_agent_review",
         "clinical_intelligence",
+        "clinical_intelligence_reference",
     ] = "source_review"
     idempotency_key: UUID
     as_of: AwareDatetime
     agent_input: AgentInput = Field(default_factory=AgentInput)
     clinician_question: str | None = Field(default=None, min_length=1, max_length=512)
+    reference_options: ReferenceWorkflowOptions | None = None
 
     @model_validator(mode="after")
     def intelligence_input(self) -> "CreateWorkflowRequest":
-        if self.workflow_name == "clinical_intelligence":
+        if self.workflow_name == "clinical_intelligence_reference":
+            if self.reference_options is None:
+                raise ValueError(
+                    "reference-enabled workflow requires explicit corpus authorization scope"
+                )
+        elif self.reference_options is not None:
+            raise ValueError("reference options require the reference-enabled workflow")
+        if self.workflow_name in {"clinical_intelligence", "clinical_intelligence_reference"}:
             if self.clinician_question is None:
                 raise ValueError("clinical intelligence requires a clinician question")
             validated = AgentInput(query=self.clinician_question)

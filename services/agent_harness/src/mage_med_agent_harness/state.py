@@ -87,6 +87,9 @@ SAFE_CODES = frozenset(
         "llm_output_invalid",
         "llm_context_limit",
         "llm_usage_unavailable",
+        "reference_unavailable",
+        "no_reference_concepts",
+        "reference_scope_denied",
     }
 )
 

@@ -1,3 +1,4 @@
+import type { ReferenceVerificationReport } from "./reference";
 export interface EvidenceReference {
   evidence_id: string;
   record_id: string;
@@ -50,6 +51,7 @@ export interface VerificationIssue {
 }
 
 export interface VerificationReport {
+  reference_report?: ReferenceVerificationReport | null;
   schema_version: "1.0.0";
   verifier_version: "deterministic-evidence-1.0.0";
   report_id: string;

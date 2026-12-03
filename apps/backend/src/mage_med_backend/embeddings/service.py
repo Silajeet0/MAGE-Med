@@ -72,105 +72,109 @@ class EmbeddingService:
         self._lock = threading.RLock()
 
     def import_documents(self, request: ReferenceDocumentsRequest) -> ReferenceDocumentsResponse:
+        with Session(self._engine) as session, session.begin():
+            return self._import_documents(request, session)
+
+    def _import_documents(
+        self, request: ReferenceDocumentsRequest, session: Session
+    ) -> ReferenceDocumentsResponse:
+        """Shared writer; corpus imports reuse it in their own atomic transaction."""
         if len({document.source_id for document in request.documents}) != len(request.documents):
             raise EmbeddingInputError("duplicate reference document IDs")
         ids: list[UUID] = []
         chunks_count = 0
         reused = True
-        with Session(self._engine) as session, session.begin():
-            for document in request.documents:
-                if "\x00" in document.text:
-                    raise EmbeddingInputError("reference documents cannot contain NUL bytes")
-                cleaned = clean_clinical_text(document.text)
-                document_id = uuid5(
-                    REFERENCE_NAMESPACE,
-                    canonical_json(
-                        [request.corpus_id, request.corpus_version, document.source_id]
-                    ).decode("utf-8"),
-                )
-                ids.append(document_id)
-                digest = sha256(canonical_json(document.model_dump(mode="json")))
-                existing = session.get(ReferenceDocumentRecord, str(document_id))
-                if existing is not None:
-                    if existing.request_sha256 != digest:
-                        raise IndexIncompatible(
-                            "reference document version conflict; provide a new corpus version"
+        for document in request.documents:
+            if "\x00" in document.text:
+                raise EmbeddingInputError("reference documents cannot contain NUL bytes")
+            cleaned = clean_clinical_text(document.text)
+            document_id = uuid5(
+                REFERENCE_NAMESPACE,
+                canonical_json(
+                    [request.corpus_id, request.corpus_version, document.source_id]
+                ).decode("utf-8"),
+            )
+            ids.append(document_id)
+            digest = sha256(canonical_json(document.model_dump(mode="json")))
+            existing = session.get(ReferenceDocumentRecord, str(document_id))
+            if existing is not None:
+                if existing.request_sha256 != digest:
+                    raise IndexIncompatible(
+                        "reference document version conflict; provide a new corpus version"
+                    )
+                chunks_count += len(
+                    session.scalars(
+                        select(ReferenceChunkRecord).where(
+                            ReferenceChunkRecord.document_id == str(document_id)
                         )
-                    chunks_count += len(
-                        session.scalars(
-                            select(ReferenceChunkRecord).where(
-                                ReferenceChunkRecord.document_id == str(document_id)
-                            )
-                        ).all()
-                    )
-                    continue
-                reused = False
-                session.add(
-                    ReferenceDocumentRecord(
-                        internal_id=str(document_id),
-                        corpus_id=request.corpus_id,
-                        corpus_version=request.corpus_version,
-                        source_id=document.source_id,
-                        kind=document.kind,
-                        metadata_json=document.model_dump(mode="json", exclude={"text"}),
-                        content_sha256=sha256(document.text.encode("utf-8")),
-                        request_sha256=digest,
-                        original_text=document.text,
-                        text=cleaned,
-                        imported_at=datetime.now(UTC),
-                    )
+                    ).all()
                 )
-                session.flush()
-                chunks = chunk_clinical_text(
+                continue
+            reused = False
+            session.add(
+                ReferenceDocumentRecord(
+                    internal_id=str(document_id),
+                    corpus_id=request.corpus_id,
+                    corpus_version=request.corpus_version,
+                    source_id=document.source_id,
+                    kind=document.kind,
+                    metadata_json=document.model_dump(mode="json", exclude={"text"}),
+                    content_sha256=sha256(document.text.encode("utf-8")),
+                    request_sha256=digest,
+                    original_text=document.text,
+                    text=cleaned,
+                    imported_at=datetime.now(UTC),
+                )
+            )
+            session.flush()
+            chunks = chunk_clinical_text(
+                document_id,
+                cleaned,
+                max_characters=1000,
+                overlap_characters=100,
+                extract_sections=True,
+                original_text=document.text,
+            )
+            if document.embedding_granularity == "document":
+                whole = chunk_clinical_text(
                     document_id,
                     cleaned,
-                    max_characters=1000,
-                    overlap_characters=100,
-                    extract_sections=True,
+                    max_characters=len(cleaned),
+                    overlap_characters=0,
+                    extract_sections=False,
                     original_text=document.text,
                 )
-                if document.embedding_granularity == "document":
-                    whole = chunk_clinical_text(
-                        document_id,
-                        cleaned,
-                        max_characters=len(cleaned),
-                        overlap_characters=0,
-                        extract_sections=False,
-                        original_text=document.text,
+                chunks = tuple(
+                    chunk.model_copy(
+                        update={
+                            "internal_id": uuid5(
+                                REFERENCE_NAMESPACE,
+                                f"whole-document:{document_id}:{chunk.sha256}",
+                            ),
+                            "chunker_version": "whole-document-1.0.0",
+                        }
                     )
-                    chunks = tuple(
-                        chunk.model_copy(
-                            update={
-                                "internal_id": uuid5(
-                                    REFERENCE_NAMESPACE,
-                                    f"whole-document:{document_id}:{chunk.sha256}",
-                                ),
-                                "chunker_version": "whole-document-1.0.0",
-                            }
-                        )
-                        for chunk in whole
+                    for chunk in whole
+                )
+            for chunk in chunks:
+                if chunk.original_start_offset is None or chunk.original_end_offset is None:
+                    raise EmbeddingInputError("reference chunk has no original source alignment")
+                session.add(
+                    ReferenceChunkRecord(
+                        internal_id=str(chunk.internal_id),
+                        document_id=str(document_id),
+                        chunk_index=chunk.chunk_index,
+                        text=chunk.text,
+                        sha256=chunk.sha256,
+                        start_offset=chunk.start_offset,
+                        end_offset=chunk.end_offset,
+                        original_start_offset=chunk.original_start_offset,
+                        original_end_offset=chunk.original_end_offset,
+                        section=chunk.section,
+                        chunker_version=chunk.chunker_version,
                     )
-                for chunk in chunks:
-                    if chunk.original_start_offset is None or chunk.original_end_offset is None:
-                        raise EmbeddingInputError(
-                            "reference chunk has no original source alignment"
-                        )
-                    session.add(
-                        ReferenceChunkRecord(
-                            internal_id=str(chunk.internal_id),
-                            document_id=str(document_id),
-                            chunk_index=chunk.chunk_index,
-                            text=chunk.text,
-                            sha256=chunk.sha256,
-                            start_offset=chunk.start_offset,
-                            end_offset=chunk.end_offset,
-                            original_start_offset=chunk.original_start_offset,
-                            original_end_offset=chunk.original_end_offset,
-                            section=chunk.section,
-                            chunker_version=chunk.chunker_version,
-                        )
-                    )
-                chunks_count += len(chunks)
+                )
+            chunks_count += len(chunks)
         return ReferenceDocumentsResponse(
             corpus_id=request.corpus_id,
             corpus_version=request.corpus_version,

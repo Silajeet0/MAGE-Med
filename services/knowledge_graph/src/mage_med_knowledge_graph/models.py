@@ -125,7 +125,10 @@ RELATION_ENDPOINTS: dict[RelationKind, set[tuple[NodeKind, NodeKind]]] = {
         for kind in NodeKind
         if kind is not NodeKind.SOURCE_ARTIFACT
     }
-    | {(NodeKind.HYPOTHESIS, NodeKind.INFERENCE_RUN)},
+    | {
+        (NodeKind.HYPOTHESIS, NodeKind.INFERENCE_RUN),
+        (NodeKind.EVIDENCE_CHUNK, NodeKind.EVIDENCE_DOCUMENT),
+    },
 }
 
 RESERVED_PROPERTIES = frozenset(

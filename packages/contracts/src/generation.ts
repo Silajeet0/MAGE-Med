@@ -1,3 +1,4 @@
+import type { ReferenceAnalysis, UnifiedEvidencePackage } from "./reference";
 import type { RetrievedEvidence, RetrievalRequest } from "./retrieval";
 import type { VerificationReport } from "./verification";
 
@@ -72,6 +73,9 @@ export interface GenerationMetrics {
 }
 
 export interface SynthesisResponse {
+  reference_analysis?: ReferenceAnalysis | null;
+  evidence_package?: UnifiedEvidencePackage | null;
+  reference_context_evidence_ids?: string[];
   schema_version: "1.0.0";
   run_id: string;
   patient_id: string;

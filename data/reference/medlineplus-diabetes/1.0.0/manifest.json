@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0.0",
+  "corpus_id": "medlineplus-diabetes",
+  "corpus_version": "1.0.0",
+  "title": "NLM diabetes and glycemic testing medical-test snapshots",
+  "retrieved_at": "2026-12-03T06:20:32.605952+00:00",
+  "curator": "codex-source-inspection-2026-12-03",
+  "synthetic": false,
+  "documents": [
+    {
+      "path": "documents/hba1c.md",
+      "sha256": "cffd9d5fd0001d718132dd671b7f0c414193139be788cdfe458a30b785d49aad",
+      "document_id": "hba1c",
+      "title": "Hemoglobin A1C (HbA1c) Test",
+      "publisher": "National Library of Medicine (NLM), MedlinePlus",
+      "source_url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+      "publication_date": null,
+      "source_updated_date": "2025-05-20",
+      "version": "snapshot-2026-12-03-05bc1090490e",
+      "version_basis": "retrieved_snapshot",
+      "license": "LicenseRef-NLM-Public-Domain",
+      "permission": {
+        "path": "licenses/medlineplus-public-domain.txt",
+        "sha256": "2c7312e81e207489ba773afbde7dad74f5acfdaf61fc95163f4583823ef90002"
+      },
+      "permission_url": "https://medlineplus.gov/about/using/usingcontent/",
+      "attribution": "Source: MedlinePlus, National Library of Medicine. No endorsement implied.",
+      "upstream_sha256": "05bc1090490e830d4e0cd4a2a100b2b81e87ff0fe4a7ee55310610f2170b0e17",
+      "extraction": "nlm-medical-test-body-1.0.0: HTML medical mp-content sections only; paragraphs/headings retained; whitespace normalized; references/navigation/images excluded",
+      "synthetic": false
+    },
+    {
+      "path": "documents/blood-glucose.md",
+      "sha256": "7ae09f3d01bcb79c0adb8dbbad56d6e185d251c19f03cc9672464e5604e91057",
+      "document_id": "blood-glucose",
+      "title": "Blood Glucose Test",
+      "publisher": "National Library of Medicine (NLM), MedlinePlus",
+      "source_url": "https://medlineplus.gov/lab-tests/blood-glucose-test/",
+      "publication_date": null,
+      "source_updated_date": "2024-12-30",
+      "version": "snapshot-2026-12-03-5685317da911",
+      "version_basis": "retrieved_snapshot",
+      "license": "LicenseRef-NLM-Public-Domain",
+      "permission": {
+        "path": "licenses/medlineplus-public-domain.txt",
+        "sha256": "2c7312e81e207489ba773afbde7dad74f5acfdaf61fc95163f4583823ef90002"
+      },
+      "permission_url": "https://medlineplus.gov/about/using/usingcontent/",
+      "attribution": "Source: MedlinePlus, National Library of Medicine. No endorsement implied.",
+      "upstream_sha256": "5685317da9115569f162991df28c16f5d56337bd1b6d05af5a3139438d3b8429",
+      "extraction": "nlm-medical-test-body-1.0.0: HTML medical mp-content sections only; paragraphs/headings retained; whitespace normalized; references/navigation/images excluded",
+      "synthetic": false
+    },
+    {
+      "path": "documents/diabetes-tests.md",
+      "sha256": "b851dbc46715117c97035fe2a71b3c032ec6535218b1ba5a3454e5dc649f9490",
+      "document_id": "diabetes-tests",
+      "title": "Diabetes Tests",
+      "publisher": "National Library of Medicine (NLM), MedlinePlus",
+      "source_url": "https://medlineplus.gov/lab-tests/diabetes-tests/",
+      "publication_date": null,
+      "source_updated_date": "2024-09-30",
+      "version": "snapshot-2026-12-03-9ad5f29bc6b3",
+      "version_basis": "retrieved_snapshot",
+      "license": "LicenseRef-NLM-Public-Domain",
+      "permission": {
+        "path": "licenses/medlineplus-public-domain.txt",
+        "sha256": "2c7312e81e207489ba773afbde7dad74f5acfdaf61fc95163f4583823ef90002"
+      },
+      "permission_url": "https://medlineplus.gov/about/using/usingcontent/",
+      "attribution": "Source: MedlinePlus, National Library of Medicine. No endorsement implied.",
+      "upstream_sha256": "9ad5f29bc6b3c138ff73cb488baac57ed4afc9a15ecf977229a3af1e465a3f18",
+      "extraction": "nlm-medical-test-body-1.0.0: HTML medical mp-content sections only; paragraphs/headings retained; whitespace normalized; references/navigation/images excluded",
+      "synthetic": false
+    },
+    {
+      "path": "documents/insulin.md",
+      "sha256": "f14569a602acb919af53a33377ee8b347224781625aeaf57afe594c0c426c8d7",
+      "document_id": "insulin",
+      "title": "Insulin in Blood Test",
+      "publisher": "National Library of Medicine (NLM), MedlinePlus",
+      "source_url": "https://medlineplus.gov/lab-tests/insulin-in-blood-test/",
+      "publication_date": null,
+      "source_updated_date": "2026-09-30",
+      "version": "snapshot-2026-12-03-932b06470f13",
+      "version_basis": "retrieved_snapshot",
+      "license": "LicenseRef-NLM-Public-Domain",
+      "permission": {
+        "path": "licenses/medlineplus-public-domain.txt",
+        "sha256": "2c7312e81e207489ba773afbde7dad74f5acfdaf61fc95163f4583823ef90002"
+      },
+      "permission_url": "https://medlineplus.gov/about/using/usingcontent/",
+      "attribution": "Source: MedlinePlus, National Library of Medicine. No endorsement implied.",
+      "upstream_sha256": "932b06470f1389d4d4bde00af89353a52bf234e20cf364e0f3736708381fa3f7",
+      "extraction": "nlm-medical-test-body-1.0.0: HTML medical mp-content sections only; paragraphs/headings retained; whitespace normalized; references/navigation/images excluded",
+      "synthetic": false
+    },
+    {
+      "path": "documents/ketones.md",
+      "sha256": "8f60005623407fc6c488fea886f117d2b3703f28b84ebee4dfdfda3deb7b282b",
+      "document_id": "ketones",
+      "title": "Ketones in Blood",
+      "publisher": "National Library of Medicine (NLM), MedlinePlus",
+      "source_url": "https://medlineplus.gov/lab-tests/ketones-in-blood/",
+      "publication_date": null,
+      "source_updated_date": "2025-05-20",
+      "version": "snapshot-2026-12-03-b1b5242ec0d6",
+      "version_basis": "retrieved_snapshot",
+      "license": "LicenseRef-NLM-Public-Domain",
+      "permission": {
+        "path": "licenses/medlineplus-public-domain.txt",
+        "sha256": "2c7312e81e207489ba773afbde7dad74f5acfdaf61fc95163f4583823ef90002"
+      },
+      "permission_url": "https://medlineplus.gov/about/using/usingcontent/",
+      "attribution": "Source: MedlinePlus, National Library of Medicine. No endorsement implied.",
+      "upstream_sha256": "b1b5242ec0d66fa9007f9f206ca2d51f78add8b35d6b0696b67fc76792908605",
+      "extraction": "nlm-medical-test-body-1.0.0: HTML medical mp-content sections only; paragraphs/headings retained; whitespace normalized; references/navigation/images excluded",
+      "synthetic": false
+    }
+  ],
+  "concepts": {
+    "path": "concepts.json",
+    "sha256": "36bba469dfcfe864eb6d96723ac8c7c4c0b9fcbf58a1363570f0ee8b0850915e"
+  },
+  "relationships": {
+    "path": "relationships.json",
+    "sha256": "515b11d4c2f4cb134be36d4bff296a2ca437751623096de83ce572e021007dd5"
+  },
+  "limitations": [
+    "Five NLM patient-education medical-test snapshots; not a guideline corpus or clinical validation.",
+    "Publication dates are unknown; last-update dates and retrieval snapshots are separate.",
+    "Candidate source-attributed associations remain clinically unverified; co-mention is not causality.",
+    "No terminology codes were invented; local glossary IDs are not SNOMED/LOINC assertions.",
+    "No images, navigation, third-party linked works or cited reference lists are redistributed."
+  ]
+}

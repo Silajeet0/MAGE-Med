@@ -78,4 +78,4 @@ formatted = subprocess.run(
     capture_output=True,
     check=True,
 ).stdout
-target.write_text(formatted)
+target.write_text(formatted, encoding="utf-8", newline="\n")

@@ -78,6 +78,13 @@ data/*
 !data/synthetic/**
 !data/manifests/
 !data/manifests/**
+!data/reference/
+data/reference/*
+!data/reference/medlineplus-diabetes/
+!data/reference/medlineplus-diabetes/**
+data/reference/**/.env*
+data/reference/**/credentials*.json
+data/reference/**/secrets*.json
 
 # Model weights, embedding caches, and generated retrieval indexes
 *.bin

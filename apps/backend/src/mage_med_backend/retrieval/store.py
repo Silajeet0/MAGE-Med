@@ -105,6 +105,10 @@ class RetrievalStore:
             # Explicit read transaction gives all queries one SQLite snapshot.
             connection.exec_driver_sql("BEGIN")
             with Session(bind=connection) as session:
+                # SQLAlchemy's identity map is weak: retain provenance/encounter
+                # objects for this read transaction so repeated lookups issue no
+                # additional SQL. Never retain them across requests or patients.
+                retained: list[Any] = []
                 patient = session.get(PatientRecord, str(patient_id))
                 if patient is None:
                     raise ClinicalDataNotFound("patient was not found")
@@ -136,12 +140,15 @@ class RetrievalStore:
                                 raise RetrievalSourceError(
                                     "canonical encounter linkage is inconsistent"
                                 )
+                            retained.append(owner)
                         payload = {
                             column.name: normal(getattr(record, column.name))
                             for column in record.__table__.columns
                         }
                         source_stamps.append(payload)
-                        source = self._source(session, record, kind, patient_id, payload)
+                        source = self._source(
+                            session, record, kind, patient_id, payload, retained=retained
+                        )
                         source_stamps.append(source.model_dump(mode="json"))
                         if isinstance(record, ClinicalNoteRecord):
                             notes[record.internal_id] = record
@@ -167,7 +174,9 @@ class RetrievalStore:
                         or sha256(chunk.text.encode()) != chunk.sha256
                     ):
                         raise RetrievalSourceError("note chunk hash/offset verification failed")
-                    source = self._source(session, note, "clinical_note_chunk", patient_id, {})
+                    source = self._source(
+                        session, note, "clinical_note_chunk", patient_id, {}, retained=retained
+                    )
                     source = source.model_copy(
                         update={
                             "record_id": UUID(chunk.internal_id),
@@ -202,7 +211,13 @@ class RetrievalStore:
 
     @staticmethod
     def _source(
-        session: Session, record: Any, kind: str, patient_id: UUID, payload: dict[str, Any]
+        session: Session,
+        record: Any,
+        kind: str,
+        patient_id: UUID,
+        payload: dict[str, Any],
+        *,
+        retained: list[Any] | None = None,
     ) -> RetrievalSource:
         artifact = session.get(SourceArtifactRecord, record.source_artifact_id)
         manifest = session.get(ImportManifestRecord, record.import_manifest_id)
@@ -214,6 +229,8 @@ class RetrievalStore:
             raise RetrievalSourceError("canonical source provenance cannot be resolved")
         if bool(record.provenance["synthetic"]) != artifact.synthetic:
             raise RetrievalSourceError("source synthetic declaration is inconsistent")
+        if retained is not None:
+            retained.extend((artifact, manifest))
         href = f"/api/v1/sources/{artifact.internal_id}?patient_id={patient_id}"
         return RetrievalSource(
             record_id=UUID(record.internal_id),

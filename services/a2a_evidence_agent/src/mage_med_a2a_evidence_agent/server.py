@@ -46,7 +46,9 @@ from mage_med_agent_harness.a2a_protocol import (
 from mage_med_agent_harness.agents import medical_evidence
 from mage_med_agent_harness.state import HarnessError
 from mage_med_contracts.a2a import EVIDENCE_TOOLS, DelegationGrant, EvidenceDelegation
-from mage_med_contracts.harness import StepArtifact, ToolName
+from mage_med_contracts.agents import AgentName, MedicalEvidenceResult
+from mage_med_contracts.harness import AgentResult, StepArtifact, ToolName
+from mage_med_contracts.reference_evidence import CorpusScope
 from pydantic import SecretStr, ValidationError
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -57,9 +59,9 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 def agent_card(origin: str) -> AgentCard:
     return AgentCard(
         name=NAME,
-        version="3.0.0",
-        description="Read-only, patient-scoped Medical Evidence. "
-        "Pending human review; no external guideline corpus.",
+        version="4.0.0",
+        description="Read-only Medical Evidence with separate bounded patient and public "
+        "reference modes. Pending human review.",
         supported_interfaces=[
             AgentInterface(
                 url=endpoint(origin) + "/a2a",
@@ -74,8 +76,9 @@ def agent_card(origin: str) -> AgentCard:
             AgentSkill(
                 id=SKILL,
                 name="Bounded medical evidence",
-                tags=["read-only", "patient-evidence", "review-required"],
-                description="Two-stage task using harness-authorized graph and hybrid MCP context.",
+                tags=["read-only", "patient-evidence", "external-reference", "review-required"],
+                description="Two-stage task using harness-authorized MCP context; reference mode "
+                "requests only the approved evidence-search tool.",
                 input_modes=[MEDIA_TYPE],
                 output_modes=[MEDIA_TYPE],
             )
@@ -244,7 +247,11 @@ class EvidenceExecutor(AgentExecutor):
                 )
             ):
                 raise HarnessError("a2a_scope_denied")
-            task_sha = digest(task.model_dump_json())
+            task_sha = (
+                digest(task.model_dump_json() + request.reference_request.model_dump_json())
+                if request.reference_request
+                else digest(task.model_dump_json())
+            )
             metadata["task_sha256"] = task_sha
             if request.phase == "prepare":
                 if task.task_id in self.accepted or len(self.accepted) >= 128:
@@ -259,7 +266,12 @@ class EvidenceExecutor(AgentExecutor):
                 await updater.start_work()
                 await updater.update_status(
                     TaskState.TASK_STATE_INPUT_REQUIRED,
-                    metadata={**metadata, "required_tools": list(EVIDENCE_TOOLS)},
+                    metadata={
+                        **metadata,
+                        "required_tools": [EVIDENCE_TOOLS[1]]
+                        if request.mode == "reference"
+                        else list(EVIDENCE_TOOLS),
+                    },
                 )
                 return
             current = context.current_task
@@ -272,9 +284,46 @@ class EvidenceExecutor(AgentExecutor):
                 raise HarnessError("a2a_scope_denied")
             await updater.start_work()
             async with asyncio.timeout(self.timeout_seconds):
-                result = await medical_evidence(task, SuppliedEvidence(request))
+                if request.mode == "reference":
+                    response = request.tool_artifacts[EVIDENCE_TOOLS[1]].reference_retrieval
+                    assert response is not None and task.as_of is not None
+                    output = MedicalEvidenceResult(
+                        task_id=task.task_id,
+                        workflow_id=task.workflow_id,
+                        patient_id=task.patient_id,
+                        trace_id=task.trace_id,
+                        as_of=task.as_of,
+                        query=task.agent_input.query,
+                        status="completed",
+                        evidence_ids=[],
+                        claim_ids=[],
+                        corpus="external_reference",
+                        reference_scope=CorpusScope(
+                            corpus_id=response.corpus_id, corpus_version=response.corpus_version
+                        ),
+                        reference_evidence_ids=[r.evidence_id for r in response.results],
+                        missing_information=response.missing,
+                        limitations=[
+                            "Reference-only context; no patient findings delegated.",
+                            "Source correspondence is not clinical entailment or applicability.",
+                        ],
+                    )
+                    result = AgentResult(
+                        task_id=task.task_id,
+                        workflow_id=task.workflow_id,
+                        patient_id=task.patient_id,
+                        agent=AgentName.MEDICAL_EVIDENCE,
+                        agent_output=output,
+                        reference_retrieval=response,
+                    )
+                else:
+                    result = await medical_evidence(task, SuppliedEvidence(request))
             await updater.add_artifact(
-                [pack(result)], name="medical-evidence-v2", metadata=metadata
+                [pack(result)],
+                name="medical-reference-v1"
+                if request.mode == "reference"
+                else "medical-evidence-v2",
+                metadata=metadata,
             )
             await updater.update_status(TaskState.TASK_STATE_COMPLETED, metadata=metadata)
         except asyncio.CancelledError:

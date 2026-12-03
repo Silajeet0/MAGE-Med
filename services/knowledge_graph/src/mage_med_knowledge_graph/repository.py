@@ -39,6 +39,35 @@ class GraphScopeError(ValueError):
 _PATIENT_RELATION_TYPES = "HAS_ENCOUNTER|HAS_OBSERVATION|HAS_CONDITION|HAS_MEDICATION|HAS_NOTE"
 _NEIGHBORHOOD_RELATION_TYPES = _PATIENT_RELATION_TYPES + "|MAPS_TO|MENTIONS_CONCEPT|DERIVED_FROM"
 
+# Concepts and import artifacts are shared nodes. A null patient_id alone is
+# never authority to traverse another patient's provenance through them.
+_ALLOWED_SOURCES = (
+    "[(owner:TemporalPatientTier)-[origin:DERIVED_FROM]->(source:SourceArtifact) "
+    "WHERE owner.patient_id = $patient_id AND origin.patient_id = $patient_id | source.id]"
+)
+_NODE_SCOPE = (
+    "all(x IN nodes(path) WHERE "
+    "(x:TemporalPatientTier AND x.patient_id = $patient_id) OR "
+    "(x:SourceArtifact AND x.id IN allowed_sources) OR "
+    "(x:ClinicalConcept AND EXISTS { "
+    "MATCH (owner:TemporalPatientTier)-[mapping:MAPS_TO|MENTIONS_CONCEPT]->(x) "
+    "WHERE owner.patient_id = $patient_id AND mapping.patient_id = $patient_id }))"
+)
+_RELATION_SCOPE = (
+    "(r.reference_scope IS NULL AND (r.patient_id = $patient_id OR "
+    "(r.patient_id IS NULL AND type(r) = 'DERIVED_FROM' "
+    "AND startNode(r).kind = 'ClinicalConcept' AND endNode(r).id IN allowed_sources)))"
+)
+_NODE_SOURCE = (
+    "CASE WHEN n:ClinicalConcept THEN "
+    "reduce(selected = null, candidate IN "
+    "[(owner:TemporalPatientTier)-[mapping:MAPS_TO|MENTIONS_CONCEPT]->(n) "
+    "WHERE owner.patient_id = $patient_id AND mapping.patient_id = $patient_id "
+    "| mapping.source_artifact_id] | "
+    "CASE WHEN selected IS NULL OR candidate < selected THEN candidate ELSE selected END) "
+    "ELSE n.source_artifact_id END"
+)
+
 
 def _scope_predicate(alias: str, kind: NodeKind) -> str | None:
     if kind is NodeKind.PATIENT:
@@ -342,7 +371,8 @@ class Neo4jGraphRepository:
             "WHERE all(x IN nodes(path) WHERE "
             "(x:TemporalPatientTier AND x.patient_id = $patient_id) OR "
             "((x:ClinicalConcept OR x:SourceArtifact) AND x.patient_id IS NULL)) "
-            "AND all(r IN relationships(path) WHERE r.patient_id = $patient_id) "
+            "AND all(r IN relationships(path) WHERE r.patient_id = $patient_id "
+            "AND r.reference_scope IS NULL) "
             "RETURN f.id AS seed_id, [x IN nodes(path) | properties(x)] AS nodes, "
             "[r IN relationships(path) | {properties: properties(r), "
             "source: startNode(r).id, target: endNode(r).id, type: type(r)}] AS relationships "
@@ -371,12 +401,12 @@ class Neo4jGraphRepository:
         self._require_patient_scope(patient_id)
         return self._read(
             "MATCH (p:Patient {id: $patient_id}) "
+            f"WITH p, {_ALLOWED_SOURCES} AS allowed_sources "
             f"MATCH path=(p)-[:{_NEIGHBORHOOD_RELATION_TYPES}*1..3]-(n:GraphEntity) "
-            "WHERE all(x IN nodes(path) WHERE x.patient_id = $patient_id "
-            "OR x.patient_id IS NULL OR (x:Patient AND x.id = $patient_id)) "
+            f"WHERE {_NODE_SCOPE} AND all(r IN relationships(path) WHERE {_RELATION_SCOPE}) "
             "RETURN DISTINCT n.id AS id, n.kind AS kind, n.tier AS tier, "
             "n.event_time AS event_time, n.assertion_type AS assertion_type, "
-            "n.source_artifact_id AS source_artifact_id "
+            f"{_NODE_SOURCE} AS source_artifact_id "
             "ORDER BY event_time DESC, id LIMIT $limit",
             {"patient_id": str(patient_id), "limit": limit},
         )
@@ -445,19 +475,22 @@ class Neo4jGraphRepository:
         self._require_patient_scope(patient_id)
         records = self._read(
             "MATCH (p:Patient {id: $patient_id}) "
+            f"WITH p, {_ALLOWED_SOURCES} AS allowed_sources "
             f"OPTIONAL MATCH path=(p)-[:{_NEIGHBORHOOD_RELATION_TYPES}*1..3]-(n:GraphEntity) "
-            "WHERE path IS NULL OR all(x IN nodes(path) WHERE x.patient_id = $patient_id "
-            "OR x.patient_id IS NULL OR (x:Patient AND x.id = $patient_id)) "
-            "WITH p, collect(DISTINCT n)[..$limit] AS neighbors "
-            "WITH [p] + [n IN neighbors WHERE n IS NOT NULL] AS graph_nodes "
+            f"WHERE path IS NULL OR ({_NODE_SCOPE} "
+            f"AND all(r IN relationships(path) WHERE {_RELATION_SCOPE})) "
+            "WITH p, allowed_sources, collect(DISTINCT n)[..$limit] AS neighbors "
+            "WITH [p] + [n IN neighbors WHERE n IS NOT NULL AND n <> p] "
+            "AS graph_nodes, allowed_sources "
             "UNWIND graph_nodes AS a "
-            "OPTIONAL MATCH (a)-[r]->(b) WHERE b IN graph_nodes "
+            f"OPTIONAL MATCH (a)-[r:{_NEIGHBORHOOD_RELATION_TYPES}]->(b) "
+            f"WHERE b IN graph_nodes AND {_RELATION_SCOPE} "
             "WITH graph_nodes, collect(DISTINCT CASE WHEN r IS NULL THEN NULL ELSE "
             "{id: r.id, source: a.id, target: b.id, type: type(r), "
             "assertion_type: r.assertion_type} END) AS raw_links "
             "RETURN [n IN graph_nodes | {id: n.id, kind: n.kind, tier: n.tier, "
             "event_time: toString(n.event_time), assertion_type: n.assertion_type, "
-            "source_artifact_id: n.source_artifact_id}] AS nodes, "
+            f"source_artifact_id: {_NODE_SOURCE}}}] AS nodes, "
             "[link IN raw_links WHERE link IS NOT NULL] AS links",
             {"patient_id": str(patient_id), "limit": limit},
         )

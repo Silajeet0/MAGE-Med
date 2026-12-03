@@ -55,7 +55,7 @@ External medical literature, terminology, and biomedical knowledge form a refere
 | Agents | Exactly three specialized clinical agents |
 | Orchestration | Custom bounded Agent Harness |
 | Tool protocol | One genuine MCP server |
-| Agent protocol | Genuine independent A2A Medical Evidence service; reference-only research remains pending |
+| Agent protocol | Genuine independent A2A Medical Evidence service; distinct authorized patient/reference modes (ADR 003) |
 | Operations | MLflow and lightweight privacy-safe tracing |
 | Quality | Automated tests and reproducible evaluation |
 
@@ -66,11 +66,12 @@ The three specialized agents are:
 3. **Verification Agent** — checks citations, source existence, patient scope, unsupported assertions and structured consistency using deterministic harness capabilities.
 
 These roles follow the explicit user revision in [ADR 001](ADR_001_THREE_AGENT_REVISION.md).
-The current Medical Evidence implementation searches patient records/notes, not
-external literature. The user's subsequent request moves that existing patient
-mode over genuine independent A2A ([ADR 002](ADR_002_A2A_PATIENT_EVIDENCE.md)).
-Curated reference retrieval and a distinct reference-only research contract
-remain future dependencies; they are not claimed by patient-corpus A2A.
+The preserved patient mode searches patient records/notes over genuine A2A
+([ADR 002](ADR_002_A2A_PATIENT_EVIDENCE.md)). R4/R5 add a distinct minimized
+reference query/artifact contract over the same independent agent and
+harness-mediated MCP ([ADR 003](ADR_003_REFERENCE_EVIDENCE.md)). Patient evidence
+is never external literature, and reference statements never establish patient
+findings. Exactly three roles and two patient modalities remain.
 
 The custom harness orchestrates these agents and deterministically validates/composes their artifacts. It is not a fourth agent.
 
@@ -89,7 +90,7 @@ The canonical demonstration uses one clearly labeled synthetic patient and runs 
 5. The clinician selects the synthetic patient and enters a bounded clinical evidence question; no diagnosis or treatment action is requested.
 6. The Agent Harness creates an auditable workflow, enforces patient/purpose scope and budgets, and invokes the one real MCP server for read-only patient context.
 7. The Clinical Context Agent returns source-linked chronological structured facts and exact note spans with missingness and uncertainty preserved.
-8. The Medical Evidence Agent performs bounded hybrid retrieval through MCP over patient evidence. A future reference-only research mode must use a minimized question and genuine A2A; it is not implemented by local calls.
+8. The independent Medical Evidence Agent performs bounded retrieval over genuine A2A with harness-mediated MCP. Patient mode and the minimized public-reference mode have separate authorized contracts; references contain no patient chart or fake patient IDs.
 9. The Verification Agent checks sources, citations, patient scope and consistency. Exact support, potential conflicts, incomplete coverage and human-review uncertainty remain explicit.
 10. If the configured local Ollama-compatible model is available, the harness produces a schema-valid draft synthesis grounded only in authorized artifacts; otherwise it displays a real `unavailable` state and does not substitute canned output.
 11. Verification checks every displayed citation against the retrieved span and marks unsupported claims or schema failures. The UI shows the patient timeline, notes, evidence, provenance, agent/tool trace, uncertainty, and service status.

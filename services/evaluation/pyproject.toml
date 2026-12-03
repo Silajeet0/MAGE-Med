@@ -3,10 +3,19 @@ name = "mage-med-evaluation"
 version = "0.1.0"
 description = "Versioned synthetic evidence verification evaluations"
 requires-python = ">=3.11"
-dependencies = ["mage-med-contracts==0.1.0", "mage-med-verification==0.1.0", "pydantic==2.14.4"]
+dependencies = [
+  "mage-med-backend==0.1.0",
+  "mage-med-contracts==0.1.0",
+  "mage-med-verification==0.1.0",
+  "mlflow-skinny==3.18.0",
+  "matplotlib==3.10.7",
+  "numpy==2.3.5",
+  "pydantic==2.14.4",
+]
 
 [project.scripts]
 mage-med-evaluate = "mage_med_evaluation.cli:main"
+mage-med-research = "mage_med_evaluation.research_cli:main"
 
 [build-system]
 requires = ["hatchling==1.27.0"]

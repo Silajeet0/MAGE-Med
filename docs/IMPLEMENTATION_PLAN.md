@@ -1,8 +1,58 @@
-# MAGE-Med 25-Milestone Implementation Plan
+# MAGE-Med implementation plan — capability reconciliation
+
+## Current authority and execution order — 2026-12-03
+
+The [reconciliation audit](RECONCILIATION_AUDIT.md) is the authoritative
+capability assessment, with dated R0–R5 recovery results in its addenda. The user's subsequent recovery requests supersede replay
+of the original prompt sequence. **Do not restart development, rerun the 25
+prompts, or rewrite already verified components.** Work from the combined
+checkout and preserve uncommitted/untracked implementation and local data.
+
+The single current implementation/acceptance checklist is
+[CAPABILITY_CHECKLIST.md](CAPABILITY_CHECKLIST.md). It distinguishes fresh,
+historical, partial, missing, blocked and out-of-scope capabilities and defines
+checkable acceptance for every remaining repair. Prompt numbers below are
+historical navigation, not a present completion ledger or a command to recreate
+features implemented on another machine.
+
+Current authorized slice is **R4 then R5**; both now have actual acceptance.
+R0–R3 prerequisites were rechecked against real sources/index/graph. R4's three
+reference retrieval modes passed real-model/Neo4j tests before R5. R5 executed
+genuine MCP/A2A and local Ollama synthesis using separate patient/reference
+evidence, canonical verification and AWAITING_REVIEW. Patient-only mode remains.
+**Stop after R5.** Exact commands, failed attempts and limits are in PROGRESS.md.
+
+See REFERENCE_CORPUS.md, GRAPHRAG.md, REFERENCE_EVIDENCE_CONTRACTS.md,
+MCP_A2A.md and ADR 003. Existing models/services and patient data were reused;
+source-span correspondence and graph associations are not clinical entailment.
+
+**R6–R9 remain open** in dependency order: runtime MLflow/general trace joining,
+interactive multi-tier visualization, final evaluation and final release. R7's
+interactive visualization requirement remains; this slice extends the existing
+source inspector without redesigning the graph view. Acceptance for every open
+repair remains in CAPABILITY_CHECKLIST.md. No final evaluation/release claim.
+
+**Mandatory evaluation/release covers two patient modalities only.** Chest-X-ray
+experiment 5 is excluded from required R8/R9 acceptance. Preserve its prior
+blocked record, the two failed LLM observations and negative source-quality
+findings; use the existing experiment selection `1 2 3 4 6` for the core study.
+No imaging model/dataset/service, PostgreSQL, training or extra agent is required.
+Curated biomedical reference knowledge remains required and separate from the
+two patient modalities.
+
+## Historical 25-milestone reference
+
+The original acceptance descriptions below remain useful contract/test context.
+For current statuses and execution order, use the capability checklist above.
 
 ## 1. Delivery rules
 
-Milestones are sequential. Implement only the active milestone plus unavoidable dependencies, preserve earlier contracts, and update `docs/PROGRESS.md` after each prompt. A milestone passes only when its implementation is connected, its acceptance criteria are demonstrated, relevant tests and checks actually pass, and limitations are recorded. Unit mocks cannot satisfy genuine MCP, A2A, local-model, or end-to-end gates.
+Implement only the currently authorized reconciliation slice plus unavoidable
+dependencies, preserve earlier contracts, and update `docs/PROGRESS.md` and
+`docs/HANDOFF.md` with real outcomes. A milestone passes only when its connected
+behavior and acceptance are demonstrated, checks actually pass, and limitations
+are recorded. Unit mocks cannot satisfy genuine MCP, A2A, local-model or
+end-to-end gates. Do not infer current capability from old prompt numbering.
 
 The plan builds one vertical path around deterministic synthetic data. It does not authorize application scaffolding during Milestone 1.
 
@@ -282,6 +332,17 @@ embedded text enters the clinical-text modality rather than creating a modality.
 ### Milestone 24 — Reproducible evaluation and safety suite
 
 **Scope:** Evaluate baselines and the integrated workflow on versioned synthetic cases.
+
+The previously requested research slice defined six experiment entries:
+LLM-only/vector/hybrid generation; temporal/non-temporal graph retrieval;
+verification release ablation; bounded harness controls; chest X-ray prerequisite
+assessment; and genuine end-to-end reliability. The fifth entry's historical
+blocked result is retained, but it is **out of scope for mandatory two-modality
+evaluation/release** and must not hold R8/R9 open. No imaging model or dataset
+is required. The core study selects experiments 1, 2, 3, 4 and 6. This slice depends on the implemented
+local MLflow evaluation subset of Milestone 23; general runtime tracking and the
+remaining roadmap gates must be assessed separately. Definitions, settings and
+limitations are in RESEARCH_EVALUATION.md; actual status is in PROGRESS.md.
 
 **Acceptance criteria:**
 

@@ -1,3 +1,8 @@
+import type {
+  ReferenceRetrievalRequest,
+  ReferenceRetrievalResponse,
+  ReferenceWorkflowOptions,
+} from "./reference";
 import type { RetrievedEvidence } from "./retrieval";
 import type { VerificationClaim, VerificationReport } from "./verification";
 import type { McpToolName } from "./mcp";
@@ -36,6 +41,7 @@ export interface ExecutionPolicy {
 }
 
 export interface WorkflowContext {
+  reference_request?: ReferenceRetrievalRequest | null;
   schema_version: "1.0.0";
   workflow_id: string;
   patient_id: string;
@@ -72,6 +78,7 @@ export interface AgentTask {
 }
 
 export interface StepArtifact {
+  reference_retrieval?: ReferenceRetrievalResponse | null;
   review_event?: ReviewHistoryEntry | null;
   evidence: RetrievedEvidence[];
   claims: VerificationClaim[];
@@ -189,6 +196,7 @@ export interface WorkflowView {
 }
 
 export interface CreateWorkflowRequest {
+  reference_options?: ReferenceWorkflowOptions | null;
   revision_of?: string | null;
   workflow_name?:
     | "source_review"
@@ -197,7 +205,8 @@ export interface CreateWorkflowRequest {
     | "medical_evidence"
     | "verification"
     | "three_agent_review"
-    | "clinical_intelligence";
+    | "clinical_intelligence"
+    | "clinical_intelligence_reference";
   clinician_question?: string | null;
   agent_input?: AgentInput;
   idempotency_key: string;

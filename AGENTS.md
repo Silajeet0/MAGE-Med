@@ -23,7 +23,7 @@ Mandatory technologies are:
 - exactly three specialized agents: Clinical Context Agent, Medical Evidence Agent, and Verification Agent (user-requested role revision; see `docs/ADR_001_THREE_AGENT_REVISION.md`);
 - a custom bounded Agent Harness;
 - one genuine protocol-compatible MCP server;
-- an independently running, protocol-compatible Medical Evidence A2A service for bounded local patient evidence (latest user request; see `docs/ADR_002_A2A_PATIENT_EVIDENCE.md`), with minimized reference-only research remaining a future distinct mode;
+- an independently running, protocol-compatible Medical Evidence A2A service with distinct bounded patient and reference modes (see `docs/ADR_002_A2A_PATIENT_EVIDENCE.md` and `docs/ADR_003_REFERENCE_EVIDENCE.md`);
 - MLflow, lightweight privacy-safe tracing, automated testing, and evaluation.
 
 Out of scope for this PoC are a mandatory FHIR server; DICOM, PACS, Orthanc, and all imaging workflows; Kubernetes; Kafka; PostgreSQL; model training or fine-tuning; autonomous diagnosis, prescribing, treatment, or medical orders; and production hospital deployment. Do not introduce these as required dependencies or acceptance criteria.
@@ -56,8 +56,8 @@ When requirements conflict, follow: system/developer instructions and the curren
 | Retrieval | Reference-corpus chunks, embeddings, similarity, graph traversal, fusion | FAISS + pretrained transformer embeddings + hybrid GraphRAG |
 | Generation | Schema-constrained, source-grounded local generation | Ollama-compatible local adapter |
 | Control plane | Policy, state, budgets, routing, verification, review | Custom bounded Agent Harness |
-| Tool plane | Narrow patient-context reads | Exactly one genuine MCP server and protocol client |
-| Agent plane | Three bounded roles; independent Medical Evidence | Local Context/Verification, Medical Evidence over genuine A2A; reference-only research remains pending |
+| Tool plane | Narrow authorized patient/reference reads | Exactly one genuine MCP server and protocol client; reference search extends the existing evidence tool |
+| Agent plane | Three bounded roles; independent Medical Evidence | Local Context/Verification, Medical Evidence over genuine A2A with distinct patient/reference modes |
 | Clinician UI | Patient selection, timeline, notes, evidence, trace, review | React + TypeScript + Vite + Tailwind |
 | Operations | Versioned evaluations, runs, status, privacy-safe traces | MLflow + lightweight tracing |
 
@@ -66,17 +66,17 @@ The harness is the only workflow orchestrator. MCP is transport, not authorizati
 Exactly three specialized agents are allowed in scope:
 
 - **Clinical Context Agent:** reads authorized structured history and notes through MCP, retaining source-linked chronology, missingness, negation, uncertainty and experiencer.
-- **Medical Evidence Agent:** retrieves authorized patient evidence through hybrid GraphRAG/MCP, preserving provenance and conservative supporting/potentially contradictory evidence groups. Patient-corpus retrieval must never be presented as external guideline knowledge.
+- **Medical Evidence Agent:** retrieves authorized patient evidence or separately authorized reference evidence through hybrid GraphRAG/MCP, preserving provenance and conservative supporting/potentially contradictory evidence groups. Patient-corpus retrieval must never be presented as external guideline knowledge; a reference statement never establishes a finding in the patient.
 - **Verification Agent:** uses a harness-approved deterministic verifier to check citations, sources, patient scope, unsupported assertions and output consistency. The harness independently repeats verification gates; this agent cannot approve itself.
 
 The user's explicit three-agent request supersedes the earlier role split. See
 `docs/ADR_001_THREE_AGENT_REVISION.md` for version/legacy compatibility and the
-remaining reference-corpus/A2A dependency. No extra agent is authorized.
+historical reference-corpus/A2A dependency. ADR 003 records its bounded R4/R5 extension. No extra agent is authorized.
 
 The subsequent explicit A2A request moves the existing Medical Evidence role to
 an independent local service; see `docs/ADR_002_A2A_PATIENT_EVIDENCE.md`. The main
 harness retains all tool authority and sends only bounded authorized MCP spans,
-not a wholesale chart. This is patient evidence, not reference-corpus research.
+not a wholesale chart. Patient mode remains patient evidence; the distinct reference mode in ADR 003 sends only public catalog-derived queries and separately authorized reference results.
 
 The harness may deterministically compose and validate their artifacts into a clinician-review packet; that composer is not another agent. Do not add general-purpose or autonomous agents without an explicit scope revision.
 
@@ -171,9 +171,17 @@ Agents receive the minimum authorized context and cannot directly access SQLite,
 
 The single MCP server exposes narrow, typed, read-only clinical-context tools. Both harness and server independently enforce patient/operation scope. It must not expose arbitrary SQL/Cypher, general filesystem/network access, shell execution, record mutation, or clinical actions. Use an official/supported MCP SDK and prove tool discovery, invocation, denial, and trace propagation over the real protocol.
 
-The current Medical Evidence service must use an official A2A SDK with genuine Agent Card/task/status/artifact exchange and patient/task/trace/purpose authorization. Its two-stage task receives a minimized request, asks for its fixed two tools, and consumes selected authentic context returned by the main harness's authorized MCP reads. It has no clinical database, model or unrestricted tool client. Prove discovery, invocation, scope denial, failure/cancellation and trace propagation across a real process boundary; Python calls or custom REST labeled “A2A” are unacceptable.
+The current Medical Evidence service must use an official A2A SDK with genuine Agent Card/task/status/artifact exchange and patient/task/trace/purpose authorization. Its two-stage patient task receives a minimized request, asks for its fixed two tools, and consumes selected authentic context returned by the main harness's authorized MCP reads. The distinct reference task below requests only evidence search. It has no clinical database, model or unrestricted tool client. Prove discovery, invocation, scope denial, failure/cancellation and trace propagation across a real process boundary; Python calls or custom REST labeled “A2A” are unacceptable.
 
-When the future reference-research mode is introduced, it must use a distinct minimized, non-identifying question and versioned reference-only retrieval contract—not a patient chart. Current patient-corpus A2A does not satisfy or simulate that missing reference knowledge capability.
+Recovery R4/R5 introduces the distinct reference mode described in ADR 003. Its
+query contains published catalog labels, not raw patient charts, notes or the
+clinician's identifying question. Opaque scope IDs remain in the existing local
+signed authorization envelope; do not claim formal de-identification. The
+independent service asks only for the approved evidence-search tool, receives
+bounded authentic reference results through the harness's real MCP call and
+returns a typed reference artifact. Reference evidence has no patient ID/modality.
+Current corpus/version authorization and patient grants must both be enforced.
+Keep the original patient mode compatible; neither mode may bypass the harness.
 
 ## 9. Retrieval, generation, and evaluation integrity
 
@@ -274,4 +282,3 @@ At the start of a new session:
 - Inspect relevant existing code.
 - Continue from the current implemented state.
 - Do not unnecessarily recreate completed functionality.
-

@@ -12,6 +12,7 @@ from httpx2 import Client
 from mage_med_backend.auth import AuthService
 from mage_med_backend.config import Settings
 from mage_med_backend.database import create_sqlite_engine
+from mage_med_backend.importing import FhirImportService
 from mage_med_backend.retrieval.store import RetrievalStore
 
 from scripts.run_clinical_demo import ROOT, load_case, port, prepare, stop, worker
@@ -31,8 +32,29 @@ def main():
         backend_port, a2a_port, ui_port, debug_port = port(), port(), port(), port()
         password = secrets.token_urlsafe(48)
         engine = create_sqlite_engine(settings.database_url)
+        foreign_import = FhirImportService(engine, max_bytes=1048576).import_bytes(
+            json.dumps(
+                {
+                    "resourceType": "Patient",
+                    "id": "synthetic-ui-isolation",
+                    "name": [{"given": ["SYNTHETIC"], "family": "UI_ISOLATION"}],
+                }
+            ).encode(),
+            original_filename="synthetic-ui-isolation.json",
+            source_locator="synthetic://browser/isolation",
+            dataset_id="browser-isolation-patient",
+            dataset_version="1.0.0",
+            synthetic_seed=20261202,
+        )
+        foreign_patient = next(
+            r.normalized_id for r in foreign_import.resources if r.resource_type == "Patient"
+        )
+        assert foreign_patient is not None
         AuthService(engine).create_user(
             "browser-reviewer", password, "Admin", [UUID(case["patient_id"])]
+        )
+        AuthService(engine).create_user(
+            "browser-restricted", password, "Clinician", [UUID(case["patient_id"])]
         )
         base = f"http://127.0.0.1:{backend_port}"
         a2a = f"http://127.0.0.1:{a2a_port}"
@@ -127,9 +149,12 @@ def main():
                         "username": "browser-reviewer",
                         "password": password,
                         "patient": case["patient_id"],
+                        "foreignPatient": str(foreign_patient),
+                        "restrictedUsername": "browser-restricted",
                         "question": case["question"],
                         "directory": str(directory),
                         "debugPort": debug_port,
+                        "chrome": os.environ.get("MAGE_MED_CHROME_BIN"),
                     }
                 ),
                 text=True,

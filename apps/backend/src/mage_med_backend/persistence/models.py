@@ -402,6 +402,60 @@ class ReferenceDocumentRecord(Base):
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class ReferenceCorpusRecord(Base):
+    """Immutable accepted package metadata, separate from patient import tables."""
+
+    __tablename__ = "reference_corpora"
+    __table_args__ = (
+        UniqueConstraint("corpus_id", "corpus_version", name="uq_reference_corpus_version"),
+    )
+    internal_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    corpus_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    corpus_version: Mapped[str] = mapped_column(String(128), nullable=False)
+    manifest_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    manifest_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    data_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ReferenceConceptRecord(Base):
+    __tablename__ = "reference_concepts"
+    __table_args__ = (
+        UniqueConstraint("corpus_key", "source_id", name="uq_reference_concept_source"),
+    )
+    internal_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    corpus_key: Mapped[str] = mapped_column(
+        ForeignKey("reference_corpora.internal_id", ondelete="RESTRICT"), index=True
+    )
+    source_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("reference_documents.internal_id", ondelete="RESTRICT")
+    )
+    record_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
+class ReferenceRelationshipRecord(Base):
+    __tablename__ = "reference_relationships"
+    __table_args__ = (
+        UniqueConstraint("corpus_key", "source_id", name="uq_reference_relation_source"),
+    )
+    internal_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    corpus_key: Mapped[str] = mapped_column(
+        ForeignKey("reference_corpora.internal_id", ondelete="RESTRICT"), index=True
+    )
+    source_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    source_concept_id: Mapped[str] = mapped_column(
+        ForeignKey("reference_concepts.internal_id", ondelete="RESTRICT")
+    )
+    target_concept_id: Mapped[str] = mapped_column(
+        ForeignKey("reference_concepts.internal_id", ondelete="RESTRICT")
+    )
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("reference_documents.internal_id", ondelete="RESTRICT")
+    )
+    record_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
 class ReferenceChunkRecord(Base):
     __tablename__ = "reference_chunks"
     __table_args__ = (

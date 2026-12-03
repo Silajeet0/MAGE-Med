@@ -1,104 +1,105 @@
-# MAGE-Med handoff — 2026-12-02
+# MAGE-Med handoff — 2026-12-03 (R4/R5)
 
-Read AGENTS.md, architecture, scope, plan and progress before changes. Preserve
-all existing uncommitted work, including the user's AGENTS.md addition. No
-commit/push/history rewrite or clinical-data deletion was performed.
+Read AGENTS.md, POC_SCOPE.md, ARCHITECTURE.md, PROGRESS.md,
+RECONCILIATION_AUDIT.md, CAPABILITY_CHECKLIST.md and ADR 003. R4 was accepted
+before R5; both are now verified for the bounded synthetic case and small NLM
+corpus. **Stop after R5; R6 is next.** Preserve the substantial dirty/untracked
+combined checkout. Do not replay original prompts or rewrite verified services.
 
-## Current architecture
+## Architecture and important code
 
-SQLite (migration 0008_local_auth) owns normalized sources, accounts, workflows,
-immutable artifacts, review history and audit. Neo4j and pretrained MiniLM/FAISS
-are rebuildable projections. Exactly three agents: Clinical Context and
-Verification locally, Medical Evidence through an independent genuine A2A
-service. The bounded harness owns authorized MCP reads, patient GraphRAG, local
-Ollama synthesis, deterministic verification and research review transitions.
-Reference-literature research, MLflow and clinical validity remain unclaimed.
+Exactly two patient modalities, three agent roles and five read-only MCP tool
+names. SQLite 0009 is canonical; Neo4j/FAISS are rebuildable projections. Context
+and Verification remain local; Medical Evidence runs independently over genuine
+A2A. Harness controls all scope, tools, budgets, verification and review. No
+clinical orders, diagnosis promotion, clinical-record writes or automatic approval.
 
-All clinical HTTP APIs require local account sessions. Provision with
-`uv run mage-med create-user` after migration; passwords are private prompts.
-There is no default account, public signup or static-bearer HTTP bypass.
-Clinician reads/runs/reviews granted patients; Researcher reads/runs granted
-synthetic patients and cannot review; Admin manages setup/audit. Passwords use
-salted scrypt; opaque expiring session tokens are stored only as hashes. Routes
-and services refresh scope independently; MCP also checks current account grants.
-See API_AUTH.md and ADR 003.
+- Patient workflow remains `clinical_intelligence` 1.1.0. Opt-in
+  `clinical_intelligence_reference` 1.0.0 is registered by backend HarnessService.
+- Reference contracts: `packages/contracts/src/mage_med_contracts/reference_evidence.py`
+  and `reference_workflow.py`; original patient IDs/contracts retained.
+- Backend `reference/{retrieval,routes,generation,prompt,verification}.py`:
+  independent corpus authorization, real vector/BM25/concept/graph fusion,
+  canonical resolver, bounded mixed local synthesis and deterministic verification.
+- Graph: `services/knowledge_graph/src/mage_med_knowledge_graph/reference.py`.
+  Public paths never traverse another patient's nodes; patient-only queries
+  exclude reference edges. Patient rebuild removes derived reference bridges:
+  explicit resync is needed.
+- Protocol/control: existing backend `harness/`, services `agent_harness/`,
+  `mcp/`, `a2a_evidence_agent/`. Same MCP evidence-search tool accepts an optional
+  exact signed corpus request. Card 4.0.0/protocol 1.0 supports patient delegation
+  schema 1.0.0 and reference 2.0.0. Reference task contains public catalog labels,
+  configuration and opaque scope IDs, no chart/notes. Harness mediates actual
+  MCP at INPUT_REQUIRED and validates the returned artifact against those results.
+- UI: `apps/frontend/src/workbench/reference.tsx`; checkbox in assistant,
+  exact-source/version/path/review inspector. Full interactive graph remains R7.
+- Tracked tests: backend `test_reference_retrieval.py`, `test_reference_workflow.py`,
+  existing patient/protocol/auth/harness tests; frontend `reference.test.tsx`.
 
-## Latest frontend slice — Milestone 22
+## Fresh verification and receipts
 
-Exactly four routes: Overview `/`, Patient Explorer `/patients`, Clinical
-Assistant `/assistant`, Knowledge & Operations `/operations`. Login gates all
-four, with in-memory sessions. UI reads actual imports, health, patients,
-FHIR-derived timeline, encounter-linked notes, provenance, graph JSON and runs.
-The assistant creates/starts `clinical_intelligence`, polls persisted states,
-shows evidence-linked output, original generation/model receipt, verifier flags,
-uncertainty, review history and real APPROVE/REJECT/REQUEST_REVISION actions.
-Revisions create linked new runs. Graph spatial layout is explicitly deferred;
-the bounded JSON inspector and agent/MCP/A2A trace are real.
+`var/reconciliation/r4-r5-20261203/` contains actual JUnit, model outputs,
+mode responses, preservation checks and browser reports; it is ignored local
+synthetic runtime output, not general telemetry.
 
-Core locations: `apps/frontend/src/workbench/*`, `api/client.ts`, generated
-`api/schema.ts`, `App.tsx`, `components/AppShell.tsx`, `styles.css` and Vite proxy.
-Shared domain DTOs remain in `packages/contracts`; clinical read types regenerate
-from local OpenAPI with `uv run python -m scripts.generate_ui_contracts`.
-All untrusted text renders escaped. Resource keys/abort guards isolate patient,
-run and filter responses. A real-browser unbound-fetch bug was fixed with a
-receiver regression test. `.env.example` uses same-origin `/api` by default.
+R0–R3 prerequisites were rechecked: 5 actual permitted NLM documents, 49 chunks,
+38 concepts, 4 candidate associations; 49 genuine MiniLM reference vectors;
+97 public graph nodes, 447 internal edges plus 8 scoped bridges, 96 actual
+cross-tier paths. Corpus assets were not modified. Unknown publication dates
+remain null; associations and applicability remain clinically unverified.
 
-See **DASHBOARD.md** for exact model/import/account/index setup, three terminal
-startup commands and four-screen walkthrough. Normal UI: `make backend`,
-`uv run mage-med-evidence-agent`, `make frontend`, then http://127.0.0.1:5173.
-Neo4j, cached MiniLM/FAISS and local cached Ollama are actual prerequisites.
-Sources remain inspectable when generation dependencies are unavailable.
+R4 real Neo4j/cached-model suite **26 passed**: all modes returned four items,
+graph-only eight paths, hybrid eighteen; vector-only has no graph paths.
+Final focused backend **44 passed / 3 explicitly deselected live gates**, new reference live gates passed separately; existing auth graph gate retains
+R2/R3 verification. Earlier broad regression **222 passed / 2 failed /
+3 skipped**; failed legacy hash expectations corrected and harness coverage
+rerun. Unit-inference protocol/failure/review run **30 passed**. Counts overlap.
 
-## Review semantics and retained work
+Actual final isolated reference workflow **1 passed, 171.60 s** with real models,
+MCP and independent A2A; actual patient-only regression also reached review.
+Normal operator reference workflow: **AWAITING_REVIEW**, 19 steps, 7 tools,
+74 events, three agents, six MCP calls, one A2A completion; twelve patient items,
+four NLM chunks and twelve actual graph paths. Qwen2.5:0.5b actual inference
+90.95 s, 1,161 input/544 output tokens, prompt `clinical-reference-synthesis-1.1.0`.
+Current-code canonical recheck preserved report identity and all sixteen sources.
+Real Chrome displayed exact excerpts/titles/citation anchors. No review decision.
 
-Review decisions append atomically to the immutable artifact ledger with
-reviewer identity, patient/run/review/report IDs, UTC time, comment and artifact
-digest. Original model output is preserved. APPROVE completes a research packet
-after source reverification; REJECT closes FAILED; REQUEST_REVISION closes the
-original and allows a fresh linked run. Identical replay is idempotent; conflicting
-replay/invalid transition denies. No decision medically validates a diagnosis or
-writes to the patient record. Backend code: auth.py, api_catalog.py,
-harness/service.py/store.py/routes.py and services/agent_harness/engine.py.
+Ruff lint/format, strict mypy (124 source files), frontend type/lint/11 tests/build/
+format checks passed. Exact commands and all failed attempts are in PROGRESS.md.
+Early prompt-1.0 drafts were rejected for citations/self-contradiction. Prompt
+1.1 constrains distinct known-rule pairs; verifier still rejects unsupported
+claims. A separate cross-rule-group bug was reproduced and fixed with regression.
+Small-model output can still fail; no guaranteed answer or clinical accuracy claim.
 
-The earlier genuine Qwen demonstration `177acb3b-f46f-551c-84ac-8e4df4f51c98`
-received an authenticated research APPROVE through the API, preserving sources
-and original artifacts. Evidence remains in `var/demo-qwen-20261201/`.
-`scripts/run_clinical_demo.py` still creates isolated synthetic storage and real
-protocol workers, downloads no model, and automatically submits no review.
+## Runtime and preservation
 
-## Verification and next session
+Activate installed tools with Process/Bypass then `. .\scripts\activate.ps1`.
+Normal ports: UI5173, API/MCP8000, A2A9001, Neo4j7687/7474, Ollama11434.
+Startup/API shapes and authorization are in MCP_A2A.md. Recheck current port
+owners and active workflows before restarting; services are session processes.
+Use isolated SQLite/graph/index roots for destructive tests, never operator data.
+The owned isolated graph17687 was stopped; normal services remain available.
 
-Final `UV_CACHE_DIR=/tmp/mage-med-uv make check` passed: formatting/lint, strict
-mypy (99 files), TypeScript, **470 Python passed / 3 skipped / 8 deselected**,
-**9 UI tests**, shared contracts and Vite build. Log `var/ui-quality-stable.log`.
-Skipped model-cache tests and deselected live gates are not counted as passed.
-New client/component tests use explicit doubles; real protocol/browser evidence
-is separate. Original auth/MCP tests use real accounts; legacy domain tests keep
-their explicit test-only auth fixture, not a production bypass.
+Reuse existing Neo4j config/auth and offline MiniLM cache. Ollama uses existing
+`var/ollama_models`, process-local operator home, cloud off. No dependencies or
+weights were installed. Private `.env` and `var/setup/local-admin-credentials.json`
+must never be printed/committed. Original eleven clinical/import table hashes,
+two patient indexes and two patient-only graph views remain unchanged, as do
+private settings, corpus assets, unrelated user work and historical evaluations.
+The original operator workflow is still pending; do not rerun/approve it blindly.
 
-Real browser acceptance passed with no doubles: run
-`f41d945d-9e43-50bf-b300-672d5f391dcf` reached AWAITING_REVIEW and then
-COMPLETED after a browser-submitted research APPROVE; one immutable review event
-and unchanged source fingerprint were confirmed. Final report/screenshots:
-`var/browser-smoke/8d612721-6689-4ec3-b602-df3eed53d4c8/`. Graph HTTP 200 and
-actual graph-table rows, all four routes, named controls/landmarks and 390-pixel
-overflow checks passed. Native graph temporal values initially broke the string
-API field: the existing scoped JSON query now uses Cypher `toString`.
-`test_graph_sync_live.py` validates the real projection against GraphView:
-**1 passed in 14.55 s**; graph plus real-account regressions **11 passed in
-16.32 s**. Final static checks, 9 UI tests and builds passed again after this
-bounded fix. Broad Python checks were not repeated unnecessarily.
-Owned test workers and isolated graph/model services were stopped; original host
-services were preserved. `uv run python -m scripts.browser_dashboard_smoke` creates an
-isolated synthetic database/account, uses Chrome CDP with real dependencies,
-submits an explicitly labeled automated research-test review and verifies history
-and unchanged sources. Reports/screenshots remain under ignored
-`var/browser-smoke/<uuid>/`. Do not edit frontend files during this test: Vite hot
-reload may intentionally clear its in-memory session. Prior interrupted runs and
-local graph prerequisite failures are recorded honestly in PROGRESS.md.
+## Next dependency and limits
 
-Next milestone 23 is MLflow/privacy-safe tracking. Do not recreate completed
-backend/auth/review/UI functionality. Continue to distinguish patient evidence
-from external guidelines, review acceptance from clinical validation, and real
-acceptance from isolated unit doubles. Keep model weights, secrets, runtime
-artifacts and real records out of Git.
+R6 runtime MLflow/general trace joins is OPEN: existing transport correlations
+are proven but do not satisfy runtime-wide tracking. R7 interactive graph,
+R8 final evaluation and R9 release remain OPEN with exact checklist acceptance.
+No work on these was authorized in this slice. Corpus is patient education,
+not comprehensive guidelines; entailment/applicability always need review.
+Cold graph/source reads and a transient status-GET disconnect occurred; the
+same workflow completed without model resubmission. Preserve failures/latencies.
+
+Retain earlier negative study: 111 observations, 108 measured / 2 failed /
+1 blocked, zero strict draft citation/source correspondence. Historical 304
+Python/9 frontend passes and 518 distinct outcomes are not fresh rerun counts.
+Core evaluation selects experiments 1,2,3,4,6; chest-X-ray is out of scope.
+No final evaluation, release or clinical-validation claim.

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mage_med_contracts.agents import AgentName
 from mage_med_contracts.harness import AgentTask, StepArtifact
+from mage_med_contracts.reference_evidence import ReferenceRetrievalRequest
 
 EVIDENCE_TOOLS = ("query_patient_knowledge_graph", "search_clinical_evidence")
 
@@ -26,7 +27,9 @@ class DelegationGrant(BaseModel):
 
 class EvidenceDelegation(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal["1.0.0"] = "1.0.0"
+    schema_version: Literal["1.0.0", "2.0.0"] = "1.0.0"
+    mode: Literal["patient", "reference"] = "patient"
+    reference_request: ReferenceRetrievalRequest | None = None
     phase: Literal["prepare", "execute"]
     task: AgentTask
     tool_artifacts: dict[str, StepArtifact] = Field(default_factory=dict)
@@ -48,10 +51,41 @@ class EvidenceDelegation(BaseModel):
             task.patient_id,
         }:
             raise ValueError("focus is outside patient scope")
-        expected = set(EVIDENCE_TOOLS) if self.phase == "execute" else set()
+        if self.mode == "reference":
+            if (
+                self.schema_version != "2.0.0"
+                or self.reference_request is None
+                or task.agent_input.query != self.reference_request.query
+                or task.agent_input.focus is not None
+            ):
+                raise ValueError("reference delegation requires a distinct minimized public query")
+        elif self.reference_request is not None or self.schema_version != "1.0.0":
+            raise ValueError("patient delegation cannot carry reference mode metadata")
+        expected = (
+            ({EVIDENCE_TOOLS[1]} if self.mode == "reference" else set(EVIDENCE_TOOLS))
+            if self.phase == "execute"
+            else set()
+        )
         if set(self.tool_artifacts) != expected:
             raise ValueError("delegation tools do not match the fixed capability")
         for artifact in self.tool_artifacts.values():
+            if self.mode == "reference":
+                response = artifact.reference_retrieval
+                if (
+                    artifact.evidence
+                    or artifact.claims
+                    or response is None
+                    or (
+                        response.request != self.reference_request
+                        or response.status != "available"
+                        or not response.results
+                    )
+                ):
+                    raise ValueError(
+                        "reference task accepts only authentic bounded reference context"
+                    )
+            elif artifact.reference_retrieval is not None:
+                raise ValueError("patient-only delegation cannot carry reference artifacts")
             if (
                 len(artifact.evidence) > 8
                 or len(artifact.claims) > 8

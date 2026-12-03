@@ -2,6 +2,11 @@
 
 Date: 2026-11-27. Status: accepted by the user's explicit A2A implementation request.
 
+Recovery update 2026-12-03: [ADR 003](ADR_003_REFERENCE_EVIDENCE.md) adds a distinct
+authorized reference mode using the same role/service. The original decision
+below remains the patient-mode history and compatibility boundary; its statements
+that reference work is pending refer to that original date.
+
 The latest request moves the existing Medical Evidence Agent into a separately
 started A2A service, retaining Clinical Context and Verification inside the main
 backend. It explicitly permits the existing MCP boundary and requires patient

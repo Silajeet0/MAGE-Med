@@ -115,3 +115,138 @@ def test_real_fhir_text_projection_is_idempotent_scoped_and_traceable(
         )
         driver.close()
         engine.dispose()
+
+
+def test_shared_concept_graph_views_never_expose_another_patients_provenance(tmp_path):
+    """Real projections with shared codes and disjoint patient source artifacts."""
+    if os.getenv("MAGE_MED_RUN_NEO4J_SMOKE") != "1":
+        pytest.skip("requires explicitly enabled isolated Neo4j")
+    from uuid import uuid4
+
+    from embedding_helpers import make_engine
+    from mage_med_backend.config import Settings
+    from mage_med_backend.retrieval.store import RetrievalStore
+
+    namespace = uuid4().hex
+    engine, scope = make_engine(tmp_path, dataset_id="provenance-a-" + namespace)
+    import json
+
+    original = FIXTURE.read_bytes()
+    original_id = next(
+        e["resource"]["id"]
+        for e in json.loads(original)["entry"]
+        if e["resource"]["resourceType"] == "Patient"
+    )
+    other = FhirImportService(engine, max_bytes=1048576).import_bytes(
+        original.replace(original_id.encode(), str(uuid4()).encode()),
+        original_filename=FIXTURE.name,
+        source_locator="synthetic://scope-b",
+        dataset_id="provenance-b-" + namespace,
+        synthetic_seed=20261123,
+    )
+    second = next(r.normalized_id for r in other.resources if r.resource_type == "Patient")
+    assert second is not None and second != scope.patient_id
+    settings = Settings()
+    driver = create_neo4j_driver(
+        uri=settings.neo4j_uri,
+        username=settings.neo4j_username,
+        password=settings.neo4j_password,
+        timeout_seconds=5,
+    )
+    repository = Neo4jGraphRepository(driver, database=settings.neo4j_database)
+    try:
+        GraphSyncService(engine, repository).synchronize(patient_id=scope.patient_id)
+        GraphSyncService(engine, repository).synchronize(patient_id=second)
+        for patient in (scope.patient_id, second):
+            allowed = {
+                str(e.source.source_artifact_id)
+                for e in RetrievalStore(engine).snapshot(patient).evidence.values()
+            }
+            graph = repository.get_graph_json(patient)
+            assert graph["nodes"] and graph["links"]
+            assert len(graph["nodes"]) == len({n["id"] for n in graph["nodes"]})
+            assert all(n["source_artifact_id"] in allowed for n in graph["nodes"])
+            assert all(n["id"] in allowed for n in graph["nodes"] if n["kind"] == "SourceArtifact")
+            neighbors = repository.get_patient_neighborhood(patient)
+            assert all(n["source_artifact_id"] in allowed for n in neighbors)
+    finally:
+        for patient in (scope.patient_id, second):
+            driver.execute_query(
+                "MATCH (n:TemporalPatientTier {patient_id:$p}) DETACH DELETE n",
+                p=str(patient),
+                database_=settings.neo4j_database,
+            )
+        driver.close()
+        engine.dispose()
+
+
+def test_shared_bundle_does_not_expose_another_patients_only_concept(tmp_path):
+    if os.getenv("MAGE_MED_RUN_NEO4J_SMOKE") != "1":
+        pytest.skip("requires explicitly enabled isolated Neo4j")
+    import copy
+    import json
+    from uuid import uuid4
+
+    from mage_med_backend.config import Settings
+
+    document = json.loads(FIXTURE.read_bytes())
+    other_patient = copy.deepcopy(
+        next(e["resource"] for e in document["entry"] if e["resource"]["resourceType"] == "Patient")
+    )
+    other_patient["id"] = "synthetic-scope-b"
+    condition = copy.deepcopy(
+        next(
+            e["resource"] for e in document["entry"] if e["resource"]["resourceType"] == "Condition"
+        )
+    )
+    condition.update(
+        id="synthetic-scope-b-condition",
+        subject={"reference": "Patient/synthetic-scope-b"},
+        code={"coding": [{"system": "urn:mage-med:synthetic-scope", "code": "scope-only-b"}]},
+    )
+    condition.pop("encounter", None)
+    document["entry"].extend([{"resource": other_patient}, {"resource": condition}])
+    database_url = "sqlite:///" + (tmp_path / "shared.sqlite").as_posix()
+    config = Config(ROOT / "apps/backend/alembic.ini")
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "head")
+    engine = create_sqlite_engine(database_url)
+    report = FhirImportService(engine, max_bytes=1048576).import_bytes(
+        json.dumps(document).encode(),
+        original_filename="shared-synthetic.json",
+        source_locator="synthetic://shared-scope",
+        dataset_id="shared-scope-" + uuid4().hex,
+        synthetic_seed=20261123,
+    )
+    patients = [r.normalized_id for r in report.resources if r.resource_type == "Patient"]
+    assert len(patients) == 2
+    settings = Settings()
+    driver = create_neo4j_driver(
+        uri=settings.neo4j_uri,
+        username=settings.neo4j_username,
+        password=settings.neo4j_password,
+        timeout_seconds=5,
+    )
+    repository = Neo4jGraphRepository(driver, database=settings.neo4j_database)
+    service = GraphSyncService(engine, repository)
+    try:
+        for patient in patients:
+            service.synchronize(patient_id=patient)
+        projection, _, _ = service.build_projection(patient_id=patients[1])
+        private = next(
+            str(n.id)
+            for n in projection.nodes.values()
+            if n.properties.get("code") == "scope-only-b"
+        )
+        assert private not in {n["id"] for n in repository.get_graph_json(patients[0])["nodes"]}
+        assert private not in {n["id"] for n in repository.get_patient_neighborhood(patients[0])}
+        assert private in {n["id"] for n in repository.get_graph_json(patients[1])["nodes"]}
+    finally:
+        for patient in patients:
+            driver.execute_query(
+                "MATCH (n:TemporalPatientTier {patient_id:$p}) DETACH DELETE n",
+                p=str(patient),
+                database_=settings.neo4j_database,
+            )
+        driver.close()
+        engine.dispose()

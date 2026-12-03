@@ -139,7 +139,8 @@ def test_v1_empty_input_workflow_idempotency_hash_remains_compatible(
             "patient": str(patient),
             "actor": "unit",
             "request": packet.model_dump(
-                mode="json", exclude={"agent_input", "clinician_question", "revision_of"}
+                mode="json",
+                exclude={"agent_input", "clinician_question", "revision_of", "reference_options"},
             ),
             "policy": definition.policy.model_dump(mode="json"),
             "definition_sha256": definition.fingerprint(),

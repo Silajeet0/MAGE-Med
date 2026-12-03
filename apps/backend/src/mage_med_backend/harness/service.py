@@ -39,7 +39,8 @@ from mage_med_contracts.harness import (
     WorkflowState,
 )
 from mage_med_contracts.mcp import EvidenceToolInput, McpToolName, PatientToolInput
-from mage_med_contracts.retrieval import RetrievedEvidence
+from mage_med_contracts.reference_evidence import ReferenceRetrievalRequest
+from mage_med_contracts.retrieval import RetrievedEvidence, boundary
 from mage_med_contracts.verification import (
     EvidenceReference,
     VerificationClaim,
@@ -47,6 +48,7 @@ from mage_med_contracts.verification import (
     VerificationReport,
     VerificationRequest,
 )
+from mage_med_ingestion.reference_corpus import CorpusError
 from mage_med_mcp.security import CapabilitySigner, McpBoundaryError
 from pydantic import SecretStr
 from sqlalchemy import Engine
@@ -57,10 +59,16 @@ from mage_med_backend.generation.service import SynthesisService
 from mage_med_backend.harness.intelligence import IntelligenceOperations
 from mage_med_backend.harness.store import SqliteWorkflowStore
 from mage_med_backend.persistence.models import PatientRecord
+from mage_med_backend.reference.graph import literal_match
+from mage_med_backend.reference.retrieval import ReferenceAccessDenied, ReferenceRetrievalService
+from mage_med_backend.reference.service import corpus_key, entity_id
+from mage_med_backend.reference.verification import ReferenceVerifier
+from mage_med_backend.retrieval.service import searchable
 from mage_med_backend.retrieval.store import PatientSnapshot, RetrievalStore
 from mage_med_backend.verification.service import VerificationService
 
 NAMESPACE = UUID("1180fcea-71b2-47ed-9495-4f6528f109a4")
+CLINICAL_INTELLIGENCE_VERSION = "1.1.0"
 
 
 @secured_service
@@ -80,8 +88,13 @@ class HarnessService:
         a2a_timeout_seconds: float = 60,
         synthesis: SynthesisService | None = None,
         clinical_policy: ExecutionPolicy | None = None,
+        reference_retrieval: ReferenceRetrievalService | None = None,
     ) -> None:
         self.engine, self.sources, self.verification = engine, sources, verification
+        self.reference_retrieval = reference_retrieval
+        self.reference_verifier = (
+            ReferenceVerifier(reference_retrieval, sources) if reference_retrieval else None
+        )
         self.store = SqliteWorkflowStore(engine, self._snapshot)
         self.registry = Registry()
 
@@ -151,7 +164,10 @@ class HarnessService:
         )
 
         async def remote_evidence(task: AgentTask, access: AgentAccess) -> AgentResult:
-            return await self.a2a_client.delegate(task, access)
+            context = self.store.get(task.patient_id, task.workflow_id).context
+            return await self.a2a_client.delegate(
+                task, access, reference_request=context.reference_request
+            )
 
         for role, handler in (
             (AgentName.CONTEXT, clinical_context),
@@ -203,7 +219,9 @@ class HarnessService:
                 policy=agent_policy,
             )
         )
-        operations = IntelligenceOperations(self.store, self._snapshot, synthesis)
+        operations = IntelligenceOperations(
+            self.store, self._snapshot, synthesis, self.reference_verifier
+        )
         self.registry.register_operation(
             OperationName.SYNTHESIZE, WorkflowOperation(operations.generate, uses_model=True)
         )
@@ -213,7 +231,7 @@ class HarnessService:
         self.registry.register_workflow(
             WorkflowDefinition(
                 name="clinical_intelligence",
-                version="1.1.0",
+                version=CLINICAL_INTELLIGENCE_VERSION,
                 steps=(
                     WorkflowStep("clinical-context", agent=AgentName.CONTEXT),
                     WorkflowStep("patient-graph", tool=ToolName.MCP_GRAPH),
@@ -234,10 +252,47 @@ class HarnessService:
             )
         )
 
+        original = self.registry.workflows["clinical_intelligence"]
+        self.registry.register_workflow(
+            WorkflowDefinition(
+                name="clinical_intelligence_reference",
+                version="1.0.0",
+                steps=(
+                    WorkflowStep("clinical-context", agent=AgentName.CONTEXT),
+                    WorkflowStep("patient-graph", tool=ToolName.MCP_GRAPH),
+                    WorkflowStep("patient-hybrid", tool=ToolName.MCP_EVIDENCE),
+                    WorkflowStep("reference-evidence", agent=AgentName.MEDICAL_EVIDENCE),
+                    WorkflowStep("clinical-synthesis", operation=OperationName.SYNTHESIZE),
+                    WorkflowStep("verification", agent=AgentName.VERIFICATION),
+                    WorkflowStep("review-packet", operation=OperationName.COMPOSE),
+                ),
+                permissions=(
+                    *(
+                        p
+                        for p in original.permissions
+                        if not (
+                            p.agent == AgentName.MEDICAL_EVIDENCE and p.tool == ToolName.MCP_GRAPH
+                        )
+                    ),
+                    ToolPermission(tool=ToolName.MCP_EVIDENCE, max_calls=1),
+                ),
+                policy=original.policy,
+            )
+        )
+
     def _mcp_adapter(self, tool: McpToolName) -> ToolHandler:
         async def read(context: WorkflowContext) -> StepArtifact:
             state = self.store.get(context.patient_id, context.workflow_id)
-            if state.workflow_name == "clinical_intelligence" and state.next_step == 1:
+            intelligence = state.workflow_name in {
+                "clinical_intelligence",
+                "clinical_intelligence_reference",
+            }
+            definition = self.registry.definition(state.workflow_name, state.workflow_version)
+            reference_step = (
+                context.reference_request is not None
+                and definition.steps[state.next_step].step_id == "reference-evidence"
+            )
+            if intelligence and state.next_step == 1:
                 prior = self.store.artifacts(context.patient_id, context.workflow_id)
                 if not any(item.content for artifact in prior for item in artifact.evidence):
                     raise HarnessError("missing_notes")
@@ -247,6 +302,12 @@ class HarnessService:
                     raise HarnessError("missing_structured_history")
             arguments = (
                 EvidenceToolInput(
+                    patient_id=context.patient_id,
+                    query=context.reference_request.query,
+                    reference_request=context.reference_request,
+                )
+                if reference_step and context.reference_request is not None
+                else EvidenceToolInput(
                     patient_id=context.patient_id,
                     query=context.agent_input.query,
                     date_to=context.as_of,
@@ -258,10 +319,15 @@ class HarnessService:
                 output = await self.mcp_client.invoke(context, tool, arguments)
             except McpBoundaryError as exc:
                 raise HarnessError(exc.code) from None
-            if state.workflow_name == "clinical_intelligence" and tool in {
-                McpToolName.GRAPH,
-                McpToolName.EVIDENCE,
-            }:
+            if (
+                intelligence
+                and not reference_step
+                and tool
+                in {
+                    McpToolName.GRAPH,
+                    McpToolName.EVIDENCE,
+                }
+            ):
                 if not any(item.graph_relationships for item in output.evidence):
                     raise HarnessError("empty_patient_graph")
                 if tool == McpToolName.EVIDENCE and not any(
@@ -269,12 +335,14 @@ class HarnessService:
                 ):
                     raise HarnessError("no_vector_evidence")
             prefix = (
-                "clinical-patient-graph"
-                if state.workflow_name == "clinical_intelligence" and state.next_step == 1
-                else tool.value
+                "clinical-patient-graph" if intelligence and state.next_step == 1 else tool.value
             )
             artifact = self._artifact(output.evidence, prefix=prefix)
-            return StepArtifact(**artifact.model_dump(exclude={"mcp_output"}), mcp_output=output)
+            return StepArtifact(
+                **artifact.model_dump(exclude={"mcp_output", "reference_retrieval"}),
+                mcp_output=output,
+                reference_retrieval=output.reference_retrieval,
+            )
 
         return read
 
@@ -324,6 +392,7 @@ class HarnessService:
             claims=list(claims.values()),
         )
         report = self.verification.verify(context.patient_id, request)
+        report = self._with_reference_report(context, previous, report)
         available = {
             source.evidence_id for source in report.sources if source.status == "available"
         }
@@ -365,6 +434,8 @@ class HarnessService:
         identity = f"{patient_id}:{actor_id}:{request.idempotency_key}"
         workflow_id = uuid5(NAMESPACE, identity)
         request_payload = request.model_dump(mode="json")
+        if request.reference_options is None:
+            request_payload.pop("reference_options")
         if request.revision_of is None:
             request_payload.pop("revision_of")
         if request.clinician_question is None:
@@ -409,9 +480,53 @@ class HarnessService:
                 item.synthetic for item in snapshot.evidence.values()
             )
         now = datetime.now(UTC)
+        reference_request = None
+        if request.reference_options is not None:
+            reference = self.reference_retrieval
+            if reference is None:
+                raise HarnessError("reference_unavailable")
+            try:
+                reference.authorize(request.reference_options)
+                corpus = reference.corpus.load(
+                    request.reference_options.corpus_id, request.reference_options.corpus_version
+                )
+            except ReferenceAccessDenied:
+                raise HarnessError("reference_scope_denied") from None
+            except CorpusError:
+                raise HarnessError("reference_unavailable") from None
+            key = corpus_key(
+                corpus.package.manifest.corpus_id, corpus.package.manifest.corpus_version
+            )
+            # Only published catalog labels cross A2A; no raw question or private chart text.
+            query_concepts = [
+                c
+                for c in corpus.package.concepts
+                if literal_match(request.agent_input.query, [c.label, *c.aliases])
+            ]
+            patient_text = " ".join(
+                searchable(i)
+                for i in snapshot.evidence.values()
+                if i.timestamp is None or boundary(i.timestamp) <= request.as_of
+            )
+            matching = query_concepts or [
+                c
+                for c in corpus.package.concepts
+                if literal_match(patient_text, [c.label, *c.aliases])
+            ]
+            matching = matching[:8]
+            if not matching:
+                raise HarnessError("no_reference_concepts")
+            reference_request = ReferenceRetrievalRequest(
+                corpus_id=request.reference_options.corpus_id,
+                corpus_version=request.reference_options.corpus_version,
+                mode=request.reference_options.mode,
+                query=" ".join(c.label for c in matching)[:512],
+                concept_ids=[entity_id(key, "concept", c.concept_id) for c in matching],
+            )
         return self.store.create(
             WorkflowState(
                 context=WorkflowContext(
+                    reference_request=reference_request,
                     workflow_id=workflow_id,
                     patient_id=patient_id,
                     trace_id=uuid4(),
@@ -447,6 +562,7 @@ class HarnessService:
                     actual = self.verification.verify(
                         context.patient_id, artifact.verification_request
                     )
+                    actual = self._with_reference_report(context, artifacts, actual)
                     if actual != artifact.verification_report:
                         raise HarnessError("inconsistent_evidence")
                     if actual.reference_integrity != "passed":
@@ -475,7 +591,47 @@ class HarnessService:
                 claims=claims,
             )
             report = self.verification.verify(context.patient_id, request)
+            report = self._with_reference_report(context, artifacts, report)
             self._snapshot(context)
             return report
 
         return await asyncio.to_thread(verify)
+
+    def _with_reference_report(
+        self, context: WorkflowContext, artifacts: list[StepArtifact], report: VerificationReport
+    ) -> VerificationReport:
+        responses = [a.reference_retrieval for a in artifacts if a.reference_retrieval is not None]
+        if not responses:
+            return report
+        if (
+            context.reference_request is None
+            or self.reference_verifier is None
+            or any(r.request != context.reference_request for r in responses)
+        ):
+            raise HarnessError("inconsistent_evidence")
+        if any(r != responses[0] for r in responses[1:]):
+            raise HarnessError("inconsistent_evidence")
+        patients = {i.evidence_id: i for a in artifacts for i in a.evidence}
+        analysis = next(
+            (
+                a.synthesis.reference_analysis
+                for a in artifacts
+                if a.synthesis is not None and a.synthesis.reference_analysis is not None
+            ),
+            None,
+        )
+        reference_report = self.reference_verifier.verify(
+            context.patient_id, list(patients.values()), responses[0], analysis, as_of=context.as_of
+        )
+        return report.model_copy(
+            update={
+                "reference_report": reference_report,
+                "report_id": uuid5(report.report_id, str(reference_report.report_id)),
+                "reference_integrity": "failed"
+                if reference_report.reference_integrity == "failed"
+                else report.reference_integrity,
+                "outcome": "rejected"
+                if reference_report.reference_integrity == "failed"
+                else report.outcome,
+            }
+        )

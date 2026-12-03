@@ -124,6 +124,20 @@ try {
   await call("Page.navigate", { url: config.url });
   stage = "login";
   await wait(`document.querySelector('input[name=username]')!==null`);
+  // Delay an authentic response later to exercise stale-response guards.
+  // Neither the request nor response body is replaced with fixture data.
+  await evaluate(`(()=>{
+    const nativeFetch=window.fetch.bind(window);
+    window.__delayPatient='';window.__responseDelayed=false;
+    window.fetch=async(...args)=>{
+      const response=await nativeFetch(...args);
+      if(window.__delayPatient && String(args[0]).includes('/patients/'+window.__delayPatient+'/notes')){
+        window.__responseDelayed=true;
+        await new Promise(resolve=>setTimeout(resolve,700));
+      }
+      return response;
+    };
+  })()`);
   stage = "login_submit";
   await fill('input[name="username"]', config.username);
   await fill('input[name="password"]', config.password);
@@ -151,6 +165,47 @@ try {
     `${config.directory}/patient-explorer.png`,
     Buffer.from(screenshot.data, "base64"),
   );
+  if (config.foreignPatient) {
+    stage = "patient_isolation";
+    const selectPatient = async (patient) => evaluate(
+      `(()=>{const e=document.querySelector('select[aria-label=Patient]');e.value=${JSON.stringify(patient)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`
+    );
+    await selectPatient(config.foreignPatient);
+    await wait(text(config.foreignPatient));
+    await wait(text("No records in this scope"));
+    if (await evaluate("document.querySelector('.note-content pre')!==null || document.querySelector('.timeline-entry')!==null"))
+      throw new Error("patient_switch_retained_source_data");
+    await evaluate(`window.__delayPatient=${JSON.stringify(config.patient)};window.__responseDelayed=false`);
+    await selectPatient(config.patient);
+    await wait("window.__responseDelayed===true");
+    await selectPatient(config.foreignPatient);
+    await delay(1000);
+    await wait(text(config.foreignPatient));
+    if (await evaluate("document.querySelector('.note-content pre')!==null || document.querySelector('.timeline-entry')!==null || document.body.textContent.includes('HbA1c')"))
+      throw new Error("delayed_response_cross_patient_leak");
+    await evaluate("window.__delayPatient=''");
+    await selectPatient(config.patient);
+    await wait("document.querySelector('button.note-button')!==null");
+    await click("button.note-button");
+    await wait("document.querySelector('.note-content pre')!==null");
+    stage = "api_authorization";
+    const scopeResult = await evaluate(`(async()=>{
+      const login=await fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:${JSON.stringify(config.restrictedUsername)},password:${JSON.stringify(config.password)}})});
+      const token=(await login.json()).access_token;
+      const foreign=${JSON.stringify(config.foreignPatient)};
+      const headers={Authorization:'Bearer '+token,'X-Patient-Scope':foreign};
+      const denied=await fetch('/api/v1/patients/'+foreign+'/notes',{headers});
+      const deniedBody=await denied.text();
+      const unauthenticated=await fetch('/api/v1/patients');
+      const listed=await fetch('/api/v1/patients',{headers:{Authorization:'Bearer '+token}});
+      const patients=await listed.json();
+      return {denied:denied.status,unauthenticated:unauthenticated.status,
+        foreignListed:patients.items?.some(p=>p.patient_id===foreign),
+        leakedForeignName:deniedBody.includes('UI_ISOLATION')};
+    })()`);
+    if (scopeResult.denied !== 403 || scopeResult.unauthenticated !== 401 || scopeResult.foreignListed || scopeResult.leakedForeignName)
+      throw new Error("browser_api_patient_scope_failed");
+  }
   stage = "workflow";
   await click('a[href="/assistant"]');
   await wait(
@@ -166,6 +221,12 @@ try {
   await wait(text("AWAITING_REVIEW"), 620000);
   stage = "review";
   await wait(text("Evidence-linked synthesis"));
+  stage = "evidence_navigation";
+  await wait("document.querySelector('a[href^=\"#evidence-\"]')!==null");
+  await click('a[href^="#evidence-"]');
+  if (!(await evaluate("!!document.getElementById(decodeURIComponent(location.hash.slice(1)))")))
+    throw new Error("evidence_link_target_missing");
+  stage = "review";
   await accessible();
   const assistant = await call("Page.captureScreenshot", { format: "png" });
   await writeFile(
@@ -223,6 +284,9 @@ try {
       workflow: "clinical_intelligence",
       review: "APPROVE",
       routes_visited: 4,
+      patient_isolation: config.foreignPatient ? "actual_switch_and_delayed_response" : "not_run",
+      api_scope: config.foreignPatient ? "actual_401_403_and_filtered_listing" : "not_run",
+      evidence_navigation: "resolved_actual_anchor",
       mobile_width: 390,
       horizontal_overflow: false,
       accessibility: "chrome_ax_named_controls_and_page_landmarks",

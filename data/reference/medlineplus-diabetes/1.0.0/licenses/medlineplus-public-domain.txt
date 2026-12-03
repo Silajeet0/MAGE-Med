@@ -1,0 +1,13 @@
+Source: MedlinePlus, National Library of Medicine.
+Permission URL: https://medlineplus.gov/about/using/usingcontent/
+Accessed: 2026-12-03.
+License identifier: LicenseRef-NLM-Public-Domain (a local identifier, not CC0).
+NLM identifies its medical test information as public-domain federal-government work.
+Its policy permits reproduction and redistribution and requests attribution.
+Only NLM-authored medical-test body sections are included. Navigation, logos,
+images and third-party linked content and reference lists are excluded.
+No endorsement by NLM/NIH is implied. These snapshots are research reference
+material, not independently verified clinical recommendations or current guidelines.
+Publication dates are unknown; displayed last-update dates are stored separately.
+The policy page itself was downloaded and inspected; checksum follows.
+Policy HTML SHA256: 4f33a5a9e1f5c90d62f66b990e02063ba07209dba19db8f36d86e0dbf22ee491

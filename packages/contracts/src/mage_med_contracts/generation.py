@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from mage_med_contracts.reference_workflow import ReferenceAnalysis, UnifiedEvidencePackage
 from mage_med_contracts.retrieval import ClinicalTimestamp, RetrievalRequest, RetrievedEvidence
 from mage_med_contracts.verification import VerificationReport
 
@@ -105,6 +106,9 @@ class GenerationMetrics(GenerationContract):
 
 
 class SynthesisResponse(GenerationContract):
+    reference_context_evidence_ids: list[str] = Field(default_factory=list, max_length=8)
+    reference_analysis: ReferenceAnalysis | None = None
+    evidence_package: UnifiedEvidencePackage | None = None
     schema_version: Literal["1.0.0"] = "1.0.0"
     run_id: UUID
     patient_id: UUID

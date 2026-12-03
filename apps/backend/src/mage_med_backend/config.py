@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     embedding_max_sources: int = Field(default=2048, ge=1, le=4096)
     retrieval_max_records: int = Field(default=2048, ge=1, le=10000)
     retrieval_graph_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    # Explicit public-corpus read authorization; no wildcard or patient data.
+    reference_allowed_corpora: set[str] = Field(
+        default_factory=lambda: {"medlineplus-diabetes@1.0.0"}
+    )
     ollama_base_url: str = "http://127.0.0.1:11434"
     llm_model: str = "qwen2.5:0.5b"
     llm_model_digest: str | None = None

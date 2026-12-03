@@ -14,6 +14,7 @@ from mage_med_contracts.mcp import (
     McpToolOutput,
     PatientToolInput,
 )
+from mage_med_contracts.reference_evidence import CorpusScope
 from mage_med_mcp.security import CapabilitySigner, McpBoundaryError, local_endpoint
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
@@ -98,6 +99,13 @@ class HarnessMcpClient:
         ):
             raise McpBoundaryError("mcp_tool_denied")
         return McpGrant(
+            corpus_scope=CorpusScope(
+                corpus_id=context.reference_request.corpus_id,
+                corpus_version=context.reference_request.corpus_version,
+            )
+            if context.reference_request is not None
+            and definition.steps[state.next_step].step_id == "reference-evidence"
+            else None,
             workflow_id=context.workflow_id,
             patient_id=context.patient_id,
             trace_id=context.trace_id,
@@ -119,6 +127,11 @@ class HarnessMcpClient:
             if arguments.patient_id != context.patient_id:
                 raise McpBoundaryError("mcp_scope_denied")
             grant = self.grant(context, tool)  # Deny before touching the network.
+            reference = getattr(arguments, "reference_request", None)
+            if reference is not None and (
+                grant.corpus_scope is None or reference != context.reference_request
+            ):
+                raise McpBoundaryError("mcp_scope_denied")
             token = self.signer.sign(grant)
             deadline = asyncio.timeout(self.timeout_seconds)
             async with deadline:
@@ -185,6 +198,10 @@ class HarnessMcpClient:
                             or output.trace_id != context.trace_id
                             or output.source_snapshot_sha256 != context.source_snapshot_sha256
                             or output.synthetic != context.synthetic
+                        ):
+                            raise McpBoundaryError("mcp_invalid_result")
+                        if output.reference_retrieval is not None and (
+                            reference is None or output.reference_retrieval.request != reference
                         ):
                             raise McpBoundaryError("mcp_invalid_result")
                         self.grant(

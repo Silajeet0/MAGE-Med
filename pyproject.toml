@@ -32,6 +32,7 @@ members = [
 ]
 
 [tool.uv.sources]
+mage-med-backend = { workspace = true }
 mage-med-contracts = { workspace = true }
 mage-med-ingestion = { workspace = true }
 mage-med-knowledge-graph = { workspace = true }
