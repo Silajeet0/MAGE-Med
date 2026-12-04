@@ -314,12 +314,44 @@ async def run(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=("historical", "r8"), default="historical")
+    parser.add_argument("--r8-experiments", nargs="+", choices=list("ABCDEFG"))
+    parser.add_argument("--r8-correct-graph", type=Path, metavar="SOURCE_STUDY")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--experiments", nargs="+", type=int, choices=range(1, 7))
     parser.add_argument("--repeats", type=int)
     parser.add_argument("--tracking-db", type=Path)
     args = parser.parse_args()
+    if args.r8_correct_graph:
+        from mage_med_evaluation.r8_correction import correct_study
+
+        if (
+            args.suite != "r8"
+            or not args.output
+            or any(
+                (args.live, args.r8_experiments, args.experiments, args.tracking_db, args.repeats)
+            )
+        ):
+            parser.error("correction needs --suite r8 and fresh --output; no execution options")
+        result = correct_study(args.r8_correct_graph, args.output)
+        print(json.dumps(result))
+        raise SystemExit(0 if result["status"] == "run" else 1)
+    if args.suite == "r8":
+        from mage_med_evaluation.r8_models import StudySettings
+        from mage_med_evaluation.r8_runner import run_study
+
+        if args.experiments or args.tracking_db:
+            parser.error("R8 uses A-G and a new tracking database inside its output directory")
+        study = StudySettings(
+            run_live=args.live,
+            experiments=args.r8_experiments or list("ABCDEFG"),
+            repeats=args.repeats if args.repeats is not None else 1,
+        )
+        output = args.output or ROOT / "var/evaluation/r8" / str(uuid4())
+        result = asyncio.run(run_study(output, study))
+        print(json.dumps(result))
+        raise SystemExit(0 if result["status"] == "run" else 1)
     manifest, _ = load_benchmark(ROOT / "data/synthetic/research_evaluation/v1", ROOT)
     settings = manifest.fixed_settings.model_copy(
         update={

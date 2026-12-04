@@ -23,6 +23,10 @@ def tracking_paths(monkeypatch, tmp_path):
     monkeypatch.setenv("MAGE_MED_RUNTIME_TRACKING_ENABLED", "true")
     monkeypatch.setenv("MAGE_MED_RUNTIME_MLFLOW_DATABASE", str(tmp_path / "tracking.db"))
     monkeypatch.setenv("MAGE_MED_RUNTIME_MLFLOW_ARTIFACTS", str(tmp_path / "mlflow-artifacts"))
+    # SDK/schema startup is a separate prerequisite, not delivery latency. Cold
+    # initialization exceeded the 45s delivery assertion on Windows and leaked
+    # unfinished work into the next Alembic fixture. R8 records startup separately.
+    local_client(tmp_path / "tracking.db", tmp_path / "mlflow-artifacts")
 
 
 async def settled(ops, patient, workflow, expected="recorded"):

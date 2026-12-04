@@ -1,6 +1,18 @@
 # MAGE-Med implementation plan — capability reconciliation
 
-## Current authority and execution order — 2026-12-03
+## Current authority - R8, 2026-12-04
+
+The latest user request authorizes **R8 only**, superseding the dated R7 and
+older experiment-selection instructions below. R8 executed302 measured A-G
+observations with actual local dependencies,protocols and MLflow; a separate
+2.0.2 analysis corrects graph diagnostics without new model executions. See
+EVALUATION_RESULTS.md and the dated audit/progress addenda for exact findings,
+commands,failed pilot,limits and preserved historical negative results. No
+clinical accuracy/superiority or release claim. **Stop after R8; R9 remains
+unrun and requires its own requested acceptance.** Use `--suite r8` and fresh
+outputs; do not rerun the old imaging-inclusive experimental suite.
+
+## Historical authority and execution order — 2026-12-03
 
 The [reconciliation audit](RECONCILIATION_AUDIT.md) is the authoritative
 capability assessment, with dated R0–R7 recovery results in its addenda. The user's subsequent recovery requests supersede replay

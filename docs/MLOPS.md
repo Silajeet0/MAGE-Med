@@ -1,5 +1,17 @@
 # Local operational MLflow — recovery R6
 
+R8 dated execution/results are in [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md)
+and [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md). The new A-G study
+reuses this local client with a fresh study-tracking.sqlite/artifact directory,
+302 actual study runs and two real governed execution runs plus one explicit
+synthetic-test review run. A separate2.0.2 analysis records302 derived rows for
+a graph diagnostic correction; these are not new experimental samples. It
+retains source-study hashes and original run references. Old studies/runtime
+stores are not reset. Only fixed public labels,numeric metrics,hashed case IDs
+and typed allowlisted recipes enter study telemetry; private source/draft
+receipts stay outside it. Production and raw-study generation settings remain
+distinct; use runtime lineage for production prompt/workflow versions.
+
 Routine API workflows extend the existing evaluation tracking boundary. There is
 one local MLflow implementation, no autologging, formal model registry, training,
 hosted inference, collector or new monitoring service. Evaluation experiments

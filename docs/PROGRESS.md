@@ -4,8 +4,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current milestone | Recovery R7 — interactive graph, evidence and execution visualization |
-| Status | R7 verified for the bounded synthetic workflow and scoped graph. Ready for R8; stop after R7. R8/R9 remain open. |
+| Current milestone | R8 final two-modality research evaluation - 2026-12-04, original Windows machine |
+| Status | R8 implemented/executed:302 measured observations,302 MLflow records; separate2.0.2 diagnostic correction. Negative raw-generation/retrieval findings preserved. Ready for requested R9 acceptance; no release performed. |
 | Application | Authenticated FastAPI and React; preserved patient-only mode plus opt-in reference mode |
 | Persistence | SQLite `0010_workflow_tracking`; canonical clinical/reference records preserved; request joins and delivery markers extend the existing ledger |
 | Knowledge graph | Existing patient/reference projections reused; actual reference paths, four-channel fusion and source-checked mixed evidence |
@@ -17,6 +17,142 @@ The single current capability/acceptance checklist is
 [CAPABILITY_CHECKLIST.md](CAPABILITY_CHECKLIST.md), based on the authoritative
 [2026-12-03 audit](RECONCILIATION_AUDIT.md). Older dated entries and the original
 milestone history below are preserved evidence, not current completion status.
+
+## R8 - final research evaluation, 2026-12-04
+
+The user's R8 A-G request supersedes older evaluation/Prompt24 and stop-after-R7
+instructions. R0-R7 were inspected, not reimplemented. Scope remains exactly two
+patient modalities, separate public references, three agents, no training,
+hosted patient inference or clinical actions. All data synthetic/public reference.
+Current Git HEAD21963decbe928f7514a5c2371a69225a5faf89ba; no merge conflicts,
+commit, push or release. Entry documentation/private artifacts preserved.
+
+Extended the existing evaluation CLI/metrics/verifiers/tracking/reports with
+r8_*.py, source-supported v2 fixtures/generator and focused tests. No production
+module rewrite or dependency/lock changes. Fresh isolated SQLite/index/tracking
+and disposable Neo4j27687 protected operator data. Mandatory local models,
+retrievals and real MCP/A2A were actually exercised; no mocked live acceptance.
+
+**302 measured observations**, all RUN/recorded/read back in MLflow, across
+A54/B6/C12/D102/E107/F19/G2. RUN is experimental execution, including expected
+safe failure and invalid outputs, not successful clinical synthesis. Results:
+patient recall vector.65/graph.40/hybrid.50; reference1.00/.25/.75. Reference
+vectors add relevant public definitions, but six raw drafts/ten claims retain
+zero strict support. All ten rejected during matched verification (coverage0).
+Temporal wrong-window rate0 vs.4583;26 labeled invalid verifier candidates
+detected,zero control false rejections. Five genuine direct/A2A pairs identical,
+154.04ms mean overhead; four expected faults handled. Both full governed cases
+reached AWAITING_REVIEW, actual local LLM,six MCP calls/one A2A task each,
+correlated traces and MLflow; warm fictional test packet alone explicitly
+reviewed with authenticated audited backend action. No clinical validity claim.
+
+Separate2.0.2 **analysis only** corrects30 graph-participation diagnostics using
+saved real graph contributions (graph1.0/hybrid.9/vector0). Adapter lost edge
+metadata during fusion; fixed/tested. All ranks,quality,latencies,raw outputs and
+725 input files unchanged;302 derived tracking rows are not extra samples.
+Interrupted2.0.0 pilot preserved with54 retrievals,one saved draft/one cancelled
+call and later gates/tracking unrun. Temporal denominator correction was made
+before C execution; neither new bug explains historical zero groundedness.
+
+Historical audit reproduces13/13 raw draft scores:21 claims/53 links,38
+context-invalid and15 valid-ID/nonmatching excerpt links (one shorter subspan).
+Original111 observations (108 RUN/2 FAILED/1 BLOCKED), failed provider calls,
+patient-only comparisons, dependent cases,cold-start limits and blocked imaging
+remain unchanged. Source identity/copy support is not medical entailment.
+
+Exact commands, configurations, actual sample denominators and exports:
+[EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md),
+[EVALUATION_RESULTS.md](EVALUATION_RESULTS.md),
+[FAILURE_ANALYSIS.md](FAILURE_ANALYSIS.md),
+[RESEARCH_CONTRIBUTIONS.md](RESEARCH_CONTRIBUTIONS.md).
+Runs var/evaluation/r8-2.0.1-20261204 and separate
+r8-2.0.2-analysis-20261204 contain JSON/CSV/per-case/failure/config/environment/
+source hashes/MLflow refs/seven PNGs. Executed source archive matches108 hashes.
+
+Actual commands/outcomes (activate via scripts/activate.ps1):
+
+- `python -u -m mage_med_evaluation.research_cli --suite r8 --live --output var/evaluation/r8-2.0.1-20261204 --repeats 1`: RUN302,302 tracked,2169 historical files unchanged.
+- `python -u -m mage_med_evaluation.research_cli --suite r8 --r8-correct-graph var/evaluation/r8-2.0.1-20261204 --output var/evaluation/r8-2.0.2-analysis-20261204`: artifact RUN302/302 derived; redirected PowerShell shell1 after SDK INFO stderr. Separate validation exited0; do not erase shell outcome.
+- `python -m pytest services/evaluation/tests/test_r8.py -q --tb=short --show-capture=no --basetemp var/r8/final-unit-tmp --junitxml var/r8/final-unit.xml`:13 passed,23.11s.
+- Earlier existing research + initial R8 focused command:23 passed,143.38s; full argv/JUnit in var/r8/regression.*.
+- `python -m pytest apps/backend/tests/test_operations.py -q --tb=short --show-capture=no --basetemp var/r8/operations-fixed-tmp --junitxml var/r8/operations-fixed.xml`:5 passed,115.93s. Only prerequisite fix initializes real MLflow before unchanged delivery assertions; old cold failures preserved.
+- Embedded exact pytest argv in study/security-command.json:95 passed,118.80s; JUnit retained. Covers harness policy/budgets/timeouts/protocol faults/injection/auth; unit-model fault fixtures distinct from live G.
+- `ruff check .`, `ruff format --check .`, `mypy`:pass;287 formatted files/143 typed sources. Frozen uv lock140 packages,133 installed compatible; frontend unchanged,prior16 tests/type/build/browser results retained.
+- `python var/r8/validate_artifacts.py`:exit0;302 actual/302 derived,30 corrected diagnostics,725 original files unchanged,all108 archived source hashes match; two workflows correlated. CLI analysis-only/exit behavior separately regression-tested.
+
+Final operator read-only check:SQLite0010/quick_check ok/zero FK violations,
+19 canonical table hashes,18 old workflows/47 artifacts/579 traces and3460
+recorded files unchanged. API/MCP/frontend/A2A/Ollama probes200. No operator
+source/index/graph rebuild,reimport or review. R8 owned protocol workers exited;
+disposable native graph remains session-local. Receipts var/r8/*.json/log/xml.
+
+Limitations:one fictional patient/two encounters,10 dependent/exposed questions,
+narrow labels/small reference corpus,small model,unverified graph associations,
+no independent semantic/clinical adjudication,no population CI/significance,
+n<20 transport/system p95 undefined,resource peaks not reliably measured. Poor
+retrieval/raw-generation scores are findings,not reasons to tune held-out cases.
+**R8 executed and verified for this research scope. Stop after R8; R9 remains
+unrun and requires its own requested acceptance.**
+
+## Pre-evaluation verification — 2026-12-04, original Windows machine
+
+Focused verification after the teammate's changes were pulled. Clean entry
+`main` at `21963decbe928f7514a5c2371a69225a5faf89ba` contains R6/R7; no
+unresolved conflicts. No recovery feature was repeated, application module/test
+changed, experiment executed, commit/push or release performed. Full commands
+and R0–R7 evidence: [PRE_EVALUATION_CHECK.md](PRE_EVALUATION_CHECK.md).
+
+Frozen offline Python sync passed (133 compatible packages/140 locked); npm
+installed157 locked packages after approved retrieval of missing Cytoscape.
+Lockfiles/private `.env` unchanged; typed settings use safe R6 defaults.
+Backup preceded SQLite0009→0010; Alembic drift check passed. Existing graph/
+three FAISS indexes compatible; no source reimport or projection/index rebuild.
+Native services restored: graph7687, API/MCP8000, A2A9001, UI5173, Ollama11434
+and local SQLite/file MLflow; final HTTP probes200. Actual cached MiniLM384d/
+Qwen2.5:0.5b inference; no model downloads/training or real patient data.
+
+One new synthetic workflow `63249f2b-2226-50bc-98b3-f33af2db9278`, trace
+`ee6b6c05-f3cd-4590-9b65-c80c75ca99b2`, reached **AWAITING_REVIEW** with
+both modalities, patient/reference GraphRAG, all three roles, six actual MCP
+calls and independent A2A. **19 steps/7 tools/74 events**; twelve patient items,
+four NLM chunks/twelve paths; sixteen available mixed sources/zero unavailable.
+Qwen prompt1.1.0:122,651.47ms,1161 input/544 output tokens, one attempt;
+execution237,349.98ms. Single smoke timings, not new evaluation metrics.
+MLflow execution `80316120a1994aea9c1484b9d8d242be` FINISHED/pending and41
+correlated spans read back. Packet remains pending; no operator decision or
+generation replay. A checker source-URL error was corrected by rereading this run.
+
+Graph75 nodes/163 edges/160 bounded paths; three populated tiers/empty tier4.
+Final real Chrome source/reference/node/edge/zoom/path/tier/execution checks,
+named controls/landmarks and390px overflow passed. Earlier graph timeout/503
+under concurrent cold work, UTF-8 checker and transient-selector errors retained.
+
+| Focused check | Actual result |
+| --- | --- |
+| Backend/protocol/review | 60 passed/1 failed/2 errors/2 deselected,699.32s |
+| Ordinary isolated R6 rerun | 4 passed/1 failed/1 teardown error,211.93s |
+| Unchanged R6 tests after real SDK initialization | 5 passed,161.12s; actual MLflow review linkage/canaries/outage/destination/failure gates |
+| Auth/graph contracts | 12 passed/3 isolated graph cases deselected,103.60s |
+| Python Ruff/format/mypy | Pass;268 formatted/132 typed source files |
+| Frontend format/lint/types/tests/build | Pass;16 tests/5 files,8.99s;762.90kB/239.21kB gzip JS warning retained |
+| Actual workflow/readback/final browser/preservation/runtime | Pass; ignored `var/pre-evaluation/` receipts |
+
+Counts overlap. **Cold R6 remains failed**: initial MLflow SDK/SQLite setup
+outlasted the45s delivery wait;8s fixture shutdown failed; the next first-run
+Alembic fixture hit `KeyError: config`. An isolated cold rerun reproduced the
+wait/teardown failure. SDK initialization before unchanged tests passed all five
+without changing assertions/timeouts; this does not relabel cold tests as passed.
+Smallest corrective action: separately budget/init genuine cold startup and
+ensure worker shutdown, then rerun only the ordinary R6 regression. No fix here.
+
+Preservation:19 canonical tables unchanged; all18 original workflows/47
+artifacts/579 traces unchanged by complete primary key;3460 recorded files
+retain hashes. Two synthetic patients/twelve notes and old111 observations
+(108 run/2 failed/1 blocked, negative correspondence) intact. Teammate ignored
+R6/R7 raw archives absent; dated committed results remain historical.
+
+Tracked edits only PROGRESS/HANDOFF/new PRE_EVALUATION_CHECK. **NOT READY for
+Revised Prompt24** until cold lifecycle regression is resolved. Stop here.
 
 ## Recovery R7 — 2026-12-03–04
 

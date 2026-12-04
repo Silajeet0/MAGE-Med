@@ -721,3 +721,70 @@ entailment. Historical evaluation failures/negative findings and missing
 previous-machine raw archives remain recorded.
 
 **R7 verified for the bounded synthetic workflow. READY FOR R8.** Stop after R7; R8 final versioned core evaluation and R9 release remain open.
+
+## R8 addendum - original Windows machine, 2026-12-04
+
+The user's subsequent R8 A-G request supersedes the dated R7/pre-evaluation
+stopping instruction. HEAD21963decbe928f7514a5c2371a69225a5faf89ba contains
+R6/R7; current R8 changes are uncommitted. No original milestone was replayed,
+data deleted, historical result replaced, model trained, extra modality/agent
+added or release performed. Full evidence/commands are in
+[EVALUATION_RESULTS.md](EVALUATION_RESULTS.md) and its linked methodology/failure
+analysis. PRE_EVALUATION_CHECK remains the dated prerequisite investigation.
+
+| R8 acceptance | Actual evidence / limitation |
+| --- | --- |
+| Reconciled two-modality evaluation | Real local FHIR/clinical notes, canonical SQLite, patient and distinct public-reference graph/vector evidence; ten questions, one fictional patient/two encounters |
+| Correct baselines | All-canonical-source evaluation FAISS index addresses note-only production coverage; real graph-only candidates require graph relationships, no vector/keyword result fallback; same scopes/queries/labels/budgets |
+| Reference contribution | Two three-arm cases; reference vectors add relevant definitions, graph expansion runs real paths but misses gold definitions; no demonstrated generated-interpretation improvement |
+| Temporal/verification ablations | Six paired time cases,34 patient+11 reference independently labeled verifier fixtures,matched six raw drafts; actual verifiers,defined/null denominators |
+| Actual protocols | Five direct/A2A pairs and four fault probes, genuine independent SDK exchange; two G workflows each six MCP calls/one A2A task |
+| Historical findings preserved | Original111 observations/13 drafts,failed calls,patient-only arms,dependent cases,cold-start limits and blocked imaging unchanged; no mandatory imaging experiment |
+| Actual observations | 302 measured A-G rows,all RUN; invalid claims/expected task failures remain in metric denominators. RUN describes measurement,not clinical success |
+| Failed/blocked visibility | Historical108 RUN/2 FAILED/1 BLOCKED and interrupted2.0.0 pilot retained; new undefined/unmeasured values null; no unavailable mandatory runtime dependency hidden |
+| Actual MLflow | 302 study runs read back; two real execution runs plus separate authenticated test-review lineage;302 derived correction rows explicitly not new samples |
+| Reproduction/export | Versioned fixture/source/model/prompt/seed/corpus/graph/lock hashes; JSON/CSV/per-case/failure/environment/config/seven PNGs; documented CLI/fresh-path/isolated-service commands |
+| Engineering vs clinical validity | Source identity/exact correspondence separate from semantics; zero raw-supported claims and rejection coverage0 retained; no clinical/diagnostic accuracy,superiority or universal-security claim |
+
+Measured retrieval recall:patient vector.65/graph.40/hybrid.50; reference
+1.00/.25/.75. Six raw drafts/ten claims:zero strict support; all ten rejected
+in matched verification. Temporal wrong-window rate0 filtered vs.4583
+unfiltered. All26 labeled invalid verification candidates detected,zero control
+false rejections. Five A2A pairs consistent,154.04ms mean overhead. Two real
+governed workflows reach AWAITING_REVIEW with correlated traces/MLflow; the
+warm fictional packet alone receives explicit authenticated test review.
+No independent clinical adjudication occurred.
+
+New evaluation defects are documented/versioned, not used to dismiss old poor
+results:2.0.1 fixes an observation-only temporal denominator before C ran;
+2.0.2 separately corrects30 patient graph-participation diagnostics from saved
+authentic channel contributions after fusion dropped relationship metadata.
+Graph1.0/hybrid.9/vector0,with unchanged ranks/quality/latencies/model outputs.
+The2.0.0 interrupted pilot and all725 original2.0.1 input files remain intact.
+Read-only rescoring reproduces13/13 historical zero-groundedness drafts:38/53
+context-invalid links,15 valid IDs failing strict excerpts,one shorter verbatim
+subspan. No old metric bug explains the zero; source-copy support is not a
+semantic truth oracle. The old two failed provider bodies were not archived.
+
+Actual checks:final R8 unit13 passed/23.11s; earlier research/R8 regression23
+passed/143.38s;95 selected security/protocol cases passed/118.80s. Ordinary R6
+five tests now pass115.93s after real SDK/schema fixture initialization;
+delivery assertions unchanged and old failures preserved. Ruff/format287 files
+and strict mypy143 sources pass; locks unchanged140 resolved/133 compatible.
+Frontend unchanged; prior actual R7 browser/16 tests/types/build retained.
+
+Final validation exited0:302 measured/302 derived,30 corrected diagnostics,
+108 executed source hashes match archive,725 input files identical,two
+correlated G workflows. Redirected correction shell reported1 after SDK INFO
+stderr although its artifact result is RUN302/302; both outcomes retained.
+SQLite0010/quick_check/FK checks pass;19 canonical tables,18 old workflows/
+47 artifacts/579 traces and3460 operator files unchanged;study additionally
+checks2169 historical evaluation/fixture files. No operator graph/index rebuild
+or source reimport. Teammate ignored raw receipts remain unavailable,not
+invented; new original-machine evidence is independently retained.
+
+**R8 executed and verified for the documented synthetic research scope.
+Ready for separately requested R9 acceptance; stop after R8.** R9/release remains
+unrun. One dependent/exposed patient fixture,limited corpus/model/labels,
+indeterminate applicability,small transport/system samples and absent clinical
+ground truth remain material limits.

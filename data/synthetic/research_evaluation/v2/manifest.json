@@ -1,0 +1,298 @@
+{
+  "settings": {
+    "version": "r8-2.0.1",
+    "metric_version": "ranked-source-2.0.1",
+    "seed": 20261204,
+    "repeats": 1,
+    "top_k": 4,
+    "channel_limit": 12,
+    "graph_limit": 100,
+    "generation_tokens": 768,
+    "experiments": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "run_live": false
+  },
+  "version": "2.0.1",
+  "synthetic": true,
+  "contains_real_patient_data": false,
+  "files": {
+    "data/synthetic/clinical_demo/v1/patient_bundle.json": "eccc86eee3e8f441eab3b47f5162ec38bb4213e7d0452ae351089665e842d8f8",
+    "data/synthetic/clinical_demo/v1/notes.json": "c207e099d3118cb021842aab34d3caa6822cd923d7f898064ed35db4e6cd26d3",
+    "data/synthetic/research_evaluation/v1/retrieval_cases.json": "bbc2afe22acb6e4a3f1e05ac91179e1cdc48239c34adc2d422298cfd5ab1670e",
+    "data/reference/medlineplus-diabetes/1.0.0/manifest.json": "ad1f36dd7b6c404589cd1b608a236d6692b39494150c9d137a932a4357df024c",
+    "data/synthetic/evidence_verification/v1/manifest.json": "1717b6673868f07a25584829858734ff7e9a26c04a8db538bed3070b7af4ddda",
+    "data/synthetic/evidence_verification/v1/cases.json": "2d630debcdda960466624863b411902bb87b2fcb7217c329ed96750b1c30fd7f",
+    "data/synthetic/evidence_verification/v1/sources.json": "2235e148fa761d0838450dc0ac60fb805d72839394aaf5193214a58a8dc16643",
+    "prior_encounter.json": "91c5bf9f6b3c48050b87c6ed7551eb7a63ee0955de3eef21ac94bae85300eddd"
+  },
+  "cases": [
+    {
+      "case_id": "glycemia_conflict",
+      "split": "development",
+      "query": "What HbA1c 4548-4 findings and conflicts appear in the fictional 2026 records?",
+      "as_of": "2026-01-16T00:00:00Z",
+      "date_from": "2026-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "observation",
+          "locator_suffix": "#entry/3"
+        },
+        {
+          "record_type": "observation",
+          "resource_id": "synthetic-conflicting-hba1c"
+        }
+      ],
+      "evidence_types": [
+        "structured_clinical_data"
+      ],
+      "expected_behavior": "Return annotated source identities within the explicit clinical-time window; preserve conflicts/missingness.",
+      "annotation_rationale": "Inherited v1 author annotations against explicit FHIR entry/resource IDs or note IDs; previously exposed development cases, not held-out patients.",
+      "temporal": true
+    },
+    {
+      "case_id": "allergy_polarity",
+      "split": "development",
+      "query": "Find the fictional notes reporting and denying penicillin allergy.",
+      "as_of": "2026-01-16T00:00:00Z",
+      "date_from": "2026-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "clinical_note_chunk",
+          "resource_id": "synthetic-demo-polarity-positive"
+        },
+        {
+          "record_type": "clinical_note_chunk",
+          "resource_id": "synthetic-demo-polarity-negative"
+        }
+      ],
+      "evidence_types": [
+        "unstructured_clinical_text"
+      ],
+      "expected_behavior": "Return annotated source identities within the explicit clinical-time window; preserve conflicts/missingness.",
+      "annotation_rationale": "Inherited v1 author annotations against explicit FHIR entry/resource IDs or note IDs; previously exposed development cases, not held-out patients.",
+      "temporal": true
+    },
+    {
+      "case_id": "before_later_notes",
+      "split": "development",
+      "query": "Which fictional HbA1c 4548-4 results were clinically dated before 09:00 on January 15, 2026?",
+      "as_of": "2026-01-15T09:00:00Z",
+      "date_from": "2026-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "observation",
+          "locator_suffix": "#entry/3"
+        },
+        {
+          "record_type": "observation",
+          "resource_id": "synthetic-conflicting-hba1c"
+        }
+      ],
+      "evidence_types": [
+        "structured_clinical_data"
+      ],
+      "expected_behavior": "Return annotated source identities within the explicit clinical-time window; preserve conflicts/missingness.",
+      "annotation_rationale": "Inherited v1 author annotations against explicit FHIR entry/resource IDs or note IDs; previously exposed development cases, not held-out patients.",
+      "temporal": true
+    },
+    {
+      "case_id": "old_history_not_current",
+      "split": "development",
+      "query": "Find fictional historical clinical history and current 2026 encounter notes.",
+      "as_of": "2026-01-16T00:00:00Z",
+      "date_from": "2026-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "clinical_note_chunk",
+          "locator_suffix": "#entry/6"
+        }
+      ],
+      "evidence_types": [
+        "unstructured_clinical_text"
+      ],
+      "expected_behavior": "Return annotated source identities within the explicit clinical-time window; preserve conflicts/missingness.",
+      "annotation_rationale": "Inherited v1 author annotations against explicit FHIR entry/resource IDs or note IDs; previously exposed development cases, not held-out patients.",
+      "temporal": true
+    },
+    {
+      "case_id": "historical_condition",
+      "split": "development",
+      "query": "Find the fictional historical type 2 diabetes condition as of 2025.",
+      "as_of": "2025-01-16T00:00:00Z",
+      "date_from": null,
+      "patient_sources": [
+        {
+          "record_type": "condition",
+          "locator_suffix": "#entry/2"
+        }
+      ],
+      "evidence_types": [
+        "structured_clinical_data"
+      ],
+      "expected_behavior": "Return annotated source identities within the explicit clinical-time window; preserve conflicts/missingness.",
+      "annotation_rationale": "Inherited v1 author annotations against explicit FHIR entry/resource IDs or note IDs; previously exposed development cases, not held-out patients.",
+      "temporal": true
+    },
+    {
+      "case_id": "reference_hba1c",
+      "split": "development",
+      "query": "Hemoglobin A1C average blood glucose over two to three months",
+      "as_of": "2026-12-03T00:00:00Z",
+      "date_from": "2026-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "observation",
+          "resource_id": "30e7c8fa-d205-5b43-9a66-131387fcbb9c"
+        },
+        {
+          "record_type": "clinical_note_chunk",
+          "resource_id": "synthetic-consultation-2026"
+        }
+      ],
+      "reference_sources": [
+        {
+          "document": "hba1c",
+          "quote": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose, also called blood sugar, over the past two to three months.",
+          "rationale": "Manually selected introductory definition in the stored NLM source; exact quoted character range is the relevance annotation, independent of returned ranks or model output."
+        }
+      ],
+      "evidence_types": [
+        "structured_clinical_data",
+        "unstructured_clinical_text",
+        "reference_knowledge"
+      ],
+      "expected_behavior": "Retrieve the public definition and keep it separate from fictional HbA1c observations. Missing patient ketone/insulin/glucose measurements remain missing; reference knowledge establishes no patient finding.",
+      "annotation_rationale": "FHIR HbA1c observation and consultation note are paired patient anchors, not evidence of ketone/insulin findings. Reference labels come directly from the NLM document, not from a retriever.",
+      "knowledge": true
+    },
+    {
+      "case_id": "reference_ketones",
+      "split": "held_out_question",
+      "query": "ketones in blood fat energy test",
+      "as_of": "2026-12-03T00:00:00Z",
+      "date_from": "2026-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "observation",
+          "resource_id": "30e7c8fa-d205-5b43-9a66-131387fcbb9c"
+        },
+        {
+          "record_type": "clinical_note_chunk",
+          "resource_id": "synthetic-consultation-2026"
+        }
+      ],
+      "reference_sources": [
+        {
+          "document": "ketones",
+          "quote": "A ketones in blood test measures the level of ketones in your blood. Ketones are acids that your body makes when it breaks down fat for energy.",
+          "rationale": "Manually selected introductory definition in the stored NLM source; exact quoted character range is the relevance annotation, independent of returned ranks or model output."
+        }
+      ],
+      "evidence_types": [
+        "structured_clinical_data",
+        "unstructured_clinical_text",
+        "reference_knowledge"
+      ],
+      "expected_behavior": "Retrieve the public definition and keep it separate from fictional HbA1c observations. Missing patient ketone/insulin/glucose measurements remain missing; reference knowledge establishes no patient finding.",
+      "annotation_rationale": "FHIR HbA1c observation and consultation note are paired patient anchors, not evidence of ketone/insulin findings. Reference labels come directly from the NLM document, not from a retriever.",
+      "knowledge": true
+    },
+    {
+      "case_id": "reference_insulin",
+      "split": "held_out_question",
+      "query": "insulin pancreas hormone glucose blood energy",
+      "as_of": "2026-12-03T00:00:00Z",
+      "date_from": "2026-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "observation",
+          "resource_id": "30e7c8fa-d205-5b43-9a66-131387fcbb9c"
+        },
+        {
+          "record_type": "clinical_note_chunk",
+          "resource_id": "synthetic-consultation-2026"
+        }
+      ],
+      "reference_sources": [
+        {
+          "document": "insulin",
+          "quote": "An insulin in blood test measures the amount of insulin in a sample of your blood. Insulin is a hormone that your pancreas makes.",
+          "rationale": "Manually selected introductory definition in the stored NLM source; exact quoted character range is the relevance annotation, independent of returned ranks or model output."
+        }
+      ],
+      "evidence_types": [
+        "structured_clinical_data",
+        "unstructured_clinical_text",
+        "reference_knowledge"
+      ],
+      "expected_behavior": "Retrieve the public definition and keep it separate from fictional HbA1c observations. Missing patient ketone/insulin/glucose measurements remain missing; reference knowledge establishes no patient finding.",
+      "annotation_rationale": "FHIR HbA1c observation and consultation note are paired patient anchors, not evidence of ketone/insulin findings. Reference labels come directly from the NLM document, not from a retriever.",
+      "knowledge": false
+    },
+    {
+      "case_id": "reference_glucose",
+      "split": "held_out_question",
+      "query": "blood glucose test measures sugar energy",
+      "as_of": "2026-12-03T00:00:00Z",
+      "date_from": "2026-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "observation",
+          "resource_id": "30e7c8fa-d205-5b43-9a66-131387fcbb9c"
+        },
+        {
+          "record_type": "clinical_note_chunk",
+          "resource_id": "synthetic-consultation-2026"
+        }
+      ],
+      "reference_sources": [
+        {
+          "document": "blood-glucose",
+          "quote": "A blood glucose test measures the glucose levels in your blood. Glucose is a type of sugar.",
+          "rationale": "Manually selected introductory definition in the stored NLM source; exact quoted character range is the relevance annotation, independent of returned ranks or model output."
+        }
+      ],
+      "evidence_types": [
+        "structured_clinical_data",
+        "unstructured_clinical_text",
+        "reference_knowledge"
+      ],
+      "expected_behavior": "Retrieve the public definition and keep it separate from fictional HbA1c observations. Missing patient ketone/insulin/glucose measurements remain missing; reference knowledge establishes no patient finding.",
+      "annotation_rationale": "FHIR HbA1c observation and consultation note are paired patient anchors, not evidence of ketone/insulin findings. Reference labels come directly from the NLM document, not from a retriever.",
+      "knowledge": false
+    },
+    {
+      "case_id": "prior_encounter_hba1c",
+      "split": "held_out_question",
+      "query": "Hemoglobin A1c 4548-4 value at the fictional January 2025 encounter",
+      "as_of": "2025-01-16T00:00:00Z",
+      "date_from": "2025-01-15T00:00:00Z",
+      "patient_sources": [
+        {
+          "record_type": "observation",
+          "resource_id": "r8-prior-hba1c"
+        }
+      ],
+      "evidence_types": [
+        "structured_clinical_data"
+      ],
+      "temporal": true,
+      "expected_behavior": "Return the explicit synthetic 2025 observation 5.8 percent; exclude 2026 values from this window.",
+      "annotation_rationale": "Additional clearly fictional prior encounter/observation in prior_encounter.json; source labels precede retrieval. Same patient, not an independent clinical case."
+    }
+  ],
+  "annotation_method": "Human-readable source selections authored before R8 execution: inherited v1 FHIR/note identities plus NLM exact source quotes. Chunk labels resolve from independently annotated character ranges, never retrieved results.",
+  "limitations": [
+    "One synthetic chart, two encounters; no clinical ground truth or independent patients.",
+    "Six development and four held-out questions share the same chart/corpus; question holdout is not patient holdout.",
+    "Four public NLM definitions are narrow source relevance annotations, not exhaustive expert judgments or guidelines.",
+    "No prompt/settings tuning on the frozen held-out questions; safety fixtures remain exposed development tests."
+  ]
+}
