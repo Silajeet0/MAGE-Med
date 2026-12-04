@@ -33,6 +33,7 @@ class SqliteWorkflowStore:
     def __init__(self, engine: Engine, source_guard: Callable[[WorkflowContext], object]) -> None:
         self.engine = engine
         self.source_guard = source_guard
+        self.tracking_checkpoint: Callable[[Session, WorkflowState], None] | None = None
 
     def create(self, state: WorkflowState) -> WorkflowState:
         try:
@@ -64,6 +65,8 @@ class SqliteWorkflowStore:
                         trace_json=trace.model_dump(mode="json"),
                     )
                 )
+                if self.tracking_checkpoint is not None:
+                    self.tracking_checkpoint(session, state)
         except IntegrityError:
             existing = self.get(state.context.patient_id, state.context.workflow_id)
             if existing.request_sha256 != state.request_sha256:
@@ -221,6 +224,8 @@ class SqliteWorkflowStore:
                         artifact_json=artifact.model_dump(mode="json"),
                     )
                 )
+            if self.tracking_checkpoint is not None:
+                self.tracking_checkpoint(session, state)
         return state
 
     def artifacts(self, patient_id: UUID, workflow_id: UUID) -> list[StepArtifact]:

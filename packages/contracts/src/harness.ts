@@ -172,6 +172,11 @@ export interface ExecutionTrace {
   protocol_version: string | null;
   transport: "mcp_streamable_http" | "a2a_jsonrpc" | null;
   a2a_task_id: string | null;
+  a2a_message_id?: string | null;
+  mcp_call_id?: string | null;
+  retrieval_elapsed_ms?: number | null;
+  retrieval_index_id?: string | null;
+  retrieval_mode?: "vector_only" | "graph_only" | "hybrid" | null;
   a2a_state: string | null;
 }
 

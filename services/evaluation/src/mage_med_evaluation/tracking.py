@@ -2,7 +2,6 @@
 
 import math
 import os
-import sqlite3
 from pathlib import Path
 
 from mage_med_evaluation.research_models import Observation, TrackingRecipe
@@ -109,23 +108,10 @@ def record(
             for value in (suite_sha256, settings_sha256, metadata_sha256)
         ):
             raise ValueError("invalid_tracking_hash")
-        if database.is_file():
-            with sqlite3.connect(
-                "file:" + database.resolve().as_posix() + "?mode=ro", uri=True
-            ) as connection:
-                tables = {
-                    r[0]
-                    for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
-                }
-            if tables & {"patients", "harness_workflows", "local_users"}:
-                raise ValueError("clinical_store_cannot_be_tracking_destination")
-        from mlflow import MlflowClient
+        from mage_med_backend.operations.mlflow import local_client, require_local_artifacts
 
-        database = database.resolve()
-        database.parent.mkdir(parents=True, exist_ok=True)
+        client = local_client(database, artifact_root)
         artifact_root = artifact_root.resolve()
-        artifact_root.mkdir(parents=True, exist_ok=True)
-        client = MlflowClient(tracking_uri="sqlite:///" + database.as_posix())
         name = f"mage-med-research-exp-{row.experiment}"
         experiment = client.get_experiment_by_name(name)
         identifier = (
@@ -142,6 +128,7 @@ def record(
                 "scope": "software_research_pending_human_review",
             },
         )
+        require_local_artifacts(run.info.artifact_uri)
         run_id = run.info.run_id
         for key, value in {
             "suite_sha256": suite_sha256,

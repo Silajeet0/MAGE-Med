@@ -1,16 +1,17 @@
 # Current capability-based implementation checklist
 
-Authority: [2026-12-03 audit](RECONCILIATION_AUDIT.md) plus dated R0–R5
-recovery addenda and the user's latest R4/R5 request. This is the **single current
+Authority: [2026-12-03 audit](RECONCILIATION_AUDIT.md) plus dated R0–R7
+recovery addenda and the user's latest R7 request. This is the **single current
 checklist**. Original prompt numbers are historical, not a development restart.
 
-R4 was verified before R5; both have actual model/graph/protocol/workflow
-acceptance. **Stop after R5. R6–R9 remain OPEN.** Interactive multi-tier graph
-visualization remains R7; this slice extends only the existing evidence inspector.
+R4/R5 were verified before cross-machine restoration and R6. **R6 now has
+actual local MLflow, real mixed workflow, persisted stage/request joins and
+separate authenticated review acceptance. R7 now has actual scoped Cytoscape/Neo4j/source/path and real Chrome workflow/review acceptance. Stop after R7; R8/R9 remain OPEN.**
+See MLOPS.md, OBSERVABILITY.md and the dated PROGRESS.md results.
 
 ## Capability assessment
 
-`Fresh` means exercised during the dated R0/R1, R2/R3 or R4/R5 recovery named in its row. `Historical` means actual
+`Fresh` means exercised during the dated R0/R1, R2/R3, R4/R5 or R6/R7 recovery named in its row. `Historical` means actual
 prior execution retained and audited, including the focused 2026-12-03 audit;
 it does not imply a fresh complete-suite run. `Partial`, `Missing`, `Blocked`
 and `Out of scope` identify remaining boundaries. A source row or endpoint name
@@ -18,7 +19,7 @@ alone is not verification.
 
 | Capability | Current classification | Evidence / remaining boundary |
 | --- | --- | --- |
-| Combined working checkout | Fresh inventory; completeness beyond this checkout unknown | Visible history includes both contributors; 20 tracked modified files and 24 individual untracked files at R0 entry. No local merge commits or other local branch. No evidence establishes that inaccessible teammate work is missing or fully synchronized. Preserve all current files. |
+| Combined working checkout | Cross-machine verified | Clean entry main at 41b55c8 contains committed R0–R5 source/corpus/tests/locks; no tracked files missing. R6/R7 and handoff edits remain uncommitted; preserve them. Previous-machine ignored receipts are absent, not missing source. |
 | FHIR R4 and reference resolution | Historical verification | Audit exercised parser/import/linkage/rollback; supported local R4 subset, not full profile/IG certification. No mandatory FHIR server. |
 | Clinical notes, DocumentReference and aligned chunks | Historical verification | Actual TXT/CSV/JSON, embedded and safe local attachment tests passed; source/offset/hash linkage retained. R0 does not reimport clinical data. |
 | SQLite clinical storage and timeline | Fresh R2/R3 migration/preservation; historical domain tests | Additive migration `0009_reference_corpus` applied after backup; all 11 original clinical/import table hashes unchanged. Timeline/account/source history retained. SQLite is embedded. |
@@ -32,14 +33,14 @@ alone is not verification.
 | Genuine MCP | Fresh R5 actual SDK communication | Same five read-only tools; six actual calls in the completed mixed workflow. Evidence tool has distinct signed reference branch; actual malformed/corpus/patient scope denial and service failures tested. |
 | Genuine independent A2A | Fresh R5 Card/task/artifact flow | Card 4.0.0/protocol 1.0; real independent process, INPUT_REQUIRED, harness-mediated MCP continuation and validated reference artifact. Patient schema 1.0.0 preserved; reference schema 2.0.0 uses public query, not chart/notes. |
 | Deterministic verification and authenticated review | Fresh R5 actual canonical recheck and failure/decision tests | Both source categories resolved, sixteen source checks, same stored review/report identity; review pending, no operator approval. Unit/protocol tests exercise explicit review, invalid/stale sources and denial. Clinical entailment always needs review. |
-| React dashboard | Fresh R5 actual Chrome and backend state | Selected actual synthetic patient/run, four reference cards, exact title/excerpt and citation anchor; pending backend state, logout, no decision. Eleven frontend tests and production build pass. R7 graph redesign remains open. |
-| Interactive multi-tier graph visualization | Partial | Present view is a node table and graph JSON. Interactive node/link rendering remains R7. |
+| React dashboard | Fresh R5 actual Chrome and backend state | Selected actual synthetic patient/run, four reference cards, exact title/excerpt and citation anchor; pending backend state, logout, no decision. R7 additionally preserves these routes/review and passes16 frontend tests/build plus actual mixed Chrome workflow and synthetic test review. |
+| Interactive multi-tier graph visualization | Fresh R7 verified | Actual scoped Cytoscape rendering of three populated tiers, source/edge inspection and real retrieval paths, bounded filters/expansion, keyboard controls, patient switching and empty/degraded/error states. Tier4 is unpopulated, no nodes invented. Existing table/JSON remains. |
 | Curated biomedical reference corpus | Fresh R2 verified | Five actual permitted NLM medical-test documents, 49 chunks, 38 concepts, 4 candidate associations; versioned manifests, exact spans, metadata/license/duplicate/conflict tests. [Corpus and limits](REFERENCE_CORPUS.md). |
 | Reference-aware GraphRAG and reference Evidence mode | Fresh R4/R5 verified for small corpus | Actual vector-only/graph-only/hybrid, public concept paths and separate typed evidence; genuine MCP/A2A, local mixed inference, canonical verifier and inspector. Limitations/failed attempts in PROGRESS; no clinical entailment certification. |
 | MLflow evaluation recording | Historical verification | Real local writes/exports/canary checks; not proof of routine API workflow tracking. |
-| Runtime MLflow and complete trace correlation | Partial | Existing harness/MCP/A2A events work; general HTTP-to-workflow/retrieval/generation/review join remains R6. |
+| Runtime MLflow and trace correlation | Fresh R6 verified for bounded local workflow | Atomic delivery marker, persisted HTTP/stage/protocol/inference/verifier/review joins; actual local MLflow execution and separate review run after restart; canary/privacy/outage/failure tests. No distributed exactly-once or historical backfill claim. |
 | Evaluation framework and prior results | Historical verification | Versioned fixtures, real JSON/CSV/chart/report/MLflow output; prior 111 observations include 108 measured, 2 failed, 1 blocked. Negative draft-quality findings are retained. |
-| Final evaluation and release | Blocked on remaining reconciliation gates | R8/R9 require curated knowledge, runtime metadata, visualization and actual reproducible acceptance. No final release approval. |
+| Final evaluation and release | Blocked on remaining reconciliation gates | Curated knowledge and runtime metadata verified for the bounded case; R7 visualization is verified; R8/R9 still require final reproducible evaluation/release acceptance. No final release approval. |
 | DICOM/Orthanc/PACS/imaging agents/models, PostgreSQL, training, Kubernetes | Out of scope | No active dependency needs removal. Chest-X-ray experiment 5 is historical context, **not a required two-modality release gate**. |
 
 Fresh receipt: `var/reconciliation/r0-r1-20261203/operator-smoke.json`, status
@@ -68,8 +69,8 @@ is the current execution order; no earlier verified implementation is reopened.
 | R3 — biomedical/reference graph projection | VERIFIED 2026-12-03 | Actual 97-node/447-internal-edge reference projection, scoped patient bridges, 96 operator paths and actual isolated graph rebuild/version/isolation tests. Every returned path source-checked; no medical entailment/causality approval. |
 | R4 — reference-aware hybrid GraphRAG | VERIFIED 2026-12-03, before R5; 26 real model/graph tests passed | Distinct versioned reference evidence scope/resolver; actual vector/keyword/graph contributions, source verification and temporal/version rules; vector-only/graph-only/hybrid tests; missing/stale/corrupt sources fail/degrade; patient/reference isolation. |
 | R5 — references through A2A, synthesis and verification | VERIFIED 2026-12-03; isolated and operator runs AWAITING_REVIEW, current canonical recheck and Chrome passed | Existing Evidence role exchanges real reference artifacts over genuine A2A with minimized non-identifying request and enforced tools; preserve current patient mode. Source-linked local synthesis/verification and inspector resolve every reference span; exactly three roles, review required. |
-| R6 — runtime MLflow and trace correlation | OPEN; next dependency; partial infrastructure exists | Actual API run has joined request/workflow/MCP/A2A/retrieval/generation/review identifiers, executed model/prompt/index/corpus/retriever/policy/tool versions and outcome in local safe metadata. Tracking outage degrades visibly; canary text, clinical identifiers, prompts, spans and secrets excluded from general telemetry. |
-| R7 — interactive multi-tier graph visualization | OPEN; after usable R3/R5 graph/API scope | Real bounded node/link visualization of available tiers, selectable provenance and source spans; patient isolation on selection/switch, accessible controls and loading/empty/error states. Never invent nodes/edges; current table/JSON remains usable. |
+| R6 — runtime MLflow and trace correlation | VERIFIED 2026-12-03; real execution/review MLflow readback and targeted privacy/outage/failure acceptance | Actual API run has joined request/workflow/MCP/A2A/retrieval/generation/review identifiers, executed model/prompt/index/corpus/retriever/policy/tool versions and outcome in local safe metadata. Tracking outage degrades visibly; canary text, clinical identifiers, prompts, spans and secrets excluded from general telemetry. |
+| R7 — interactive multi-tier graph visualization | VERIFIED 2026-12-04 for bounded synthetic graph/workflow; actual Neo4j/auth15 tests and real Chrome graph/source/path/scope/review acceptance | Real bounded node/link visualization of available tiers, selectable provenance and source spans; patient isolation on selection/switch, accessible controls and loading/empty/error states. Never invent nodes/edges; current table/JSON remains usable. |
 | R8 — final evaluation | OPEN; after R5/R6 and required UI acceptance | Fixed versioned source labels/settings/seeds/models/corpus and real local services; in-scope baseline/temporal/verifier/harness/reliability comparisons, actual denominators/statuses/latency/uncertainty; tracked exports. Preserve earlier patient-only failures; no fabricated superiority or imaging metrics. |
 | R9 — final release | OPEN; after required R2–R8 acceptance | Clean frozen setup and one synthetic case traverse both patient modalities plus separate curated knowledge, real models/GraphRAG/MCP/A2A/verification/review/audit/MLflow/traces. All configured code/security/protocol/UI/build/live gates recorded; service outages honest; license/resource/setup/limitations documented. No clinical actions or clinical-validation claim. |
 

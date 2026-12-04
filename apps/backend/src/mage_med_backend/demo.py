@@ -3,7 +3,6 @@
 import hashlib
 import json
 import math
-import os
 import socket
 import subprocess
 import sys
@@ -161,13 +160,16 @@ def worker(
     else:
         raise RuntimeError(f"{name}_port_in_use")
     log = stack.enter_context((directory / f"{name}.log").open("wb"))
+    creation_flags = 0
+    if sys.platform == "win32":
+        creation_flags = subprocess.CREATE_NO_WINDOW
     process = subprocess.Popen(
         [sys.executable, *args],
         cwd=ROOT,
         env=env,
         stdout=log,
         stderr=subprocess.STDOUT,
-        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        creationflags=creation_flags,
     )
     stack.callback(stop, process)
     with Client(trust_env=False, timeout=1) as client:

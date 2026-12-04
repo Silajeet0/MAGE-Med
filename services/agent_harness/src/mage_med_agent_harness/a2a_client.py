@@ -163,11 +163,13 @@ class HarnessA2AClient:
                     ).create(card)
                     remote: Task | None = None
                     done = False
+                    last_message_id = None
                     try:
 
                         async def send(
                             request: EvidenceDelegation, task_id: str | None = None
                         ) -> Task:
+                            nonlocal last_message_id
                             self.authorize(http, request)
                             message = new_message(
                                 [pack(request)],
@@ -187,6 +189,7 @@ class HarnessA2AClient:
                                 result = response.task
                             if result is None or result.context_id != str(task.workflow_id):
                                 raise HarnessError("a2a_invalid_artifact")
+                            last_message_id = UUID(message.message_id)
                             return result
 
                         async def poll(current: Task, wanted: int) -> Task:
@@ -223,7 +226,7 @@ class HarnessA2AClient:
                             raise HarnessError("a2a_timeout")
 
                         remote = await send(prepare)
-                        self._event(task, "a2a_submitted", remote)
+                        self._event(task, "a2a_submitted", remote, a2a_message_id=last_message_id)
                         remote = await poll(remote, TaskState.TASK_STATE_INPUT_REQUIRED)
                         if MessageToDict(remote.metadata).get("required_tools", []) != list(
                             required_tools
@@ -246,7 +249,7 @@ class HarnessA2AClient:
                         remote = await send(execute, remote.id)
                         if remote.id != previous_id:
                             raise HarnessError("a2a_invalid_artifact")
-                        self._event(task, "a2a_resumed", remote)
+                        self._event(task, "a2a_resumed", remote, a2a_message_id=last_message_id)
                         remote = await poll(remote, TaskState.TASK_STATE_COMPLETED)
                         if len(remote.artifacts) != 1 or remote.artifacts[0].name != (
                             "medical-reference-v1" if reference_request else "medical-evidence-v2"

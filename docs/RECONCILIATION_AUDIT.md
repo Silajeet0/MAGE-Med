@@ -8,7 +8,7 @@ This is an audit, not a repair implementation or a release approval.
 R0–R3 actual recovery is in K, R4/R5 actual recovery is in L. Current status and
 open acceptance are in CAPABILITY_CHECKLIST.md. Historical missing/runtime
 findings are superseded only by the specifically demonstrated results below.
-R6–R9 remain OPEN; no final evaluation or release approval.
+R6/R7 now have dated verified addenda M/N; R8/R9 remain OPEN. No final evaluation or release approval.
 
 ## A. Current architecture summary
 
@@ -628,3 +628,96 @@ dependency order remain in CAPABILITY_CHECKLIST.md. Existing study's 108 measure
 2 failed, 1 blocked observations and negative strict citation correspondence are
 unchanged. This smoke establishes integration, not clinical validity, statistical
 superiority or final-release readiness. Stop after R5.
+
+## M. Authorized R6 recovery addendum — 2026-12-03
+
+The subsequent user request authorizes R6 only, superseding earlier stop-after-R5
+instructions. Earlier A–L findings remain dated history. No R7–R9 work or final
+research release is claimed by this addendum.
+
+R6 reuses the existing ledger, workflow/review persistence, retrieval/generation
+receipts and local MLflow evaluation API. Backend `operations/{mlflow,projection,
+service,routes}.py`, typed `mage_med_contracts.operations`, SQLite migration0010,
+request middleware, additive MCP/A2A trace fields and the existing Operations UI
+provide persisted request/workflow/agent/protocol/retrieval/inference/verifier/
+review joins. Delivery markers are atomic with checkpoints; metadata exports
+remain separate from clinical execution. Delayed review uses its own MLflow run;
+failed approval gates do not overwrite the execution outcome.
+
+Actual new operator workflow `70af5345-13fd-553b-a89b-e0f389388fb8` reached
+AWAITING_REVIEW with real FHIR-derived context, notes, patient/reference GraphRAG,
+Neo4j, cached MiniLM/FAISS, six actual MCP calls, one independent A2A task, three
+agents and local Qwen inference. Twelve patient items/four reference chunks/
+twelve public graph paths; sixteen mixed sources available, no unavailable
+sources, canonical source integrity passed. Inference53,304.48ms,1161 input/
+544 output tokens, prompt1.1.0; execution interval84,995.93ms. These are single
+software smoke observations, not performance or clinical quality claims.
+
+Execution MLflow run `585b63aa3dfd427faa3067a69a6bc7d6` was read back. After an API
+restart, an actual authenticated rejection of only this new synthetic software
+test packet created review run `a42d427d1de44854879853ab5f7d5052`, linked to the
+execution. The execution remains FINISHED/pending-review; the review is delivered
+FINISHED/rejected, workflow FAILED/review_rejected. No clinical approval was
+claimed. An idempotent same-decision replay preserved the review revision and
+verified final HTTP-request/report IDs in the downloaded MLflow artifact.
+Original user pending reviews were untouched.
+
+Dedicated tests exercise real local MLflow and actual MCP/A2A with explicitly
+unit inference, canary exclusion, scope denial, outages, failure outcomes,
+delayed review, request-delivery races, destination denial and evaluation API
+compatibility. Broad clinical/auth/harness/protocol/review/generation/evaluation
+regression:303 passed/6 deselected,497.67s. Later targeted tests cover the final
+delivery refinements; their exact final results and all initial failures are in
+PROGRESS.md. No unit inference is counted as genuine model acceptance.
+
+The shared client rejects clinical SQLite and inherited remote artifact URIs.
+Runtime exports omit raw patient IDs, names, notes, prompts, answers, clinical
+questions, comments, authentication tokens and secrets; formatted JSON-log and
+MLflow readback checks use explicit canaries. MLflow unavailable leaves the
+clinical workflow pending review and records durable degraded delivery, with
+one attempt per dirty revision/request rather than unbounded retry. Existing
+historical experiments/results are not deleted, rewritten or relabeled. The
+previous-machine raw archives remain absent as documented at cross-machine
+handoff; no historical results were fabricated or rerun to replace them.
+
+R6 addresses the previously partial routine workflow MLflow/trace capability.
+Full exact acceptance status follows the dated PROGRESS.md verification ledger.
+R7 interactive graph visualization, R8 final evaluation and R9 release remain
+OPEN. Existing source-span/association/clinical-model limitations still apply.
+
+## N. Authorized R7 presentation recovery — 2026-12-04
+
+The user's subsequent R7 request makes interactive visualization mandatory and
+supersedes the dated stop-after-R6 instruction. Earlier A–M findings remain
+historical. This slice extends the four existing routes; it does not replay
+original milestones or implement R8 evaluation/R9 release.
+
+| Capability | Fresh R7 evidence / boundary |
+| --- | --- |
+| Actual interactive graph | Cytoscape.js3.35.0 renders actual authorized Neo4j nodes/edges, with distinct patient/concept/reference tiers and explicit empty tier4; zoom/pan/fit, keyboard selection/search, filters, bounded expansion, reset and legend. No invented inference nodes. |
+| Graph authorization and size | New additive scoped endpoint uses fixed queries, canonical projection checks and independent reference authorization; strict200-node/600-edge/160-path/two-hop bounds, center retention and conservative truncation. Actual isolated API/account suite15 passed/55.37s, including401/403/404/409/422/503 cases and missing-corpus degradation. |
+| Source and path inspection | Original authorized FHIR/note APIs and manifest-backed reference excerpts/offsets/version/license. Actual saved retrieval paths and cross-tier paths remain distinct, with saved paths prioritized when clipped. Individual patient retrieval edges are not fabricated into routes. ASSOCIATED_WITH is noncausal. |
+| Evidence presentation | Patient observations/notes, external references, generated hypotheses, missingness and contradictory evidence remain distinguishable. Per-claim unsupported/indeterminate status is retained. A citation ID or vector hit is not medical verification or a graph path. |
+| Execution and status | Actual R6 spans/trace events drive measured bars, timing/state/tool/protocol/error/retry/correlation details. Real counts/latency/model/corpus/retrieval/tracking metadata and existing diagnostic tables remain. No predetermined success or hidden reasoning. |
+| Preserved behavior | Source/workflow access/review/MCP/A2A regressions20 passed/1 explicitly skipped; existing user/patient routes and review mutations retained. Ruff/format/strict mypy132 files, frontend lint/format/types/16 tests/build passed. |
+| Real Chrome acceptance | Passed real mixed workflow `8b0b42f1-25a0-55e2-a65e-8769d22c405c`: six MCP calls, independent A2A, four reference chunks, Qwen inference51.30s, real graph/source/path/filter/scope interactions, timeline and explicit synthetic test review. Receipt `var/browser-smoke/6b318383-ea2a-45f3-a415-450d103a1d7e/report.json`; final rendered-view rerun `560d762a-a0fe-5ac7-9657-2dc1c1d183e4` also passed with desktop/390px screenshots inspected. Exact receipts/timing in PROGRESS. |
+| Operator preservation | Final real API read75 nodes/163 edges/160 clipped paths:8 saved reference retrieval,72 patient relationship contributions,80 cross-tier. All19 backed-up canonical source/reference/index/workflow table hashes unchanged; no source reimport or workflow resubmission. |
+
+Failed browser attempts from test-driver casing/asynchronous selectors/intentional
+patient-run reset and a blocked service-unavailable resume are retained in
+PROGRESS.md. They do not count as passes. Required local session services were
+restored from existing stores/configuration; system graph7687 was untouched.
+Screenshots/receipts/backups/private synthetic artifacts are ignored local data,
+not new source prerequisites or committed credentials.
+
+Remaining limits: the existing patient candidate view is bounded to three hops;
+no unrestricted graph browser/editor, saved layouts or exhaustive paging.
+Tier4 has no current Neo4j application projection. Patient retrieval persists
+individual relationships; no guarantee of a full connected path. Bundle763kB/
+239kB gzip triggers Vite's chunk warning. Chrome named-controls/landmark and390px
+checks are not manual screen-reader/contrast certification. Reference source
+correspondence/association does not establish patient applicability or clinical
+entailment. Historical evaluation failures/negative findings and missing
+previous-machine raw archives remain recorded.
+
+**R7 verified for the bounded synthetic workflow. READY FOR R8.** Stop after R7; R8 final versioned core evaluation and R9 release remain open.

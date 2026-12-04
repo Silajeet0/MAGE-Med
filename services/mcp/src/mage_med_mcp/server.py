@@ -47,6 +47,10 @@ class ClinicalReadPort(Protocol):
         protocol: str,
         error_code: str | None = None,
         elapsed_ms: float | None = None,
+        mcp_call_id: UUID | None = None,
+        retrieval_elapsed_ms: float | None = None,
+        retrieval_index_id: UUID | None = None,
+        retrieval_mode: str | None = None,
     ) -> None: ...
 
 
@@ -143,10 +147,14 @@ class ClinicalMcpServer:
         self, ctx: ServerRequestContext[dict[str, Any], Request], params: CallToolRequestParams
     ) -> CallToolResult:
         started, grant, tool = perf_counter(), None, None
+        call_id = None
         try:
             grant = self._grant(ctx)
             if (ctx.meta or {}).get("mage_med_trace_id") != str(grant.trace_id):
                 raise McpBoundaryError("mcp_scope_denied")
+            raw_call_id = (ctx.meta or {}).get("mage_med_call_id")
+            if raw_call_id is not None:
+                call_id = UUID(str(raw_call_id))
             try:
                 tool = McpToolName(params.name)
             except ValueError:
@@ -163,11 +171,22 @@ class ClinicalMcpServer:
             body = output.model_dump(mode="json")
             if len(json.dumps(body).encode()) > 512 * 1024:
                 raise McpBoundaryError("mcp_invalid_result")
+            retrieval = output.retrieval or output.reference_retrieval
             self.reads.trace(
                 grant,
                 tool,
                 protocol=ctx.protocol_version,
                 elapsed_ms=(perf_counter() - started) * 1000,
+                mcp_call_id=call_id,
+                retrieval_elapsed_ms=retrieval.elapsed_ms if retrieval else None,
+                retrieval_index_id=retrieval.index_id if retrieval else None,
+                retrieval_mode=(
+                    output.retrieval.mode
+                    if output.retrieval
+                    else output.reference_retrieval.request.mode
+                    if output.reference_retrieval
+                    else None
+                ),
             )
             return CallToolResult(
                 structured_content=body, content=[TextContent(type="text", text=json.dumps(body))]
@@ -186,6 +205,7 @@ class ClinicalMcpServer:
                     tool,
                     protocol=ctx.protocol_version,
                     error_code=code,
+                    mcp_call_id=call_id,
                     elapsed_ms=(perf_counter() - started) * 1000,
                 )
             return CallToolResult(is_error=True, content=[TextContent(type="text", text=code)])

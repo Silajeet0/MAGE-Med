@@ -500,3 +500,20 @@ class Neo4jGraphRepository:
             "nodes": list(records[0]["nodes"]),
             "links": list(records[0]["links"]),
         }
+
+    def explorer_patient_properties(self, patient_id: UUID) -> dict[str, list[dict[str, Any]]]:
+        """Properties only for IDs returned by the existing independently scoped view."""
+        scoped = self.get_graph_json(patient_id, limit=200)
+        node_ids = [n["id"] for n in scoped["nodes"]][:200]
+        edge_ids = sorted(r["id"] for r in scoped["links"])[:600]
+        nodes = self._read(
+            "MATCH (n:GraphEntity) WHERE n.id IN $ids RETURN properties(n) AS properties LIMIT 200",
+            {"ids": node_ids},
+        )
+        edges = self._read(
+            "MATCH (a)-[r]->(b) WHERE r.id IN $ids AND a.id IN $nodes AND b.id IN $nodes "
+            "RETURN a.id AS source,b.id AS target,type(r) AS type,"
+            "properties(r) AS properties LIMIT 600",
+            {"ids": edge_ids, "nodes": node_ids},
+        )
+        return {"nodes": [r["properties"] for r in nodes], "edges": edges}

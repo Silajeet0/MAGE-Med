@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "FastAPI application boundary for MAGE-Med"
 requires-python = ">=3.11"
 dependencies = [
+  "mlflow-skinny==3.18.0",
   "mage-med-agent-harness==0.1.0",
   "mage-med-mcp==0.1.0",
   "alembic==1.20.1",

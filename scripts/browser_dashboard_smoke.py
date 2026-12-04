@@ -32,6 +32,40 @@ def main():
         backend_port, a2a_port, ui_port, debug_port = port(), port(), port(), port()
         password = secrets.token_urlsafe(48)
         engine = create_sqlite_engine(settings.database_url)
+        reference_mode = os.environ.get("MAGE_MED_BROWSER_REFERENCE") == "1"
+        if reference_mode:
+            from mage_med_backend.embeddings import create_embedding_provider
+            from mage_med_backend.embeddings.service import EmbeddingService
+            from mage_med_backend.reference.graph import ReferenceGraphService
+            from mage_med_backend.reference.service import ReferenceCorpusService
+            from mage_med_contracts.embeddings import EmbeddingScope
+            from mage_med_knowledge_graph import create_neo4j_driver
+            from mage_med_knowledge_graph.reference import ReferenceGraphRepository
+
+            embeddings = EmbeddingService(
+                engine, create_embedding_provider(settings), settings.embedding_index_root
+            )
+            corpus = ReferenceCorpusService(engine, embeddings)
+            corpus.import_package(ROOT / "data/reference/medlineplus-diabetes/1.0.0/manifest.json")
+            embeddings.build(
+                EmbeddingScope(
+                    kind="reference", corpus_id="medlineplus-diabetes", corpus_version="1.0.0"
+                )
+            )
+            graph_driver = create_neo4j_driver(
+                uri=settings.neo4j_uri,
+                username=settings.neo4j_username,
+                password=settings.neo4j_password,
+                timeout_seconds=5,
+            )
+            try:
+                ReferenceGraphService(
+                    corpus, ReferenceGraphRepository(graph_driver, database=settings.neo4j_database)
+                ).synchronize_reference(
+                    "medlineplus-diabetes", "1.0.0", patient_id=UUID(case["patient_id"])
+                )
+            finally:
+                graph_driver.close()
         foreign_import = FhirImportService(engine, max_bytes=1048576).import_bytes(
             json.dumps(
                 {
@@ -61,6 +95,8 @@ def main():
         env = {
             **os.environ,
             "MAGE_MED_DATABASE_URL": settings.database_url,
+            "MAGE_MED_RUNTIME_MLFLOW_DATABASE": str(directory / "mlflow.db"),
+            "MAGE_MED_RUNTIME_MLFLOW_ARTIFACTS": str(directory / "mlflow-artifacts"),
             "MAGE_MED_EMBEDDING_INDEX_ROOT": str(settings.embedding_index_root),
             "MAGE_MED_EMBEDDING_CACHE_ROOT": str(settings.embedding_cache_root.resolve()),
             "MAGE_MED_MCP_SIGNING_KEY": secrets.token_urlsafe(48),
@@ -151,7 +187,10 @@ def main():
                         "patient": case["patient_id"],
                         "foreignPatient": str(foreign_patient),
                         "restrictedUsername": "browser-restricted",
-                        "question": case["question"],
+                        "question": "Summarize HbA1c with reference context."
+                        if reference_mode
+                        else case["question"],
+                        "reference": reference_mode,
                         "directory": str(directory),
                         "debugPort": debug_port,
                         "chrome": os.environ.get("MAGE_MED_CHROME_BIN"),
@@ -183,6 +222,23 @@ def main():
                     f"/api/v1/patients/{case['patient_id']}/runs/{run}", headers=headers
                 ).json()
                 assert view["review"]["status"] == "accepted" and view["review_packet"]
+                if reference_mode:
+                    packet = view["review_packet"]
+                    assert packet["evidence_package"]["external_reference_evidence"]
+                    assert (
+                        packet["verification"]["reference_report"]["reference_integrity"]
+                        == "passed"
+                    )
+                    report["reference_chunks"] = len(
+                        packet["evidence_package"]["external_reference_evidence"]
+                    )
+                    events = client.get(
+                        f"/api/v1/patients/{case['patient_id']}/runs/{run}/trace", headers=headers
+                    ).json()
+                    assert sum(e["event"] == "mcp_server_call" for e in events) == 6
+                    assert any(e["event"] == "a2a_completed" for e in events)
+                    report["actual_mcp_server_calls"] = 6
+                    report["generation_metrics"] = packet["generation"]["metrics"]
                 history = client.get(
                     f"/api/v1/patients/{case['patient_id']}/runs/{run}/review-history",
                     headers=headers,

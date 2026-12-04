@@ -69,7 +69,11 @@ def explicit_unit_auth_boundary(request, monkeypatch):
     Legacy workflow credential/scope expectations remain exercised here; genuine
     account policy is independently covered by test_auth_api.
     """
-    if request.node.path.name == "test_auth_api.py":
+    if request.node.path.name in {
+        "test_auth_api.py",
+        "test_operations.py",
+        "test_graph_explorer.py",
+    }:
         return
     import hmac
     from types import SimpleNamespace
@@ -108,3 +112,10 @@ def explicit_unit_auth_boundary(request, monkeypatch):
         yield
 
     monkeypatch.setattr(composition, "api_authorize", unit_auth)
+
+
+@pytest.fixture(autouse=True)
+def explicit_runtime_tracking_opt_in(request, monkeypatch):
+    """Domain tests keep MLflow isolated; dedicated operational tests enable actual writes."""
+    if request.node.path.name != "test_operations.py":
+        monkeypatch.setenv("MAGE_MED_RUNTIME_TRACKING_ENABLED", "false")

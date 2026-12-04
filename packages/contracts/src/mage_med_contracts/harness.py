@@ -312,6 +312,11 @@ class ExecutionTrace(HarnessContract):
     protocol_version: str | None = None
     transport: Literal["mcp_streamable_http", "a2a_jsonrpc"] | None = None
     a2a_task_id: UUID | None = None
+    a2a_message_id: UUID | None = None
+    mcp_call_id: UUID | None = None
+    retrieval_elapsed_ms: float | None = Field(default=None, ge=0)
+    retrieval_index_id: UUID | None = None
+    retrieval_mode: Literal["vector_only", "graph_only", "hybrid"] | None = None
     a2a_state: str | None = None
     operation: OperationName | None = None
 

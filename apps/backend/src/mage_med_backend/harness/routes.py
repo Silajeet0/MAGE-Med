@@ -74,12 +74,15 @@ def create_harness_router(
     def create(
         patient_id: UUID,
         request: CreateWorkflowRequest,
+        http_request: Request,
         actor: Actor,
         patient_scope: PatientScopeHeader = None,
     ) -> WorkflowState:
         scope(patient_id, patient_scope)
         try:
-            return service.create(patient_id, request, actor_id=actor)
+            state = service.create(patient_id, request, actor_id=actor)
+            http_request.state.workflow_id = state.context.workflow_id
+            return state
         except ClinicalDataNotFound as exc:
             raise HTTPException(404, "patient was not found") from exc
         except (RetrievalInputError, RetrievalSourceError) as exc:

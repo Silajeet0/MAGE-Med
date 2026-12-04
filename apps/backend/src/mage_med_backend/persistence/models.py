@@ -24,6 +24,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Index,
     Numeric,
@@ -537,3 +538,37 @@ class AccessAuditRecord(Base):
     __tablename__ = "access_audit"
     event_id: Mapped[str] = mapped_column(String(36), primary_key=True)
     event_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
+class WorkflowTrackingRecord(Base):
+    """Durable delivery state; clinical content stays in existing restricted records."""
+
+    __tablename__ = "workflow_tracking"
+    workflow_id: Mapped[str] = mapped_column(
+        ForeignKey("harness_workflows.internal_id", ondelete="RESTRICT"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(nullable=False)
+    exported_revision: Mapped[int] = mapped_column(nullable=False, default=-1)
+    attempted_revision: Mapped[int] = mapped_column(nullable=False, default=-1)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    error_category: Mapped[str | None] = mapped_column(String(64))
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    runs_json: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class WorkflowRequestRecord(Base):
+    """Opaque server request IDs, never caller-supplied strings or raw paths."""
+
+    __tablename__ = "workflow_requests"
+    request_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workflow_id: Mapped[str | None] = mapped_column(
+        ForeignKey("harness_workflows.internal_id", ondelete="RESTRICT"), index=True
+    )
+    request_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    stage: Mapped[str] = mapped_column(String(24), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    ended_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    duration_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    http_status: Mapped[int] = mapped_column(nullable=False)

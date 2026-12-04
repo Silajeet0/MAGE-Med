@@ -212,3 +212,5 @@ export interface TextImportReport {
 }
 export * from "./auth";
 export * from "./reference";
+export * from "./operations";
+export * from "./graph";

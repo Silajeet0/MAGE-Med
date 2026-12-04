@@ -4,6 +4,7 @@ import asyncio
 import time
 from collections.abc import Callable
 from typing import Any, cast
+from uuid import uuid4
 
 from httpx2 import AsyncClient, TimeoutException
 from mage_med_contracts.harness import ExecutionStatus, ToolName, WorkflowContext
@@ -165,7 +166,9 @@ class HarnessMcpClient:
                                 or item.annotations.read_only_hint is not True
                             ):
                                 raise McpBoundaryError("mcp_schema_mismatch")
+                        call_id = uuid4()
                         fields = {
+                            "mcp_call_id": call_id,
                             "mcp_tool": tool,
                             "transport": "mcp_streamable_http",
                             "protocol_version": client.protocol_version,
@@ -181,7 +184,11 @@ class HarnessMcpClient:
                             # SDK's open TypedDict (PEP 728) permits application metadata;
                             # this mypy version still treats its extra_items as closed.
                             meta=cast(
-                                RequestParamsMeta, {"mage_med_trace_id": str(context.trace_id)}
+                                RequestParamsMeta,
+                                {
+                                    "mage_med_trace_id": str(context.trace_id),
+                                    "mage_med_call_id": str(call_id),
+                                },
                             ),
                         )
                         if result.is_error:

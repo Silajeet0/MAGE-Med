@@ -67,7 +67,10 @@ def register_error_handlers(app: FastAPI) -> None:
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         logger.error(
             "unhandled request error",
-            extra={"request_id": _request_id(request), "exception_type": type(exc).__name__},
+            extra={
+                "request_id": getattr(request.state, "execution_request_id", "unavailable"),
+                "exception_type": type(exc).__name__,
+            },
         )
         return _response(
             request=request,

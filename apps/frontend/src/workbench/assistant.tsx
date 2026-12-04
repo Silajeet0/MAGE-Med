@@ -1,3 +1,4 @@
+import { PatientEvidenceInspector } from "./evidence";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type {
@@ -162,7 +163,7 @@ export function RunPacket({
         <>
           <Panel
             title="Evidence-linked synthesis"
-            description="MODEL INFERRED · original generated output · clinical review required"
+            description="AI-GENERATED CONTENT · MODEL INFERRED · REQUIRES CLINICIAN REVIEW"
           >
             <div className="row">
               <Badge>
@@ -181,7 +182,7 @@ export function RunPacket({
             ))}
             {packet.generation.synthesis.candidate_explanations.map((c, i) => (
               <section key={i}>
-                <h3>Unverified hypothesis · not a diagnosis</h3>
+                <h3>UNCONFIRMED HYPOTHESIS · not a diagnosis</h3>
                 <Finding finding={c.candidate} />
                 {c.basis.map((f, j) => (
                   <Finding key={j} finding={f} />
@@ -265,39 +266,7 @@ export function RunPacket({
               <Json value={packet.verification} />
             </details>
           </Panel>
-          <Panel
-            title="Evidence package"
-            description="Patient-corpus evidence only; this is not external guideline knowledge."
-          >
-            {packet.evidence.map((item) => (
-              <details
-                className="evidence"
-                id={`evidence-${item.evidence_id}`}
-                key={item.evidence_id}
-              >
-                <summary>
-                  {item.source.record_type} · {item.evidence_id.slice(0, 8)} ·{" "}
-                  {item.retrieval_methods.join(" + ")}
-                </summary>
-                <p className="muted">
-                  {item.source.source_locator} · {date(item.timestamp)}
-                </p>
-                {item.content ? (
-                  <pre>{item.content}</pre>
-                ) : (
-                  <Json value={item.structured_fact} />
-                )}
-                <h4>Provenance and retrieval contributions</h4>
-                <Json
-                  value={{
-                    source: item.source,
-                    contributions: item.contributions,
-                    graph_relationships: item.graph_relationships,
-                  }}
-                />
-              </details>
-            ))}
-          </Panel>
+          <PatientEvidenceInspector packet={packet} />
         </>
       ) : (
         <Panel title="Synthesis">

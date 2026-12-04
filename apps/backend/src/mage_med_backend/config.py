@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     api_max_body_bytes: int = Field(default=12 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
 
     environment: Literal["development", "test", "ci", "production"] = "development"
+    runtime_tracking_enabled: bool = True
+    runtime_mlflow_database: Path = Path("var/mlflow/workflows.db")
+    runtime_mlflow_artifacts: Path = Path("var/mlflow/artifacts")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     database_url: str = "sqlite:///./var/mage_med.db"

@@ -641,3 +641,110 @@ Actual isolated real-model/protocol acceptance and failed attempts are recorded
 in PROGRESS.md; runtime-wide MLflow/trace joining remains R6, visualization R7,
 final evaluation R8 and release R9. See ADR 003, GRAPHRAG.md, MCP_A2A.md and
 REFERENCE_EVIDENCE_CONTRACTS.md for contracts, commands and limitations.
+
+### Recovery R6: routine execution tracking and persisted lineage
+
+`operations/` in the backend extends the existing SQLite execution ledger and
+MLflow evaluation boundary. Migration `0010_workflow_tracking` adds
+`workflow_tracking` and `workflow_requests`; delivery markers commit atomically
+with workflow checkpoints. There is no extra orchestrator, agent, database type,
+collector, model registry or inference/training path. Evaluation retains its
+existing API/experiments and now shares the extracted local MLflow destination
+helper with runtime exports. The backend directly declares the already-pinned
+MLflow Skinny dependency; no dependency versions changed.
+
+Request middleware preserves the public validated request-ID echo, introduces a
+server-generated opaque execution-request UUID, hashes the caller ID for
+operational correlation, and uses the server UUID in generic logs. Successful
+scoped workflow mutations join the existing workflow/trace IDs; denied guessed
+paths remain unattributed. API/adapter authorization is unchanged and never
+trusts correlation IDs as credentials.
+
+Existing MCP `_meta` gains an optional per-call UUID, recorded on both client
+and server trace events; the server still independently checks grants, active
+workflow, trace and patient/tool/corpus scope. Actual A2A task and message IDs
+join the same ledger. Additive nullable trace fields preserve old records.
+Typed operational spans project actual agent/tool/MCP/retrieval/generation/
+verification timing, parent IDs, outcomes, categories and attempts. Successful
+inference uses the existing synthesis run ID and actual returned model receipt;
+final verification links its canonical report ID. Detailed clinical artifacts
+stay in the restricted operational store, outside generic telemetry.
+
+A bounded local worker exports settled executions to
+`mage-med-runtime-workflows` using official MlflowClient. MLflow and artifact
+locations are local-only; clinical databases and remote artifact destinations
+are rejected. Snapshots contain only allowlisted configuration, public labels,
+execution IDs, hashes, measured numeric metrics and explicit status. They omit
+patient/source IDs, names, notes, clinical questions, prompts, answers, review
+comments and credentials. Unknown model labels are hashed; missing usage or
+identity receipts are not replaced with configured defaults.
+
+The execution run finishes at AWAITING_REVIEW with pending review. A later
+review—including one after process restart—has a separate MLflow review run
+linked to that execution. Rejection, revision requests and failed approval gates
+remain distinct; a failed review gate cannot overwrite a successful execution
+run. Tracking outages persist degraded delivery without failing the clinical
+workflow; no success is fabricated and unchanged failed deliveries are not
+retried continuously. Newly linked HTTP mutations invalidate stale snapshots.
+This is local single-process delivery, not a distributed exactly-once service.
+
+The existing Knowledge & Operations workbench adds patient-scoped summary and
+lineage APIs, sample/window/truncation labels, measured counts, small-sample
+percentile abstention and actual MLflow IDs. Existing health/model availability,
+graph inspector and trace table remain. Historical untracked runs are explicit;
+there is no automatic backfill or simulated activity. Interactive multi-tier
+node-link visualization remains R7. See MLOPS.md, OBSERVABILITY.md and the dated
+PROGRESS.md evidence for exact fields, commands, failures and actual acceptance.
+
+### Recovery R7: scoped graph, evidence and execution presentation
+
+The existing routes, session/patient scope, assistant, review mutations and
+operational APIs remain. Cytoscape.js 3.35.0 (MIT, pinned with npm lock) renders
+actual backend elements using a bounded CoSE layout. It adds keyboard-compatible
+node/edge selectors, search, zoom/pan/fit, encounter/time/tier/relationship filters,
+two-hop expansion, reset and a tier legend. Tier4 is explicitly empty because the
+current application does not project persisted hypotheses into Neo4j; generated
+hypotheses remain separately labeled in the review packet. No nodes are invented.
+
+Authenticated `POST /api/v1/patients/{patient_id}/graph/explore` is additive to
+the existing table/JSON API. `GraphExploreRequest/Response` live in shared Python
+contracts; `scripts/generate_graph_contracts.py` generates the TypeScript wire
+contracts. Bounds are 200 nodes, 600 edges, 160 paths and two hops, with explicit
+truncation. There is no global graph endpoint or arbitrary Cypher. The repository
+uses fixed parameterized queries over independently patient-scoped graph IDs.
+Current canonical SQLite projections validate actual graph properties and
+relationships before display; stale patient data fails with409. Shared terminology
+metadata is enriched only from the current patient's authorized source. Missing
+patient projection returns an honest empty response; graph outage returns503.
+
+Reference authorization is separate. Existing reference services check real
+cross-tier traversals against the current manifest and graph projection.
+Document metadata and original character excerpts come from that checked corpus.
+Missing/stale reference packages degrade explicitly. Reference documents remain
+public context, never patient findings. Patient time filters exclude unknown fact
+times and do not interpret reference publication dates as clinical timestamps.
+Node/source selection uses existing authorized source/note APIs; raw source
+content is requested only on explicit inspection and the existing multi-patient
+artifact restriction remains. React escapes source content and public links
+require HTTPS.
+
+Saved workflow evidence highlights require actual checked graph relationships.
+Patient retrieval currently persists individual relationships, so these are
+shown as single-edge contributions rather than an invented connected route.
+Reference retrieval paths must match fresh checked paths. Cross-tier paths and
+saved retrieval paths have separate labels. Vector-only evidence never creates
+an edge. Direction, provenance, assertion and verification status are inspectable;
+ASSOCIATED_WITH remains explicitly noncausal. Default views are bounded subsets,
+not a complete longitudinal chart or graph editor.
+
+The patient inspector distinguishes structured observations, note excerpts and
+external references from generated hypotheses, conflicts and missingness.
+Per-claim deterministic results retain unsupported/indeterminate states; citation
+existence is not clinical entailment. Source and evidence anchors remain linked.
+A compact execution timeline projects R6's actual persisted spans and trace
+correlations, including failures, dependency errors and retry attempts. Measured
+stage duration determines bar length; no animation predicts success. Missing
+stages are not inferred as successful/skipped. Existing detailed trace/lineage
+views, counts, latency, tracking state and executed model/corpus/configuration
+metadata remain available. No hidden model reasoning or unrestricted tool payload
+is added. See PROGRESS.md for actual acceptance and remaining visualization limits.

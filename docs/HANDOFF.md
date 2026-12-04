@@ -1,105 +1,103 @@
-# MAGE-Med handoff — 2026-12-03 (R4/R5)
+# MAGE-Med handoff — 2026-12-04, R7
 
-Read AGENTS.md, POC_SCOPE.md, ARCHITECTURE.md, PROGRESS.md,
-RECONCILIATION_AUDIT.md, CAPABILITY_CHECKLIST.md and ADR 003. R4 was accepted
-before R5; both are now verified for the bounded synthetic case and small NLM
-corpus. **Stop after R5; R6 is next.** Preserve the substantial dirty/untracked
-combined checkout. Do not replay original prompts or rewrite verified services.
+**R7 verified for the bounded synthetic graph/workflow. Ready for R8.** Stop after R7. R8 final evaluation and R9 release are not implemented.
+Do not replay original milestones or Recovery Prompts1–3. Preserve all edits/data.
+Branch `main`, HEAD `41b55c890c45a44857656345638407ee6dc5945d`; R6, handoff and R7
+changes remain uncommitted. No commit/push/history rewrite was performed.
 
-## Architecture and important code
+Read AGENTS.md, POC_SCOPE.md, ARCHITECTURE.md, IMPLEMENTATION_PLAN.md,
+PROGRESS.md, RECONCILIATION_AUDIT.md, CAPABILITY_CHECKLIST.md, MLOPS.md,
+OBSERVABILITY.md, reference corpus/contracts and ADRs001–003. Earlier stop/next
+instructions in dated recovery records are historical. Current acceptance and
+negative findings are in PROGRESS.md and the current checklist.
 
-Exactly two patient modalities, three agent roles and five read-only MCP tool
-names. SQLite 0009 is canonical; Neo4j/FAISS are rebuildable projections. Context
-and Verification remain local; Medical Evidence runs independently over genuine
-A2A. Harness controls all scope, tools, budgets, verification and review. No
-clinical orders, diagnosis promotion, clinical-record writes or automatic approval.
+## Architecture and locations
 
-- Patient workflow remains `clinical_intelligence` 1.1.0. Opt-in
-  `clinical_intelligence_reference` 1.0.0 is registered by backend HarnessService.
-- Reference contracts: `packages/contracts/src/mage_med_contracts/reference_evidence.py`
-  and `reference_workflow.py`; original patient IDs/contracts retained.
-- Backend `reference/{retrieval,routes,generation,prompt,verification}.py`:
-  independent corpus authorization, real vector/BM25/concept/graph fusion,
-  canonical resolver, bounded mixed local synthesis and deterministic verification.
-- Graph: `services/knowledge_graph/src/mage_med_knowledge_graph/reference.py`.
-  Public paths never traverse another patient's nodes; patient-only queries
-  exclude reference edges. Patient rebuild removes derived reference bridges:
-  explicit resync is needed.
-- Protocol/control: existing backend `harness/`, services `agent_harness/`,
-  `mcp/`, `a2a_evidence_agent/`. Same MCP evidence-search tool accepts an optional
-  exact signed corpus request. Card 4.0.0/protocol 1.0 supports patient delegation
-  schema 1.0.0 and reference 2.0.0. Reference task contains public catalog labels,
-  configuration and opaque scope IDs, no chart/notes. Harness mediates actual
-  MCP at INPUT_REQUIRED and validates the returned artifact against those results.
-- UI: `apps/frontend/src/workbench/reference.tsx`; checkbox in assistant,
-  exact-source/version/path/review inspector. Full interactive graph remains R7.
-- Tracked tests: backend `test_reference_retrieval.py`, `test_reference_workflow.py`,
-  existing patient/protocol/auth/harness tests; frontend `reference.test.tsx`.
+Exactly two patient modalities, three bounded roles, one genuine MCP server/five
+read-only tools and independent A2A Medical Evidence service. SQLite0010 remains
+canonical; Neo4j/FAISS are rebuildable projections. Local pretrained MiniLM and
+Ollama generation; deterministic verification and authenticated human review.
+No extra agent, clinical action, hosted patient telemetry or training.
 
-## Fresh verification and receipts
+- Existing `operations/{mlflow,projection,service,routes}.py`, SQLite0010,
+  middleware and protocol IDs retain R6 runtime MLflow/request/span/review joins.
+  Local tracking outage degrades without failing clinical execution. Delayed
+  review has a separate linked run. Missing historical tracking is explicit.
+- New backend `graph_explorer.py` plus repository `explorer_patient_properties`:
+  authenticated patient view, source-checked real graph properties/cross-tier
+  traversals and saved retrieval paths. Separate corpus authorization. Limits
+  200 nodes/600 edges/160 paths/two hops; saved retrieval paths precede background
+  paths when clipped. Shared concept enrichment uses current authorized sources.
+- `packages/contracts/src/mage_med_contracts/graph_explorer.py` and generated
+  `graph.ts`; regenerate with `.venv/bin/python -m scripts.generate_graph_contracts`
+  then repository Prettier. Existing public contracts/migrations remain.
+- `workbench/graph.tsx`: pinned MIT Cytoscape.js 3.35.0, real nodes/edges/path highlight,
+  zoom/pan/fit, keyboard selectors/search, encounter/time/tier/relation filters,
+  bounded expansion/reset/legend. Inspect FHIR/note sources through existing
+  authorized APIs; original reference excerpts/title/license/version from corpus.
+- `evidence.tsx`, assistant/reference additions distinguish patient observations,
+  notes, external references, generated hypotheses, conflicts and missingness.
+  Unsupported/indeterminate verification remains explicit; vector results do not
+  imply paths or medical entailment. Original review controls/routes remain.
+- `execution.tsx` renders actual R6 spans/events/errors/retries/durations and real
+  model/corpus/retrieval/tracking metadata; detailed tables remain. No hidden
+  reasoning, canned successful stages or clinical accuracy percentages.
+- New API regression `test_graph_explorer.py`, frontend `graph.test.tsx`, extended
+  real browser smoke opt-in `MAGE_MED_BROWSER_REFERENCE=1`; default patient mode
+  retained. Existing auth/source/review/protocol tests preserved.
 
-`var/reconciliation/r4-r5-20261203/` contains actual JUnit, model outputs,
-mode responses, preservation checks and browser reports; it is ignored local
-synthetic runtime output, not general telemetry.
+## Actual acceptance
 
-R0–R3 prerequisites were rechecked: 5 actual permitted NLM documents, 49 chunks,
-38 concepts, 4 candidate associations; 49 genuine MiniLM reference vectors;
-97 public graph nodes, 447 internal edges plus 8 scoped bridges, 96 actual
-cross-tier paths. Corpus assets were not modified. Unknown publication dates
-remain null; associations and applicability remain clinically unverified.
+Graph API/account auth **15 passed/55.37s** using isolated Neo4j27687.
+Preserved source/workflow/review/MCP/A2A **20 passed/1 skipped/60.71s**; skipped
+five-tool real graph/embedding test lacked opt-in flags, not counted as passed.
+Frontend **16 tests**, lint/format/types/build pass; Python Ruff/format and strict
+mypy pass (132 typed source files). Bundle warning: 763 kB/239 kB gzip.
 
-R4 real Neo4j/cached-model suite **26 passed**: all modes returned four items,
-graph-only eight paths, hybrid eighteen; vector-only has no graph paths.
-Final focused backend **44 passed / 3 explicitly deselected live gates**, new reference live gates passed separately; existing auth graph gate retains
-R2/R3 verification. Earlier broad regression **222 passed / 2 failed /
-3 skipped**; failed legacy hash expectations corrected and harness coverage
-rerun. Unit-inference protocol/failure/review run **30 passed**. Counts overlap.
+Real Chrome passed with actual patient/reference retrieval, independent A2A,
+six MCP calls, local Qwen inference and one authenticated synthetic test approval;
+workflow `8b0b42f1-25a0-55e2-a65e-8769d22c405c`. Both source fingerprint and audit
+review readback were checked. Real graph interactions/filters/sources/paths,
+patient isolation, four routes, evidence anchors and execution timeline passed.
+Final rendered-view rerun also passed: `560d762a-a0fe-5ac7-9657-2dc1c1d183e4`,
+receipt `var/browser-smoke/f15456d4-2ca5-4190-b378-13a935c04692/report.json`;
+rendered desktop/390px mobile checks and screenshot inspection recorded in PROGRESS.md. Test approval
+is not clinical validation or an operator-case approval.
 
-Actual final isolated reference workflow **1 passed, 171.60 s** with real models,
-MCP and independent A2A; actual patient-only regression also reached review.
-Normal operator reference workflow: **AWAITING_REVIEW**, 19 steps, 7 tools,
-74 events, three agents, six MCP calls, one A2A completion; twelve patient items,
-four NLM chunks and twelve actual graph paths. Qwen2.5:0.5b actual inference
-90.95 s, 1,161 input/544 output tokens, prompt `clinical-reference-synthesis-1.1.0`.
-Current-code canonical recheck preserved report identity and all sixteen sources.
-Real Chrome displayed exact excerpts/titles/citation anchors. No review decision.
+Operator final read:75 nodes/163 edges/160 paths, with8 saved reference retrieval,
+72 patient relationship contributions and80 cross-tier paths after clipping.
+All19 canonical source/reference/index/workflow table hashes unchanged.
+Existing pending/rejected/failed operator workflows were not submitted or reviewed
+again. Backup/private readback receipts: ignored `var/r7/`; never commit them or
+print mode600 local credentials. Previous-machine raw evaluation archives remain
+absent; committed reports/manifests and negative observations are retained.
 
-Ruff lint/format, strict mypy (124 source files), frontend type/lint/11 tests/build/
-format checks passed. Exact commands and all failed attempts are in PROGRESS.md.
-Early prompt-1.0 drafts were rejected for citations/self-contradiction. Prompt
-1.1 constrains distinct known-rule pairs; verifier still rejects unsupported
-claims. A separate cross-rule-group bug was reproduced and fixed with regression.
-Small-model output can still fail; no guaranteed answer or clinical accuracy claim.
+Earlier browser driver failures (text casing, transient selector, intentional run
+reset) and one service-unavailable resume are retained, not counted as passes.
+Exact commands, paths and results are in PROGRESS.md.
 
-## Runtime and preservation
+## Runtime and limits
 
-Activate installed tools with Process/Bypass then `. .\scripts\activate.ps1`.
-Normal ports: UI5173, API/MCP8000, A2A9001, Neo4j7687/7474, Ollama11434.
-Startup/API shapes and authorization are in MCP_A2A.md. Recheck current port
-owners and active workflows before restarting; services are session processes.
-Use isolated SQLite/graph/index roots for destructive tests, never operator data.
-The owned isolated graph17687 was stopped; normal services remain available.
+Ubuntu26.04.1, Ryzen3 7320U,6.5GiB RAM/6GiB swap; CPU inference. Python3.11.15,
+Node24.18.0/npm11.16.0; cached pinned MiniLM384d and Qwen2.5:0.5b, Ollama0.40.19,
+Neo4j Community2026.10.2/Java21. Operator services restored on loopback:
+Neo4j17687/17474, API/MCP8000, A2A9001, UI5173, Ollama11434. System graph7687
+untouched. Final health checks returned200 for API/A2A card/UI/Ollama; A2A
+was restarted after its final listener check found it stopped. Session workers
+can stop between turns; recheck listeners. Startup
+commands remain in CROSS_MACHINE_HANDOFF.md; use existing local configuration.
+The isolated test graph27687/27474 was stopped after acceptance; never run
+destructive tests on operator data.
 
-Reuse existing Neo4j config/auth and offline MiniLM cache. Ollama uses existing
-`var/ollama_models`, process-local operator home, cloud off. No dependencies or
-weights were installed. Private `.env` and `var/setup/local-admin-credentials.json`
-must never be printed/committed. Original eleven clinical/import table hashes,
-two patient indexes and two patient-only graph views remain unchanged, as do
-private settings, corpus assets, unrelated user work and historical evaluations.
-The original operator workflow is still pending; do not rerun/approve it blindly.
+Tier4 is not projected: no fabricated hypothesis nodes. Patient retrieval stores
+individual edges, not guaranteed complete routes. The bounded patient candidate
+view uses the existing three-hop repository scope; truncation is explicit. No
+editor, unrestricted ontology browser, layout persistence or exhaustive paging.
+Dense fit-to-view labels need zoom/filter/selector inspection.
+Source correspondence/association is not causation, clinical applicability or
+semantic entailment. Chrome accessibility smoke is not a manual screen-reader or
+contrast audit; only390px mobile responsiveness was measured.
 
-## Next dependency and limits
-
-R6 runtime MLflow/general trace joins is OPEN: existing transport correlations
-are proven but do not satisfy runtime-wide tracking. R7 interactive graph,
-R8 final evaluation and R9 release remain OPEN with exact checklist acceptance.
-No work on these was authorized in this slice. Corpus is patient education,
-not comprehensive guidelines; entailment/applicability always need review.
-Cold graph/source reads and a transient status-GET disconnect occurred; the
-same workflow completed without model resubmission. Preserve failures/latencies.
-
-Retain earlier negative study: 111 observations, 108 measured / 2 failed /
-1 blocked, zero strict draft citation/source correspondence. Historical 304
-Python/9 frontend passes and 518 distinct outcomes are not fresh rerun counts.
-Core evaluation selects experiments 1,2,3,4,6; chest-X-ray is out of scope.
-No final evaluation, release or clinical-validation claim.
+Next authorized work can be R8 versioned core evaluation (existing experiments
+1 2 3 4 6), then R9 release. Wait for that request. No final release, research
+superiority or clinical-validation claim.

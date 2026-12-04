@@ -22,6 +22,7 @@ const child = spawn(
 let debugCall;
 let socket;
 let stage = "browser_start";
+let lastCondition = "";
 try {
   let target;
   for (let i = 0; i < 100; i++) {
@@ -69,9 +70,15 @@ try {
     return response.result.value;
   };
   const wait = async (expression, timeout = 20000) => {
+    lastCondition = expression;
     const deadline = Date.now() + timeout;
     while (Date.now() < deadline) {
-      if (await evaluate(expression)) return;
+      // Filters legitimately unmount selectors while the scoped request loads.
+      try {
+        if (await evaluate(expression)) return;
+      } catch (error) {
+        if (error.message !== "browser_evaluation_failed") throw error;
+      }
       if (
         stage === "workflow" &&
         (await evaluate('document.body.textContent.includes("FAILED")'))
@@ -167,21 +174,32 @@ try {
   );
   if (config.foreignPatient) {
     stage = "patient_isolation";
-    const selectPatient = async (patient) => evaluate(
-      `(()=>{const e=document.querySelector('select[aria-label=Patient]');e.value=${JSON.stringify(patient)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`
-    );
+    const selectPatient = async (patient) =>
+      evaluate(
+        `(()=>{const e=document.querySelector('select[aria-label=Patient]');e.value=${JSON.stringify(patient)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`,
+      );
     await selectPatient(config.foreignPatient);
     await wait(text(config.foreignPatient));
     await wait(text("No records in this scope"));
-    if (await evaluate("document.querySelector('.note-content pre')!==null || document.querySelector('.timeline-entry')!==null"))
+    if (
+      await evaluate(
+        "document.querySelector('.note-content pre')!==null || document.querySelector('.timeline-entry')!==null",
+      )
+    )
       throw new Error("patient_switch_retained_source_data");
-    await evaluate(`window.__delayPatient=${JSON.stringify(config.patient)};window.__responseDelayed=false`);
+    await evaluate(
+      `window.__delayPatient=${JSON.stringify(config.patient)};window.__responseDelayed=false`,
+    );
     await selectPatient(config.patient);
     await wait("window.__responseDelayed===true");
     await selectPatient(config.foreignPatient);
     await delay(1000);
     await wait(text(config.foreignPatient));
-    if (await evaluate("document.querySelector('.note-content pre')!==null || document.querySelector('.timeline-entry')!==null || document.body.textContent.includes('HbA1c')"))
+    if (
+      await evaluate(
+        "document.querySelector('.note-content pre')!==null || document.querySelector('.timeline-entry')!==null || document.body.textContent.includes('HbA1c')",
+      )
+    )
       throw new Error("delayed_response_cross_patient_leak");
     await evaluate("window.__delayPatient=''");
     await selectPatient(config.patient);
@@ -203,7 +221,12 @@ try {
         foreignListed:patients.items?.some(p=>p.patient_id===foreign),
         leakedForeignName:deniedBody.includes('UI_ISOLATION')};
     })()`);
-    if (scopeResult.denied !== 403 || scopeResult.unauthenticated !== 401 || scopeResult.foreignListed || scopeResult.leakedForeignName)
+    if (
+      scopeResult.denied !== 403 ||
+      scopeResult.unauthenticated !== 401 ||
+      scopeResult.foreignListed ||
+      scopeResult.leakedForeignName
+    )
       throw new Error("browser_api_patient_scope_failed");
   }
   stage = "workflow";
@@ -215,6 +238,7 @@ try {
     'textarea[aria-label="Clinical evidence question"]',
     config.question,
   );
+  if (config.reference) await click('input[type="checkbox"]');
   await evaluate(
     "[...document.querySelectorAll('button')].find(e=>e.textContent==='Start clinical workflow').click()",
   );
@@ -224,8 +248,24 @@ try {
   stage = "evidence_navigation";
   await wait("document.querySelector('a[href^=\"#evidence-\"]')!==null");
   await click('a[href^="#evidence-"]');
-  if (!(await evaluate("!!document.getElementById(decodeURIComponent(location.hash.slice(1)))")))
+  if (
+    !(await evaluate(
+      "!!document.getElementById(decodeURIComponent(location.hash.slice(1)))",
+    ))
+  )
     throw new Error("evidence_link_target_missing");
+  if (config.reference) {
+    await wait(text("External biomedical evidence"));
+    await wait("document.querySelector('a[href^=\"#reference-ref:\"]')!==null");
+    await click('a[href^="#reference-ref:"]');
+    if (
+      !(await evaluate(
+        "!!document.getElementById(decodeURIComponent(location.hash.slice(1)))",
+      ))
+    )
+      throw Error("reference_source_anchor_missing");
+    await wait(text("NEEDS_HUMAN_REVIEW"));
+  }
   stage = "review";
   await accessible();
   const assistant = await call("Page.captureScreenshot", { format: "png" });
@@ -259,7 +299,152 @@ try {
   await wait(
     "[...document.querySelectorAll('table')].some(t=>t.caption?.textContent==='Patient graph nodes' && t.tBodies[0]?.rows.length>0)",
   );
+  stage = "interactive_graph";
+  await wait(
+    "document.querySelectorAll('.graph-canvas canvas').length>0",
+    45000,
+  );
+  await wait(
+    "document.querySelector('select[aria-label=\"Select graph node\"] option[value]')!==null",
+  );
+  const change = async (label, value) =>
+    evaluate(
+      `(()=>{const e=document.querySelector('select[aria-label="'+${JSON.stringify(label)}+'"]');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`,
+    );
+  const chooseKind = async (kind) => {
+    const id = await evaluate(
+      `[...document.querySelector('select[aria-label="Select graph node"]').options].find(o=>o.textContent.startsWith(${JSON.stringify(kind)}+' ·'))?.value`,
+    );
+    if (!id) throw Error("graph_kind_missing_" + kind);
+    await change("Select graph node", id);
+  };
+  stage = "graph_node_selection";
+  await chooseKind("Observation");
+  await wait(
+    "document.querySelector('[aria-label=\"Selected graph node\"]')!==null",
+  );
+  stage = "graph_source";
+  await wait(
+    "document.querySelector('[aria-label=\"Selected graph node\"]').textContent.includes('unverified')",
+  );
+  await evaluate(
+    "[...document.querySelectorAll('button')].find(b=>b.textContent==='Inspect authorized source').click()",
+  );
+  await wait(text("raw_content"));
+  await change(
+    "Select graph relationship",
+    await evaluate(
+      'document.querySelector(\'select[aria-label="Select graph relationship"] option[value]:not([value=""])\').value',
+    ),
+  );
+  await wait(
+    "document.querySelector('[aria-label=\"Selected graph relationship\"]')!==null",
+  );
+  const oldViewport = await evaluate(
+    "document.querySelector('output[aria-label=\"Graph viewport\"]').textContent",
+  );
+  await click('button[aria-label="Zoom graph in"]');
+  if (
+    oldViewport ===
+    (await evaluate(
+      "document.querySelector('output[aria-label=\"Graph viewport\"]').textContent",
+    ))
+  )
+    throw Error("graph_zoom_did_not_change");
+  await evaluate(
+    "[...document.querySelectorAll('button')].find(b=>b.textContent==='Fit graph').click()",
+  );
+  stage = "graph_reference_paths";
+  if (config.reference) {
+    await chooseKind("EvidenceChunk");
+    await wait(
+      "document.querySelector('[aria-label=\"Selected graph node\"] blockquote')!==null",
+    );
+    await change(
+      "Highlight real graph path",
+      await evaluate(
+        'document.querySelector(\'select[aria-label="Highlight real graph path"] option[value]:not([value=""])\').value',
+      ),
+    );
+    await wait(text("Highlighted"));
+    await change("Graph tier", "biomedical_concepts");
+    await wait(
+      "[...document.querySelector('select[aria-label=\"Select graph node\"]').options].filter(o=>o.value).every(o=>o.textContent.startsWith('ClinicalConcept'))",
+    );
+  }
+  stage = "graph_expansion";
+  await evaluate(
+    "[...document.querySelectorAll('button')].find(b=>b.textContent==='Reset graph view').click()",
+  );
+  await wait(
+    "[...document.querySelector('select[aria-label=\"Select graph node\"]').options].some(o=>o.textContent.startsWith('Observation'))",
+    45000,
+  );
+  await chooseKind("Observation");
+  const expansionCenter = await evaluate(
+    "document.querySelector('select[aria-label=\"Select graph node\"]').value",
+  );
+  await evaluate(
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('Expand selected neighborhood')).click()",
+  );
+  await wait(
+    `document.querySelector('.graph-canvas')?.dataset.center===${JSON.stringify(expansionCenter)} && document.querySelector('.graph-canvas')?.dataset.nodeCount<=200`,
+    45000,
+  );
+  await change("Graph relationship filter", "MAPS_TO");
+  await wait(
+    "[...document.querySelector('select[aria-label=\"Select graph relationship\"]').options].filter(o=>o.value).every(o=>o.textContent.startsWith('MAPS_TO'))",
+  );
+  await evaluate(
+    "[...document.querySelectorAll('button')].find(b=>b.textContent==='Reset graph view').click()",
+  );
+  await fill('input[aria-label="Graph from date"]', "1900-01-01");
+  await fill('input[aria-label="Graph to date"]', "1900-01-02");
+  await wait(
+    "![...document.querySelector('select[aria-label=\"Select graph node\"]').options].some(o=>o.textContent.startsWith('Observation'))",
+  );
+  await evaluate(
+    "[...document.querySelectorAll('button')].find(b=>b.textContent==='Reset graph view').click()",
+  );
+  if (config.foreignPatient) {
+    await change("Patient", config.foreignPatient);
+    await wait(text("Patient graph projection is absent"));
+    if (await evaluate("document.querySelector('.graph-canvas')!==null"))
+      throw Error("graph_patient_switch_leak");
+    await change("Patient", config.patient);
+    await wait(
+      "document.querySelectorAll('.graph-canvas canvas').length>0",
+      45000,
+    );
+  }
+  stage = "execution_timeline";
+  // Patient switching intentionally clears the previous patient's run selection.
+  await wait(
+    'document.querySelector(\'select[aria-label="Trace run"] option[value]:not([value=""])\')!==null',
+  );
+  await change(
+    "Trace run",
+    await evaluate(
+      'document.querySelector(\'select[aria-label="Trace run"] option[value]:not([value=""])\').value',
+    ),
+  );
+  await wait(text("Actual execution stages"), 45000);
+  await wait(text("Executed model"));
+  // Selecting the run starts a fresh scoped graph request; await it before
+  // desktop/mobile snapshots and responsive assertions.
+  await wait(
+    "document.querySelectorAll('.graph-canvas canvas').length>0 && Number(document.querySelector('.graph-canvas')?.dataset.nodeCount)>0",
+    45000,
+  );
   await accessible();
+  await evaluate(
+    "document.querySelector('.graph-filters').scrollIntoView({block:'start'})",
+  );
+  const graphShot = await call("Page.captureScreenshot", { format: "png" });
+  await writeFile(
+    `${config.directory}/interactive-graph.png`,
+    Buffer.from(graphShot.data, "base64"),
+  );
   await call("Emulation.setDeviceMetricsOverride", {
     width: 390,
     height: 844,
@@ -281,11 +466,19 @@ try {
       status: "passed",
       browser: "real_chrome_cdp",
       data: "synthetic_backend_only",
-      workflow: "clinical_intelligence",
+      workflow: config.reference
+        ? "clinical_intelligence_reference"
+        : "clinical_intelligence",
+      graph:
+        "actual_cytoscape_nodes_edges_sources_filters_paths_zoom_and_scope",
       review: "APPROVE",
       routes_visited: 4,
-      patient_isolation: config.foreignPatient ? "actual_switch_and_delayed_response" : "not_run",
-      api_scope: config.foreignPatient ? "actual_401_403_and_filtered_listing" : "not_run",
+      patient_isolation: config.foreignPatient
+        ? "actual_switch_and_delayed_response"
+        : "not_run",
+      api_scope: config.foreignPatient
+        ? "actual_401_403_and_filtered_listing"
+        : "not_run",
       evidence_navigation: "resolved_actual_anchor",
       mobile_width: 390,
       horizontal_overflow: false,
@@ -302,7 +495,7 @@ try {
       );
       const debug = await debugCall("Runtime.evaluate", {
         expression:
-          "JSON.stringify({title:document.title,path:location.pathname,rootChildren:document.getElementById('root')?.childElementCount,bodyText:document.body.innerText.slice(0,300)})",
+          "JSON.stringify({title:document.title,path:location.pathname,rootChildren:document.getElementById('root')?.childElementCount,bodyText:document.body.innerText.slice(-18000),canvasCount:document.querySelectorAll('.graph-canvas canvas').length})",
         returnByValue: true,
       });
       await writeFile(
@@ -312,7 +505,12 @@ try {
     } catch {}
   }
   console.log(
-    JSON.stringify({ status: "failed", stage, error: error.message }),
+    JSON.stringify({
+      status: "failed",
+      stage,
+      lastCondition,
+      error: error.message,
+    }),
   );
   process.exitCode = 1;
 } finally {

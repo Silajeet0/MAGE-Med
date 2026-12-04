@@ -10,6 +10,38 @@ import pytest
 from mage_med_backend.demo import port, worker
 
 
+@pytest.mark.parametrize("platform, expected_flags", [("linux", 0), ("win32", 0x08000000)])
+def test_worker_creation_flags_are_available_only_on_windows(
+    tmp_path, monkeypatch, platform, expected_flags
+):
+    import subprocess
+    import sys
+
+    class ProcessCreationReached(Exception):
+        pass
+
+    def capture_process(*args, **kwargs):
+        assert kwargs["creationflags"] == expected_flags
+        raise ProcessCreationReached
+
+    if platform == "win32":
+        monkeypatch.setattr(subprocess, "CREATE_NO_WINDOW", expected_flags, raising=False)
+    else:
+        monkeypatch.delattr(subprocess, "CREATE_NO_WINDOW", raising=False)
+    monkeypatch.setattr(subprocess, "Popen", capture_process)
+    with monkeypatch.context() as platform_patch:
+        platform_patch.setattr(sys, "platform", platform)
+        with ExitStack() as stack, pytest.raises(ProcessCreationReached):
+            worker(
+                stack,
+                tmp_path,
+                "flags",
+                [],
+                dict(os.environ),
+                f"http://127.0.0.1:{port()}/ready",
+            )
+
+
 class Healthy(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)

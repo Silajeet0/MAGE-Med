@@ -1,3 +1,11 @@
+import type {
+  GraphExploreRequest,
+  GraphExploreResponse,
+} from "@mage-med/contracts";
+import type {
+  WorkflowObservation,
+  OperationsSummary,
+} from "@mage-med/contracts";
 import type { ReferenceWorkflowOptions } from "@mage-med/contracts";
 import type {
   Principal,
@@ -136,9 +144,14 @@ export class ApiClient {
       id,
     );
   }
-  source(id: string, source: string, signal: AbortSignal) {
+  source(
+    id: string,
+    source: string,
+    signal: AbortSignal,
+    includeContent = false,
+  ) {
     return this.read<SourceProvenance>(
-      `/api/v1/sources/${source}?patient_id=${id}`,
+      `/api/v1/sources/${source}?patient_id=${id}${includeContent ? "&include_content=true" : ""}`,
       { signal },
       id,
     );
@@ -159,6 +172,13 @@ export class ApiClient {
   }
   llm(signal: AbortSignal) {
     return this.read<LLMAvailability>("/api/v1/llm/status", { signal });
+  }
+  explore(id: string, request: GraphExploreRequest, signal: AbortSignal) {
+    return this.read<GraphExploreResponse>(
+      `/api/v1/patients/${id}/graph/explore`,
+      { method: "POST", body: JSON.stringify(request), signal },
+      id,
+    );
   }
   graph(id: string, signal: AbortSignal) {
     return this.read<GraphView>(
@@ -184,6 +204,20 @@ export class ApiClient {
   trace(id: string, run: string, signal: AbortSignal) {
     return this.read<ExecutionTrace[]>(
       `/api/v1/patients/${id}/runs/${run}/trace`,
+      { signal },
+      id,
+    );
+  }
+  operations(id: string, signal: AbortSignal) {
+    return this.read<OperationsSummary>(
+      `/api/v1/patients/${id}/operations?hours=24`,
+      { signal },
+      id,
+    );
+  }
+  lineage(id: string, run: string, signal: AbortSignal) {
+    return this.read<WorkflowObservation>(
+      `/api/v1/patients/${id}/runs/${run}/lineage`,
       { signal },
       id,
     );

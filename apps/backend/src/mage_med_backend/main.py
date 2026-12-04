@@ -96,9 +96,11 @@ def create_app(
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         async with app.state.mcp_server.server.session_manager.run():
             try:
+                await app.state.operations_service.start()
                 yield
             finally:
                 await app.state.harness_service.harness.close()
+                await app.state.operations_service.close()
         health_service.close()
         if retrieval_driver is not None:
             retrieval_driver.close()
@@ -189,6 +191,22 @@ def create_app(
             retry_limit=0,
         ),
     )
+    from mage_med_backend.operations.routes import operations_router
+    from mage_med_backend.operations.service import OperationsService
+
+    app.state.operations_service = OperationsService(app.state.harness_service, resolved_settings)
+    app.state.harness_service.store.tracking_checkpoint = app.state.operations_service.checkpoint
+    app.include_router(
+        operations_router(app.state.operations_service), dependencies=[Depends(api_authorize)]
+    )
+    from mage_med_backend.graph_explorer import GraphExplorerService, explorer_router
+
+    app.state.graph_explorer_service = GraphExplorerService(
+        app.state.harness_service, app.state.reference_retrieval_service
+    )
+    app.include_router(
+        explorer_router(app.state.graph_explorer_service), dependencies=[Depends(api_authorize)]
+    )
     app.state.mcp_server = ClinicalMcpServer(
         app.state.harness_service.mcp_signer,
         ApplicationMcpReads(
@@ -202,7 +220,7 @@ def create_app(
         allow_credentials=False,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type", "X-Patient-Scope", "X-Request-ID", "Authorization"],
-        expose_headers=["X-Request-ID"],
+        expose_headers=["X-Request-ID", "X-Execution-Request-ID"],
     )
     register_error_handlers(app)
     api = APIRouter(

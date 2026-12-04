@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { ClinicalReviewPacket } from "@mage-med/contracts";
 import { Panel, Badge, Json, date } from "./ui";
 
@@ -39,6 +40,34 @@ export function ReferenceInspector({
         <article key={item.evidence_id} id={`reference-${item.evidence_id}`}>
           <h3>{item.title}</h3>
           <Badge>{item.support_status}</Badge>
+          {verification?.claims
+            .filter((c) => c.citation_ids.includes(item.evidence_id))
+            .map((c) => (
+              <p
+                key={c.claim_id}
+                className={
+                  c.status === "UNSUPPORTED" || c.status === "INDETERMINATE"
+                    ? "warning"
+                    : ""
+                }
+              >
+                {c.status} · source correspondence {c.source_correspondence};
+                clinical applicability remains unconfirmed.
+              </p>
+            ))}
+          {item.graph_paths?.length ? (
+            <Link
+              to={`/operations?run=${packet.workflow_id}&evidence=${encodeURIComponent(item.evidence_id)}`}
+            >
+              Highlight actual reference retrieval path
+            </Link>
+          ) : (
+            <p>
+              {item.contributions?.some((c) => c.method === "vector")
+                ? "Vector-retrieved evidence; no graph traversal recorded."
+                : "No graph retrieval path recorded."}
+            </p>
+          )}
           <p>
             {item.source_organization} ·{" "}
             <a href={item.source_url} target="_blank" rel="noreferrer">

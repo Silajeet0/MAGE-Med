@@ -227,6 +227,10 @@ class ApplicationMcpReads:
         protocol: str,
         error_code: str | None = None,
         elapsed_ms: float | None = None,
+        mcp_call_id: UUID | None = None,
+        retrieval_elapsed_ms: float | None = None,
+        retrieval_index_id: UUID | None = None,
+        retrieval_mode: str | None = None,
     ) -> None:
         try:
             state = self.harness.store.get(grant.patient_id, grant.workflow_id)
@@ -234,6 +238,10 @@ class ApplicationMcpReads:
                 state.context,
                 "mcp_server_call",
                 {
+                    "mcp_call_id": mcp_call_id,
+                    "retrieval_elapsed_ms": retrieval_elapsed_ms,
+                    "retrieval_index_id": retrieval_index_id,
+                    "retrieval_mode": retrieval_mode,
                     "mcp_tool": tool,
                     "transport": "mcp_streamable_http",
                     "protocol_version": protocol,

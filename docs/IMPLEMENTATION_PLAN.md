@@ -3,7 +3,7 @@
 ## Current authority and execution order — 2026-12-03
 
 The [reconciliation audit](RECONCILIATION_AUDIT.md) is the authoritative
-capability assessment, with dated R0–R5 recovery results in its addenda. The user's subsequent recovery requests supersede replay
+capability assessment, with dated R0–R7 recovery results in its addenda. The user's subsequent recovery requests supersede replay
 of the original prompt sequence. **Do not restart development, rerun the 25
 prompts, or rewrite already verified components.** Work from the combined
 checkout and preserve uncommitted/untracked implementation and local data.
@@ -15,22 +15,22 @@ checkable acceptance for every remaining repair. Prompt numbers below are
 historical navigation, not a present completion ledger or a command to recreate
 features implemented on another machine.
 
-Current authorized slice is **R4 then R5**; both now have actual acceptance.
-R0–R3 prerequisites were rechecked against real sources/index/graph. R4's three
-reference retrieval modes passed real-model/Neo4j tests before R5. R5 executed
-genuine MCP/A2A and local Ollama synthesis using separate patient/reference
-evidence, canonical verification and AWAITING_REVIEW. Patient-only mode remains.
-**Stop after R5.** Exact commands, failed attempts and limits are in PROGRESS.md.
+Current authorized slice is **R7 only**, verified with bounded real Neo4j/
+Cytoscape graph visualization, provenance/retrieval-path inspection and persisted
+execution presentation. Existing routes/auth/patient explorer/assistant/review
+and R6 operations remain. Actual mixed Chrome workflow, local inference,
+MCP/A2A, explicit synthetic review and scoped graph/source/filter/isolation
+checks passed. **Stop after R7.** Exact commands, failed attempts and limits are
+in PROGRESS.md and the current HANDOFF.md. No original milestone was replayed.
 
 See REFERENCE_CORPUS.md, GRAPHRAG.md, REFERENCE_EVIDENCE_CONTRACTS.md,
-MCP_A2A.md and ADR 003. Existing models/services and patient data were reused;
-source-span correspondence and graph associations are not clinical entailment.
+MCP_A2A.md, MLOPS.md, OBSERVABILITY.md and ADR003. Existing models/services and
+patient data were reused; source correspondence/association is not clinical
+entailment. Tier4 has no application graph projection; no nodes were invented.
 
-**R6–R9 remain open** in dependency order: runtime MLflow/general trace joining,
-interactive multi-tier visualization, final evaluation and final release. R7's
-interactive visualization requirement remains; this slice extends the existing
-source inspector without redesigning the graph view. Acceptance for every open
-repair remains in CAPABILITY_CHECKLIST.md. No final evaluation/release claim.
+**R8/R9 remain open**: final versioned core evaluation, then release acceptance.
+R7's mandatory interactive visualization criterion now has dated evidence in the
+current checklist/audit. No final evaluation/release claim.
 
 **Mandatory evaluation/release covers two patient modalities only.** Chest-X-ray
 experiment 5 is excluded from required R8/R9 acceptance. Preserve its prior
