@@ -1,6 +1,17 @@
 # MAGE-Med implementation plan — capability reconciliation
 
-## Current authority - R8, 2026-12-04
+## Current authority - R9, 2026-12-05
+
+The final user request authorizes **R9 only**. Local engineering verification,
+fresh startup,real models/protocols,reviewed main browser demonstration and
+controlled incomplete/denied cases passed;academic release material is prepared.
+See FINAL_RELEASE_REPORT.md for actual capability classifications,commands,
+failures,limits and all20 acceptance gates. R8 measurements/history remain
+unchanged. **Stop after R9; no commit/tag/push/publication/deployment.** Owner
+review/explicit release authorization remains;no new recovery/architecture is
+inferred. Older stopping instructions below are dated completed history.
+
+## Previous completed authority - R8, 2026-12-04
 
 The latest user request authorizes **R8 only**, superseding the dated R7 and
 older experiment-selection instructions below. R8 executed302 measured A-G

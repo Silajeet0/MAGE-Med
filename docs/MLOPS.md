@@ -148,3 +148,15 @@ can lag the clinical ledger; the UI exposes pending/degraded states.
 SDK API reference checked before implementation:
 [MlflowClient](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.client.html).
 Existing evaluation behavior is described in RESEARCH_EVALUATION.md.
+
+## R9 current operational verification - 2026-12-05
+
+The real reviewed main case and additional pending-review case are recorded in
+FINAL_RELEASE_REPORT.md,with current SDK readback of execution and separate
+review lineage. Main execution54a8596fa32542cda4ca5e1a895a7bcd,review
+ff64db6ccd1a47b09e43a1daa400284c;case A execution
+0b49da3487184dcb9ba7dcf567e8b97f. Trace counts75(with review)/74,persisted
+actual MCP/A2A/inference/verifier identifiers and source checks were inspected.
+These are current integration receipts,not replacements for historical R8
+evaluation records or clinical validity. Raw/private synthetic views remain
+under ignored var/browser-smoke;safe aggregate research exports remain separate.

@@ -1,0 +1,58 @@
+{
+  "study": "r8-2.0.1",
+  "analysis": "r8-2.0.2",
+  "actual_observations": 302,
+  "derived_rows_are_not_new_samples": true,
+  "recipe": {
+    "version": "r8-2.0.2",
+    "metric_version": "ranked-source-2.0.2",
+    "settings_sha256": "db9fd9df7f6ae7426a8dfc97cf03c0ef5cf08211986b179022757849186cfc70",
+    "manifest_sha256": "f9812d2770d852bebf03a4478993f0cc03ade264fa77abeca1cecfd8cd60fb96",
+    "code_sha256": "fdd265aedeabf2f953f7b534703418d38fc88d1a7163e9505338ec6c5f3ddd74",
+    "lock_sha256": "8bbc128881828ae914809e876caefa47294725b7cd84800a0147cbbc50ee3234",
+    "model_digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+    "prompt_sha256": "b8f7b06e90e10d9ee3a8c21603bc8a8ff72645ae0185d2a241b159b2b52a1974",
+    "prompt_version": "r8-common-raw-source-draft-1.0.0",
+    "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "graph_schema_versions": "0001_multi_tier_graph,0002_patient_projection,0003_reference_projection",
+    "source_study_sha256": "b0ae773d7d44e94cbded3d8475d3a7dcf0f915a37f96994dee42b9865d15317e"
+  },
+  "settings": {
+    "version": "r8-2.0.1",
+    "metric_version": "ranked-source-2.0.1",
+    "seed": 20261204,
+    "repeats": 1,
+    "top_k": 4,
+    "channel_limit": 12,
+    "graph_limit": 100,
+    "generation_tokens": 768,
+    "experiments": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "run_live": true
+  },
+  "historical_preservation": {
+    "files_checked": 2169,
+    "changed_or_missing": []
+  },
+  "source_study_sha256": "b0ae773d7d44e94cbded3d8475d3a7dcf0f915a37f96994dee42b9865d15317e",
+  "files": {
+    "summary.json": "94483d3d5abb852606aec01db72c2965ca1a2caa457a7fc7ff2af97b0313eeb2",
+    "metrics.csv": "88c7b7ec7d4605758a198b8e1da72460b5ad31c2dfbcecf9143f6fe985e7b140",
+    "experiment_A.png": "fb121acc2b2676864e35058efba3147258fd244c2a21486d72fee881b767f165",
+    "experiment_B.png": "6f7e3f135b5f513938736988da78273f6307a94f10ba6bcb9b827887669c51bc",
+    "experiment_C.png": "e49672711ce17801e335471a9e29b5b215916df2ef986313fb8861aa8fe80310",
+    "experiment_D.png": "7fa010f40577f90c8e07a04130466c329ff068b5ca6bf4d44e4229069d6723b1",
+    "experiment_E.png": "48ea1c39f80ac387f517158a1487ed090d76d2a86597164417f5541ffecc9f3c",
+    "experiment_F.png": "b758e82d7e5ba0297f09c441513f2790284f37389932ced4dc90a83f509b5cb6",
+    "experiment_G.png": "1bc69e0407186f46efba36ea650ee5f3a640adf7012fb0fa74c451b47822c3fb",
+    "environment.json": "a1c525a505d575027d130b05dcf08686079b07d3ee8a119c9a9c51470bb5f7fa"
+  },
+  "exclusions": "no_sources_queries_drafts_citations_patient_ids_credentials_or_private_artifact_uris"
+}

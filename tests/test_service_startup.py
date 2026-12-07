@@ -1,6 +1,10 @@
 """Actual owned-process readiness, collision, failure and cleanup regressions."""
 
+import json
 import os
+import socket
+import subprocess
+import sys
 import time
 from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -93,6 +97,48 @@ def test_real_child_readiness_and_exit_cleanup(tmp_path):
         )
     import socket
 
+    with socket.socket() as client:
+        assert client.connect_ex(("127.0.0.1", target)) != 0
+
+
+def test_real_worker_owns_server_pid_and_retains_virtualenv_packages(tmp_path, monkeypatch):
+    target = port()
+    receipt = tmp_path / "interpreter.json"
+    owned = []
+    real_popen = subprocess.Popen
+
+    def record_process(*args, **kwargs):
+        process = real_popen(*args, **kwargs)
+        owned.append(process.pid)
+        return process
+
+    monkeypatch.setattr(subprocess, "Popen", record_process)
+    program = (
+        "import os,sys,json,pydantic\n"
+        "from pathlib import Path\n"
+        f"Path({str(receipt)!r}).write_text(json.dumps(dict(pid=os.getpid(),prefix=sys.prefix,pydantic=pydantic.__version__)))\n"
+        "from http.server import BaseHTTPRequestHandler,HTTPServer\n"
+        "class H(BaseHTTPRequestHandler):\n"
+        " def do_GET(self): self.send_response(200); self.end_headers()\n"
+        " def log_message(self,*a): pass\n"
+        f"HTTPServer(('127.0.0.1',{target}),H).serve_forever()\n"
+    )
+    with ExitStack() as stack:
+        worker(
+            stack,
+            tmp_path,
+            "actual-interpreter",
+            ["-c", program],
+            dict(os.environ),
+            f"http://127.0.0.1:{target}/ready",
+            startup_timeout_seconds=15,
+        )
+        actual = json.loads(receipt.read_bytes())
+        assert actual["pid"] == owned[0]
+        assert actual["prefix"] == sys.prefix
+        import pydantic
+
+        assert actual["pydantic"] == pydantic.__version__
     with socket.socket() as client:
         assert client.connect_ex(("127.0.0.1", target)) != 0
 

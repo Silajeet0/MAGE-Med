@@ -83,7 +83,7 @@ not absence of graph execution; individual missing edge lists are not invented
 in the post-hoc artifact. **Hybrid and graph did not outperform vectors here.**
 Higher graph participation did not establish higher relevance.
 
-![Retrieval comparison](../var/evaluation/r8-2.0.2-analysis-20261204/experiment_A.png)
+![Retrieval comparison](results/r8-2.0.2/experiment_A.png)
 
 ## B - Multi-tier knowledge contribution
 
@@ -153,7 +153,7 @@ Clinical FP/FN/entailment are undefined for these naturally generated claims.
 Eliminating unsupported source correspondences does not prove any clinical
 interpretation correct, and zero coverage is a substantive limitation.
 
-![Matched verification](../var/evaluation/r8-2.0.2-analysis-20261204/experiment_D.png)
+![Matched verification](results/r8-2.0.2/experiment_D.png)
 
 ## E - Harness and security
 
@@ -273,3 +273,14 @@ bodies were not saved, limiting further diagnosis. See failure analysis.
 R8 records negative research findings alongside successful governed execution.
 R9 remains a separate requested acceptance/release task; nothing was committed,
 pushed or released here.
+
+## R9 release documentation addendum - 2026-12-05
+
+These remain the original R8 measurements, not a new comparison study. R9
+checks integration, source preservation and export sanity separately in
+FINAL_RELEASE_REPORT.md. The original implementation was subsequently committed
+by the owner in e67fae6; executed source hashes/archive remain authoritative for
+the historical2.0.1 run. Portable safe aggregate plots/tables/environment/recipe
+now live under docs/results/r8-2.0.2 with a checksum manifest. Raw sources,
+questions, drafts and private tracking stores remain outside the release bundle.
+The302 derived rows are not302 additional experiments or patients.

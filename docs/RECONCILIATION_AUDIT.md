@@ -788,3 +788,67 @@ Ready for separately requested R9 acceptance; stop after R8.** R9/release remain
 unrun. One dependent/exposed patient fixture,limited corpus/model/labels,
 indeterminate applicability,small transport/system samples and absent clinical
 ground truth remain material limits.
+
+## R9 final audit addendum - 2026-12-05
+
+The final R9 request supersedes the dated R8 stopping instruction. Clean entry
+e67fae6a60ffa7f207fbb76d02f272d30b75b0aa contains owner-committed R8 source.
+No original milestone replay,new modality/training/role/infrastructure or full
+comparative-study rerun. Current capability classifications/source/contract/test
+evidence and all20 final criteria are documented in FINAL_RELEASE_REPORT.md.
+
+Actual R9 gates:592 component tests passed/22 live deselected,1452.76s;separate
+22 real graph/model/retrieval/protocol gates passed/596 deselected,674.91s.
+Final focused startup/release19 passed,16.50s. These groups overlap and are not
+pooled with older results. Frontend16 tests/types/lint/format/build pass;Ruff/
+format299 files and mypy143 sources/four release scripts pass. Frozen locks
+unchanged133 compatible installed/140 resolved. Fresh0010 migration,integrity,
+FK and no-drift checks pass. Vendor/bundle/platform warnings remain disclosed.
+
+Real Chrome main workflow30527e92-60fa-5ed3-8b12-bcc7737ac42c reaches review,
+then authenticated explicit test APPROVE/COMPLETED with real local inference,
+patient/reference GraphRAG,six MCP calls/one independent A2A task/three roles,
+source/provenance/graph/execution views and actual execution/review MLflow
+readback. Twelve patient items/four chunks/twelve paths;source check passed,
+one mixed indeterminate and missingness retained. Actual inference90.98s,
+execution152.00s;not clinical correctness. Main real graph75 nodes/163 edges,
+three populated tiers/empty inference tier,source/path/filter/zoom/isolation,
+390px and named-control/landmark checks passed;screenshots inspected.
+
+Controlled incomplete case990674d2-1fa0-5e8b-a46b-d285f24dcdae remains
+AWAITING_REVIEW,three missing entries/one indeterminate and real protocol/model/
+tracking evidence. A real restricted Clinician's foreign-patient read returns403,
+workflow count unchanged. Both questions share one fictional chart,not two
+independent clinical patients. Report and full private receipts:
+var/browser-smoke/b9f84c26-548b-4f25-9eb9-b7780acfa7c0/. No fabricated outputs,
+reviews,protocol traffic or metrics satisfy acceptance.
+
+Critical small fix:Windows venv launcher cleanup could leave its child serving.
+The final worker owns the actual interpreterPID while retaining CPython venv
+prefix/packages;actual PID/package/socket regression and real startup/demo pass.
+Earlier failed cleanup/blocked tree-kill/test-import attempts remain in the R9
+ledger. No privileged process-tree enumeration is required by the final code.
+Initial model-manifest sandbox failure and owned-service restoration are also
+retained;existing cached models reused,no downloads. No stable clinical module
+rewrite. New consolidated starter preserves external stores and distinguishes
+connectivity from model/index/protocol/workflow readiness.
+
+Final read-only preservation confirms3608 recorded source/index/evaluation files
+and27 complete operator table hashes unchanged. R8 original302/derived302 rows,
+30 diagnostics andten public aggregate payload hashes pass sanity with zero new
+experimental samples. Historical111 observations,failed calls,strict-zero
+groundedness,patient-only/dependent fixtures,blocked imaging and cold-start limits
+remain. Teammate private archives remain unavailable,not recreated. Public
+aggregate export is portable;raw data/drafts/private stores remain ignored.
+
+Owner-approved MIT LICENSE added;all separate data/model/package attribution
+preserved. Required technical documents and28-section academic report,paper,
+demo,viva and final release report prepared with verified primary references.
+No clinical validity,GraphRAG superiority,universal security or architectural-
+novelty claim. Partial inference projection/allergy graph/full FHIR validation/
+manual accessibility/other-OS assessment are explicitly bounded,not hidden.
+
+**R9 local engineering verification and academic release preparation passed.
+Stop after R9.** This is a candidate for owner source/document/export review
+and explicit commit/tag/archive authorization,not a publication,production
+deployment or clinical certification. No commit,push,tag or release performed.

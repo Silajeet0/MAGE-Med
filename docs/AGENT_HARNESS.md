@@ -1,5 +1,24 @@
 # Bounded Agent Harness
 
+Current release profile: `clinical_intelligence`1.1.0 preserves patient-only
+behavior; `clinical_intelligence_reference`1.0.0 adds distinct authorized public
+evidence and mixed local synthesis. Exactly three role invocations remain:
+Context, independent A2A Medical Evidence, Verification. Generation and packet
+composition are approved harness operations. The mixed workflow exercises six
+genuine MCP server calls and one A2A task, retains canonical checks and pauses
+at AWAITING_REVIEW. Registry/definitions are composed in backend
+`harness/service.py`; the control plane is in `services/agent_harness`.
+MCP_A2A.md/ADR003 define the reference boundary. Dated milestone descriptions
+below remain historical, not the current version ledger.
+
+Local account sessions/current grants now authenticate HTTP; retired static
+harness bearer settings do not bypass accounts. Explicit authorized acceptance
+rechecks fresh canonical sources, persists audit/review and records separate
+operational lineage. Reference correspondence/applicability can be indeterminate;
+the Verification Agent cannot approve itself. Current actual release checks and
+limits are in FINAL_RELEASE_REPORT.md. Context minimization, registry, scopes,
+permissions and execution limits described below remain enforced.
+
 Milestone 16 adds a small custom Python control plane with no autonomous-agent
 framework or new third-party runtime dependency. `services/agent_harness` owns
 registration, execution, budgets and transitions. Backend adapters own SQLite,

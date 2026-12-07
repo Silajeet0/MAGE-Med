@@ -126,3 +126,21 @@ returned1 after INFO messages on stderr although the Python artifact reports
 RUN302/302; retain the shell outcome alongside separate artifact validation.
 See [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md) for measured denominators,
 latencies, unresolved semantic limitations and historical preservation.
+
+## R9 startup regression and current integration evidence
+
+A current focused check caught a Windows launcher whose exit did not close its
+child server socket,despite the earlier broad-suite pass. Failed cleanup attempts
+and a new-test missing-import failure remain in the R9 ledger. The final small
+worker change uses CPython's base executable with its venv launcher contract;
+an actual-child regression proves ownedPID,same prefix/package version and closed
+socket. No privileged process-tree killing remains. Current focused18 tests,
+fresh consolidated startup/cleanup and real Chrome main/controlled cases passed.
+These failures/fixes concern process ownership,not historical groundedness.
+
+Current R9 source checks/indeterminate findings and authenticated test review are
+engineering observations,not clinical adjudication. Actual592 component/22 live
+passes,failures,warnings,model restoration and untouched historical/operator
+state are separately documented in FINAL_RELEASE_REPORT.md. R8 comparisons and
+all historical negative findings are preserved;no prompts/retrieval settings
+were retrospectively optimized or study samples silently replaced.

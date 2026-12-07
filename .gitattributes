@@ -1,2 +1,4 @@
 # Keep fixture checksums and formatter output stable across operating systems.
 * text=auto eol=lf
+# Published scientific CSV bytes are checksum-bound to the preserved study.
+docs/results/**/metrics.csv -text whitespace=cr-at-eol

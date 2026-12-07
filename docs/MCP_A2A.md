@@ -10,6 +10,15 @@ See [ADR 002](ADR_002_A2A_PATIENT_EVIDENCE.md) for preserved patient mode and
 
 ## Starting and inspecting
 
+`python -m scripts.start_local` consolidates the existing owned API/MCP, A2A and
+Vite startup after database/graph/model preparation. It refuses occupied ports
+and does not make a complete-workflow claim from readiness. The real Chrome
+release profile in FINAL_DEMO.md additionally records SDK protocol events,
+source-verified patient/reference packets, an authenticated review and actual
+MLflow readback. Exact current run/task/trace references are in the local receipts
+named by FINAL_RELEASE_REPORT.md. No new server, role or protocol substitute is
+introduced. Existing independent-process failure/scope tests remain applicable.
+
 Use the installed environment and private local `.env` signing keys; never
 paste credentials into commands/logs. In separate activated root shells:
 

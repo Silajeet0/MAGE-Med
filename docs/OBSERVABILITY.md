@@ -62,7 +62,11 @@ Authenticated patient-scoped APIs:
 The existing Knowledge & Operations page adds measured counts and lineage to its
 existing service health, model availability, graph inspection and trace table.
 It retains loading/empty/error/unauthorized states and keys resources by patient
-and run. No simulated activity or graph layout was added; R7 remains open.
+and run. R7 subsequently added the actual Cytoscape graph and measured execution
+presentation; no simulated activity is used. R9 current browser/protocol/lineage
+receipts are reported separately in FINAL_RELEASE_REPORT.md. The R8 research
+p95 policy requires20 requests; the operational UI's stated five-sample display
+threshold below is a different descriptive view, not the research estimator.
 
 Summary counts use stored runs in the stated creation-time window, bounded to
 1,000 returned runs with truncation explicitly reported. Latency samples are
@@ -102,3 +106,15 @@ registry support.
 See PROGRESS.md for exact actual tests and the genuine model/protocol execution.
 R6 software lineage proves integration and provenance, not clinical entailment,
 complete emergency coverage, clinical validation or R8 evaluation quality.
+
+## R9 current operational verification - 2026-12-05
+
+The real reviewed main case and additional pending-review case are recorded in
+FINAL_RELEASE_REPORT.md,with current SDK readback of execution and separate
+review lineage. Main execution54a8596fa32542cda4ca5e1a895a7bcd,review
+ff64db6ccd1a47b09e43a1daa400284c;case A execution
+0b49da3487184dcb9ba7dcf567e8b97f. Trace counts75(with review)/74,persisted
+actual MCP/A2A/inference/verifier identifiers and source checks were inspected.
+These are current integration receipts,not replacements for historical R8
+evaluation records or clinical validity. Raw/private synthetic views remain
+under ignored var/browser-smoke;safe aggregate research exports remain separate.

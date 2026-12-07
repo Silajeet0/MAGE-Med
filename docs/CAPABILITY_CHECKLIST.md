@@ -1,12 +1,12 @@
 # Current capability-based implementation checklist
 
-Authority: [2026-12-03 audit](RECONCILIATION_AUDIT.md) plus dated R0–R8
-recovery addenda and the user's latest R8 request. This is the **single current
+Authority: [2026-12-03 audit](RECONCILIATION_AUDIT.md) plus dated R0–R9
+recovery addenda and the user's latest R9 request. This is the **single current
 checklist**. Original prompt numbers are historical, not a development restart.
 
 R4/R5 were verified before cross-machine restoration and R6. **R6 now has
 actual local MLflow, real mixed workflow, persisted stage/request joins and
-separate authenticated review acceptance. R7 now has actual scoped Cytoscape/Neo4j/source/path and real Chrome workflow/review acceptance. R8 now has302 measured A-G observations and tracked exports with explicit negative findings; stop after R8. R9 remains OPEN.**
+separate authenticated review acceptance. R7 now has actual scoped Cytoscape/Neo4j/source/path and real Chrome workflow/review acceptance. R8 now has302 measured A-G observations and tracked exports with explicit negative findings; R9 now has current592 component/22 live/19 focused checks and actual reviewed browser/failure cases; stop after R9. Publication/commit remain unauthorized.**
 See MLOPS.md, OBSERVABILITY.md and the dated PROGRESS.md results.
 
 ## Capability assessment
@@ -19,7 +19,7 @@ alone is not verification.
 
 | Capability | Current classification | Evidence / remaining boundary |
 | --- | --- | --- |
-| Combined working checkout | Original Windows checkout verified | HEAD21963decbe928f7514a5c2371a69225a5faf89ba contains committed R6/R7; no conflicts. R8 source/docs remain uncommitted. Preserve private stores and all historical receipts; teammate ignored raw receipts remain unavailable. |
+| Combined working checkout | Original Windows checkout verified | Clean entry e67fae6 includes owner-committed R8. R9 scope prepared for review;history/private data preserved. No commit/push/tag/publication performed. |
 | FHIR R4 and reference resolution | Historical verification | Audit exercised parser/import/linkage/rollback; supported local R4 subset, not full profile/IG certification. No mandatory FHIR server. |
 | Clinical notes, DocumentReference and aligned chunks | Historical verification | Actual TXT/CSV/JSON, embedded and safe local attachment tests passed; source/offset/hash linkage retained. R0 does not reimport clinical data. |
 | SQLite clinical storage and timeline | Fresh R2/R3 migration/preservation; historical domain tests | Additive migration `0009_reference_corpus` applied after backup; all 11 original clinical/import table hashes unchanged. Timeline/account/source history retained. SQLite is embedded. |
@@ -40,7 +40,7 @@ alone is not verification.
 | MLflow evaluation recording | Historical verification | Real local writes/exports/canary checks; not proof of routine API workflow tracking. |
 | Runtime MLflow and trace correlation | Fresh R6 verified for bounded local workflow | Atomic delivery marker, persisted HTTP/stage/protocol/inference/verifier/review joins; actual local MLflow execution and separate review run after restart; canary/privacy/outage/failure tests. No distributed exactly-once or historical backfill claim. |
 | Evaluation framework and prior results | Historical verification | Versioned fixtures, real JSON/CSV/chart/report/MLflow output; prior 111 observations include 108 measured, 2 failed, 1 blocked. Negative draft-quality findings are retained. |
-| Final evaluation and release | R8 executed/verified; R9 OPEN | 302 real measured observations; separate2.0.2 diagnostic correction, actual models/protocols/tracking and exported negative findings. See EVALUATION_RESULTS.md; no release or clinical validity claim. |
+| Final evaluation and release | R8 measured;R9 local candidate verified/prepared | R8 negative findings preserved;current source/capability audit,full focused/live/browser/controlled failures and academic drafts in FINAL_RELEASE_REPORT.md. Owner commit/tag/archive authorization remains. |
 | DICOM/Orthanc/PACS/imaging agents/models, PostgreSQL, training, Kubernetes | Out of scope | No active dependency needs removal. Chest-X-ray experiment 5 is historical context, **not a required two-modality release gate**. |
 
 Fresh receipt: `var/reconciliation/r0-r1-20261203/operator-smoke.json`, status
@@ -72,7 +72,7 @@ is the current execution order; no earlier verified implementation is reopened.
 | R6 — runtime MLflow and trace correlation | VERIFIED 2026-12-03; real execution/review MLflow readback and targeted privacy/outage/failure acceptance | Actual API run has joined request/workflow/MCP/A2A/retrieval/generation/review identifiers, executed model/prompt/index/corpus/retriever/policy/tool versions and outcome in local safe metadata. Tracking outage degrades visibly; canary text, clinical identifiers, prompts, spans and secrets excluded from general telemetry. |
 | R7 — interactive multi-tier graph visualization | VERIFIED 2026-12-04 for bounded synthetic graph/workflow; actual Neo4j/auth15 tests and real Chrome graph/source/path/scope/review acceptance | Real bounded node/link visualization of available tiers, selectable provenance and source spans; patient isolation on selection/switch, accessible controls and loading/empty/error states. Never invent nodes/edges; current table/JSON remains usable. |
 | R8 - final evaluation | VERIFIED 2026-12-04 for documented synthetic research scope | A-G302 actual observations/302 MLflow records; separately derived2.0.2 diagnostic correction preserves originals. Source-supported labels,paired ablations,real MCP/A2A/LLM,denominators/failures/latencies/exports. Vectors exceed graph/hybrid recall here; raw strict support remains0. One dependent patient,no clinical validity. |
-| R9 — final release | OPEN; after required R2–R8 acceptance | Clean frozen setup and one synthetic case traverse both patient modalities plus separate curated knowledge, real models/GraphRAG/MCP/A2A/verification/review/audit/MLflow/traces. All configured code/security/protocol/UI/build/live gates recorded; service outages honest; license/resource/setup/limitations documented. No clinical actions or clinical-validation claim. |
+| R9 - final engineering/academic release | VERIFIED 2026-12-05 for documented local synthetic profile |592 component/22 actual live/19 focused passes,frontend16,real reviewed Chrome case+incomplete pending+403 denial,actual MLflow/trace/source readback and preservation. MIT owner-approved;docs/paper/viva/demo/public aggregates prepared. No clinical-validation or publication claim. |
 
 Mandatory core evaluation uses the existing selection
 `mage-med-research --live --experiments 1 2 3 4 6 --output <fresh-run-directory>`

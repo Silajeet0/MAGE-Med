@@ -161,12 +161,24 @@ def worker(
         raise RuntimeError(f"{name}_port_in_use")
     log = stack.enter_context((directory / f"{name}.log").open("wb"))
     creation_flags = 0
+    executable = sys.executable
+    child_env = dict(env)
     if sys.platform == "win32":
         creation_flags = subprocess.CREATE_NO_WINDOW
+        if sys.prefix != sys.base_prefix:
+            # Match CPython's venv launcher contract, without its extra process:
+            # getpath uses this value for venv discovery and sys.executable.
+            # Popen then owns the real server PID, so handle-based termination
+            # closes its socket without privileged process-tree enumeration.
+            base_executable = getattr(sys, "_base_executable", None)
+            if not isinstance(base_executable, str) or not base_executable:
+                raise RuntimeError("worker_venv_base_executable_unavailable")
+            executable = base_executable
+            child_env["__PYVENV_LAUNCHER__"] = sys.executable
     process = subprocess.Popen(
-        [sys.executable, *args],
+        [executable, *args],
         cwd=ROOT,
-        env=env,
+        env=child_env,
         stdout=log,
         stderr=subprocess.STDOUT,
         creationflags=creation_flags,

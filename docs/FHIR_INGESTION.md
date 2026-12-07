@@ -50,9 +50,13 @@ FHIR-relative IDs from unrelated datasets from being merged. Conflicting facts
 with distinct source IDs remain distinct. SQLite migrations must be applied
 before importing.
 
-The importer performs no external network fetch. URL-only `DocumentReference`
-attachments are reported unavailable in this milestone. Embedded base64 UTF-8 text
-with a `text/*` content type is supported.
+The importer performs no external network fetch. Embedded base64 UTF-8 text
+with a `text/*` content type is supported. Subsequent clinical-text integration
+also accepts relative local `.txt` links only beneath
+`MAGE_MED_CLINICAL_TEXT_IMPORT_ROOT`. Absolute/traversal/symlink escape, remote,
+missing, non-text, oversized and invalid-encoding links are rejected or reported
+unavailable with their original source preserved. See CLINICAL_TEXT_INGESTION.md
+for chunk offsets, original/cleaned text and linkage rules.
 
 ## CLI
 
@@ -89,6 +93,7 @@ processed in memory and are not written using the caller-supplied filename.
 
 ```bash
 curl --fail-with-body -X POST http://127.0.0.1:8000/api/v1/import/fhir \
+  -H "Authorization: Bearer $TOKEN" \
   -F file=@data/synthetic/fhir/r4/synthetic_patient_bundle.json\;type=application/fhir+json \
   -F dataset_id=mage-med-synthetic-r4 \
   -F dataset_version=1 \
@@ -97,5 +102,10 @@ curl --fail-with-body -X POST http://127.0.0.1:8000/api/v1/import/fhir \
 
 `GET /api/v1/imports/{id}` returns the persisted import report. A new import is
 HTTP 201; an exact replay is HTTP 200. Rejected files use the API's structured
-error envelope. The current local PoC API does not yet implement authentication;
-do not expose it to untrusted networks or use it with real patient data.
+error envelope. Current HTTP import is authenticated and Admin-authorized;
+`TOKEN` above is a login-issued local account session, not a static harness
+bearer. Apply all migrations through0010; CLI remains trusted local operator
+access. The release demonstration imports the committed clinical_demo/v1 Bundle
+and additional notes into a fresh store, checks exact replay and preserves
+existing operator data. No production/public-network or real-patient use is
+authorized by the synthetic demonstration.

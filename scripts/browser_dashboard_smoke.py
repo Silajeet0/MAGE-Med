@@ -6,6 +6,7 @@ import secrets
 import subprocess
 import time
 from contextlib import ExitStack
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from httpx2 import Client
@@ -16,6 +17,7 @@ from mage_med_backend.importing import FhirImportService
 from mage_med_backend.retrieval.store import RetrievalStore
 
 from scripts.run_clinical_demo import ROOT, load_case, port, prepare, stop, worker
+from scripts.start_local import frontend_environment
 
 
 def main():
@@ -28,7 +30,13 @@ def main():
             database_url=f"sqlite:///{directory / 'app.sqlite'}",
             embedding_index_root=directory / "indexes",
         )
+        if os.environ.get("MAGE_MED_RELEASE_DEMO") == "1" and (
+            os.environ.get("MAGE_MED_RELEASE_ISOLATED_GRAPH") != "1"
+            or urlsplit(settings.neo4j_uri).port != 27687
+        ):
+            raise RuntimeError("release_demo_requires_disposable_graph_on_27687")
         prepared = prepare(settings, case)
+        report["preparation"] = prepared
         backend_port, a2a_port, ui_port, debug_port = port(), port(), port(), port()
         password = secrets.token_urlsafe(48)
         engine = create_sqlite_engine(settings.database_url)
@@ -47,11 +55,11 @@ def main():
             )
             corpus = ReferenceCorpusService(engine, embeddings)
             corpus.import_package(ROOT / "data/reference/medlineplus-diabetes/1.0.0/manifest.json")
-            embeddings.build(
+            report["reference_index"] = embeddings.build(
                 EmbeddingScope(
                     kind="reference", corpus_id="medlineplus-diabetes", corpus_version="1.0.0"
                 )
-            )
+            ).model_dump(mode="json")
             graph_driver = create_neo4j_driver(
                 uri=settings.neo4j_uri,
                 username=settings.neo4j_username,
@@ -59,10 +67,15 @@ def main():
                 timeout_seconds=5,
             )
             try:
-                ReferenceGraphService(
-                    corpus, ReferenceGraphRepository(graph_driver, database=settings.neo4j_database)
-                ).synchronize_reference(
-                    "medlineplus-diabetes", "1.0.0", patient_id=UUID(case["patient_id"])
+                report["reference_graph"] = (
+                    ReferenceGraphService(
+                        corpus,
+                        ReferenceGraphRepository(graph_driver, database=settings.neo4j_database),
+                    )
+                    .synchronize_reference(
+                        "medlineplus-diabetes", "1.0.0", patient_id=UUID(case["patient_id"])
+                    )
+                    .model_dump(mode="json")
                 )
             finally:
                 graph_driver.close()
@@ -127,6 +140,7 @@ def main():
                 ["-m", "mage_med_a2a_evidence_agent.main"],
                 evidence_env,
                 a2a + "/.well-known/agent-card.json",
+                startup_timeout_seconds=120,
             )
             worker(
                 stack,
@@ -144,6 +158,7 @@ def main():
                 ],
                 env,
                 base + "/api/v1/health/live",
+                startup_timeout_seconds=120,
             )
             log = stack.enter_context((directory / "vite.log").open("wb"))
             ui = subprocess.Popen(
@@ -157,13 +172,10 @@ def main():
                     "--strictPort",
                 ],
                 cwd=ROOT / "apps/frontend",
-                env={
-                    **os.environ,
-                    "MAGE_MED_BACKEND_PORT": str(backend_port),
-                    "VITE_API_BASE_URL": "",
-                },
+                env=frontend_environment(backend_port),
                 stdout=log,
                 stderr=log,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
             )
             stack.callback(stop, ui)
             with Client(trust_env=False, timeout=1) as ready:
@@ -204,7 +216,7 @@ def main():
             report["browser"] = browser
             if result.returncode:
                 raise RuntimeError("browser_failed")
-            with Client(base_url=base, trust_env=False, timeout=10) as client:
+            with Client(base_url=base, trust_env=False, timeout=120) as client:
                 token = client.post(
                     "/api/v1/auth/login",
                     json={"username": "browser-reviewer", "password": password},
@@ -255,9 +267,33 @@ def main():
                     review_events=len(history),
                     model=view["review_packet"]["generation"]["model_info"]["model"],
                 )
+                if os.environ.get("MAGE_MED_RELEASE_DEMO") == "1":
+                    if not reference_mode:
+                        raise RuntimeError("release_demo_requires_reference_mode")
+                    from scripts.release_demo_checks import check
+
+                    report["release"] = check(
+                        directory,
+                        client,
+                        headers,
+                        case["patient_id"],
+                        run,
+                        view,
+                        case["as_of"],
+                        password,
+                        str(foreign_patient),
+                    )
+                    assert (
+                        RetrievalStore(engine).snapshot(UUID(case["patient_id"])).fingerprint
+                        == prepared["source_fingerprint"]
+                    )
         engine.dispose()
     except Exception as exc:
+        if report["status"] == "passed":
+            report["status"] = "failed"
         report["failure_type"] = type(exc).__name__
+        if isinstance(exc, RuntimeError) and str(exc).replace("_", "").isalnum():
+            report["failure_code"] = str(exc)
     (directory / "report.json").write_text(json.dumps(report, indent=2))
     print(json.dumps({"status": report["status"], "report": str(directory / "report.json")}))
     return 0 if report["status"] == "passed" else 1

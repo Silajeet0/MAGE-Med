@@ -1,5 +1,32 @@
 # Patient and reference GraphRAG
 
+Current R9 documentation links measured retrieval/ablation results in
+EVALUATION_RESULTS.md and current integration receipts in FINAL_RELEASE_REPORT.md.
+The dated R4/R5 results below are historical gates, not a fresh measurement.
+
+## Patient retrieval and comparison boundaries
+
+The patient retriever uses canonical patient/encounter/time eligibility before
+truncation. Structured matching and BM25 are separate from note vectors and
+actual Neo4j patient traversal. `vector_only` selects only the vector channel;
+`graph_only` selects source-validated relationships using explicit bounded
+lexical seeds, without vector/keyword-result fallback. `hybrid` fuses
+structured/keyword/vector/graph candidates using shared weighted RRF and stable
+identity deduplication. Each result retains native/normalized scores, ranks,
+channel contributions, exact source links and graph relationships where real.
+
+Production patient vectors index note chunks. R8's all-canonical-source vector
+baseline is a separate evaluation projection to give structured records equal
+eligibility; it is not a silent change to the production index. Patient and
+reference rankings are evaluated separately. A combined evidence package keeps
+scope quotas and attribution; there is no invented cross-scope clinical probability.
+
+Source checks, time filtering and rank fusion are software contracts. They do
+not guarantee relevance or semantic entailment. R8 patient recall favored vectors
+(.65 vs graph.40/hybrid.50); reference recall1/.25/.75. Actual graph participation
+was corrected in a separate versioned analysis without altering rankings or
+removing the negative quality findings. Current reference modes follow below.
+
 R4, 2026-12-03: existing patient GraphRAG remains unchanged in scope. Reference
 GraphRAG is a distinct resolver/retriever over validated corpus versions, not a
 third patient modality. The existing MiniLM, FAISS, BM25, score normalization,

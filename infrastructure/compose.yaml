@@ -7,8 +7,8 @@ services:
       MAGE_MED_NEO4J_PASSWORD: ${MAGE_MED_NEO4J_PASSWORD:-mage-med-local}
       NEO4J_AUTH: neo4j/${MAGE_MED_NEO4J_PASSWORD:-mage-med-local}
     ports:
-      - "${MAGE_MED_NEO4J_BROWSER_PORT:-7474}:7474"
-      - "${MAGE_MED_NEO4J_BOLT_PORT:-7687}:7687"
+      - "127.0.0.1:${MAGE_MED_NEO4J_BROWSER_PORT:-7474}:7474"
+      - "127.0.0.1:${MAGE_MED_NEO4J_BOLT_PORT:-7687}:7687"
     volumes:
       - neo4j_data:/data
     healthcheck:

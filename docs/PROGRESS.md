@@ -4,8 +4,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current milestone | R8 final two-modality research evaluation - 2026-12-04, original Windows machine |
-| Status | R8 implemented/executed:302 measured observations,302 MLflow records; separate2.0.2 diagnostic correction. Negative raw-generation/retrieval findings preserved. Ready for requested R9 acceptance; no release performed. |
+| Current milestone | R9 final engineering audit and academic release preparation - 2026-12-05 |
+| Status | Essential local synthetic PoC gates passed; academic release candidate prepared. Actual592 component/22 live/19 focused tests and real reviewed browser demo plus cases A/B. Stop after R9; no commit/tag/push/publication. |
 | Application | Authenticated FastAPI and React; preserved patient-only mode plus opt-in reference mode |
 | Persistence | SQLite `0010_workflow_tracking`; canonical clinical/reference records preserved; request joins and delivery markers extend the existing ledger |
 | Knowledge graph | Existing patient/reference projections reused; actual reference paths, four-channel fusion and source-checked mixed evidence |
@@ -17,6 +17,84 @@ The single current capability/acceptance checklist is
 [CAPABILITY_CHECKLIST.md](CAPABILITY_CHECKLIST.md), based on the authoritative
 [2026-12-03 audit](RECONCILIATION_AUDIT.md). Older dated entries and the original
 milestone history below are preserved evidence, not current completion status.
+
+## R9 - final engineering audit and academic preparation, 2026-12-05
+
+The final R9 request supersedes dated stop-after-R8/older-prompt instructions.
+Clean entry main at e67fae6a60ffa7f207fbb76d02f272d30b75b0aa contains owner-
+committed R8 source. No development restart, original25-prompt replay, new
+modality/role/training/infrastructure or full comparative-study rerun. Scope
+remains the local two-modality clinician-supervised PoC; no clinical validation.
+
+Capability/source/contract/test audit, actual results, classifications, deferred
+features and20 acceptance criteria are in
+[FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md). The final main demonstration
+and both controlled cases passed using real cached MiniLM/FAISS/Neo4j/Ollama,
+MCP and independent A2A. No simulated clinical/model output satisfied acceptance.
+
+Changes: minimal Windows owned-interpreter startup/cleanup correction in
+backend demo.py plus real regression; consolidated scripts.start_local,
+release_audit/export_release_results/release_demo_checks and existing Chrome
+runner extension; fresh synthetic native Neo4j template; optional Compose ports
+bound to loopback. Dependencies/lockfiles, clinical fixtures, models and stable
+clinical modules were not rewritten. The owner selected MIT; source LICENSE
+added while separate dataset/corpus/model/third-party attribution remains.
+
+Exact current gates/receipts under var/r9-20261205:
+
+- `uv sync --all-packages --frozen --offline`:exit0,133 compatible installed; npm ci offline:exit0,157 locked packages.
+- `python -m pytest -m "not neo4j_smoke and not embedding_model and not ollama_smoke" -q --tb=short --show-capture=no --basetemp var/r9-20261205/unit-tmp --junitxml var/r9-20261205/unit.xml`:592 passed,22 deselected,0 skipped/failed,1452.76s; one MLflow/SQLAlchemy deprecation warning.
+- Explicit graph/cache/Ollama opt-ins with graph27687: `python -m pytest -m "neo4j_smoke or embedding_model or ollama_smoke" -q --tb=short --show-capture=no --basetemp var/r9-20261205/live-tmp --junitxml var/r9-20261205/live.xml`:22 passed,596 deselected,674.91s,exit0. Real graph/FAISS/transformer/model/patient-reference/protocol gates.
+- Post-fix startup/release-tool regression:19 passed,16.50s,exit0;actual childPID/venv/Pydantic context/socket-close,collision,scope-env and source-hash privacy tests. Counts overlap broad tests; no misleading combined total.
+- Consolidated starter on fresh SQLite/18000/19001/15173:exit0;real app/UI/Card,SQLite/Neo4j healthy,all owned ports closed after bounded exit; model/protocol/workflow readiness explicitly separate.
+- Frontend format/lint/types/16 tests(five files,3.51s)/production build:all exit0.762.90kB/239.21kB gzip warning retained.
+- Final Ruff/format and strict mypy143 sources/four release scripts pass; typed access to the CPython runtime field fixed after an initial mypy finding. Locks140 resolved/133 compatible; fresh0010/quick_check/FKs/no-drift checks pass.
+- Actual Chrome release profile:exit0/PASSED;exact invocation FINAL_DEMO.md,receipt var/browser-smoke/b9f84c26-548b-4f25-9eb9-b7780acfa7c0/report.json. Four routes,real source/evidence/graph/path/filter/zoom/isolation,390px and named-control/landmark checks; screenshots inspected.
+- Read-only preservation:exit0;all3608 recorded files and27 complete operator tables unchanged. Current export sanity:302 original/302 derived rows,30 recomputed diagnostics,ten public payload hashes,zero new experimental samples. No old results replaced.
+
+Fresh main workflow30527e92-60fa-5ed3-8b12-bcc7737ac42c reached AWAITING_REVIEW
+then COMPLETED via explicit authenticated UI test APPROVE. Trace
+e0b38728-50b2-4833-9c6f-13c479cc0df3;19 steps/seven tools/six real MCP calls/
+one A2A task/three roles;12 patient items,four reference chunks/twelve paths.
+Actual inference90.98s,1161/544 tokens,one attempt;computational execution152.00s.
+MLflow execution54a8596fa32542cda4ca5e1a895a7bcd and separate review
+ff64db6ccd1a47b09e43a1daa400284c SDK-read back FINISHED.75 trace events include
+review;missing information and one indeterminate mixed claim remain explicit.
+
+Additional A workflow990674d2-1fa0-5e8b-a46b-d285f24dcdae on the same fictional
+chart addresses missing ketones/conflicting observations:AWAITING_REVIEW,
+three missing entries,zero strict-unsupported/one indeterminate;74 events,
+six MCP/one A2A,actual inference67.52s and execution88.93s. MLflow
+0b49da3487184dcb9ba7dcf567e8b97f read back. No automatic approval or independent
+clinical adjudication. Additional B real restricted Clinician cross-patient
+timeline request returns403,workflow count unchanged. Demo sources remain
+fingerprint-identical;two questions are dependent,not independent patients.
+
+Failures preserved:extra focused run16 passed/one failed Windows child-close;
+attempted tree termination15 passed/two failed under sandbox;new test development
+17 passed/one missing-import failure. The final CPython launcher-contract fix
+owns the actual serverPID without privileged enumeration;18-test pass and real
+startup/demo are post-fix. Initial sandbox Ollama manifest access/Stop-Process/
+bind failures are retained;only owned service restored outside that boundary
+using existing cache,no model download/replacement. Vendor/Torch platform notes
+remain. Domain592/live22 passes are not relabeled as post-fix broad reruns.
+
+Documentation finalized:README,ARCHITECTURE,FHIR_INGESTION,KNOWLEDGE_GRAPH,
+GRAPHRAG,AGENT_HARNESS,MCP_A2A,MLOPS,OBSERVABILITY,EVALUATION_RESULTS,
+SECURITY_AND_LIMITATIONS;new28-section ACADEMIC_REPORT,RESEARCH_PAPER,
+FINAL_DEMO,VIVA_PREPARATION,FINAL_RELEASE_REPORT. Safe portable R8 aggregates/
+plots/environment/recipe/checksums under docs/results/r8-2.0.2;raw/private
+artifacts remain ignored. Related-work/standard citations checked against primary
+sources;no invented academic novelty,affiliation,clinical validity or superiority.
+
+R8 remains302 measured observations plus separately derived analysis,original111
+observations and strict-zero/failed/blocked findings preserved. Current R9 is
+engineering/demo validation,not a corrected efficacy study. Inference-tier
+application projection/allergy graph/full FHIR profiles/manual accessibility and
+other-OS verification retain explicit limits. Cached-profile essential gates
+are clear;smallest remaining release action is owner review/authorization of
+the prepared source/doc/export scope for commit/tag/archive. No commit,push,
+tag,publication or deployment performed. **Stop after R9.**
 
 ## R8 - final research evaluation, 2026-12-04
 

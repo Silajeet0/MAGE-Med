@@ -1,98 +1,87 @@
-# MAGE-Med handoff - 2026-12-04, R8
+# MAGE-Med handoff - R9, 2026-12-05
 
-**R8 implemented and executed; stop after R8. Ready for the separately requested
-R9 acceptance task, not released or clinically validated.** The current user R8
-request supersedes the old pre-evaluation/Prompt24/R7 stopping instructions.
-Read [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md),
-[EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) and
-[FAILURE_ANALYSIS.md](FAILURE_ANALYSIS.md) before further work.
+**R9 local engineering verification and academic release preparation passed.
+Stop after R9. No commit/tag/push/publication/deployment.** The next action is
+owner review/authorization of the prepared candidate scope, not another recovery
+milestone or clinical validation. Read FINAL_RELEASE_REPORT.md, FINAL_DEMO.md,
+EVALUATION_RESULTS.md and FAILURE_ANALYSIS.md before further work.
 
-## Checkout and boundaries
+## Checkout and architecture
 
-Windows main HEAD21963decbe928f7514a5c2371a69225a5faf89ba contains R6/R7.
-R8 changes remain uncommitted/untracked; no commit, push or history rewrite.
-Entry pre-evaluation documentation is retained in PROGRESS/PRE_EVALUATION_CHECK;
-the old handoff is archived at var/r8/handoff-before-r8.md. Do not replay recovery
-milestones or overwrite historical/pilot/current evaluation artifacts.
+Entry main e67fae6a60ffa7f207fbb76d02f272d30b75b0aa was clean and includes R8.
+R9 source/docs/export changes are prepared for review; preserve their diff/index
+and all private receipts. Original25 prompts/full R8 study were not replayed.
+Two patient modalities only; FHIR R4 exchange; SQLite0010 canonical; Neo4j/FAISS
+projections; three bounded roles, one MCP server, independent A2A Evidence; local
+MiniLM/Ollama, canonical verification, explicit authenticated review and safe
+MLflow/traces. Inference graph tier remains unpopulated; allergy graph omitted
+while SQLite/evidence retains it. No clinical actions/training/new modality.
 
-Exactly two patient modalities; three bounded agents; one genuine MCP server;
-independent A2A Medical Evidence. SQLite0010 canonical; Neo4j/FAISS projections.
-Separate public references, local MiniLM/Ollama, deterministic verification and
-explicit authenticated review. No training, real patient data or clinical action.
+## Actual current evidence
 
-## Actual R8 results
+R9 component suite592 passed/22 deselected,1452.76s; real live group22 passed/
+596 deselected,674.91s. Focused post-fix startup/release tests 19 passed/16.50s;
+counts overlap, do not sum them or mix historical counts. Frontend16 tests/types/
+lint/format/build passed. Ruff/format299 files and strict mypy143 sources/four
+release scripts passed; locks unchanged140 resolved/133 installed compatible.
+Fresh 0010 upgrade/quick_check/FKs/Alembic drift pass. Remaining warnings:Vite
+bundle762.90kB/239.21kB gzip, MLflow SQLAlchemy noload deprecation, Torch unused
+distributed-redirect platform note. Exact commands/exits/JUnit in final report
+and ignored var/r9-20261205. No skipped live dependency disguised as success.
 
-Study var/evaluation/r8-2.0.1-20261204:302 RUN observations across A-G,
-302 actual local MLflow records/readbacks. RUN means executed measurement,
-including expected faults and bad outputs. Patient recall vector.65/graph.40/
-hybrid.50; reference1.00/.25/.75. Graph participation does not imply relevance.
-Six schema-valid raw drafts:ten claims,zero strict-supported; verification
-rejected all ten. References supplied additional relevant public definitions in
-the vector arm, without demonstrated improvement in generated interpretation.
-Temporal wrong-window rate0 filtered vs.4583 unfiltered. All26 independently
-labeled invalid verifier candidates detected; no control false rejections.
-All95 selected security/protocol regressions passed. Five direct/A2A pairs
-matched, mean overhead154.04ms; four expected fault probes failed safely.
-Two genuine governed workflows reached AWAITING_REVIEW with six MCP calls/one
-A2A task each, actual local generation, correlated traces and runtime MLflow.
-The warm new fictional packet alone received explicit authenticated test approval.
+Real Chrome report:
+var/browser-smoke/b9f84c26-548b-4f25-9eb9-b7780acfa7c0/report.json.
+Main30527e92-60fa-5ed3-8b12-bcc7737ac42c reached review then explicit authenticated
+UI APPROVE/COMPLETED;19 steps/seven tools/six MCP/one A2A/three roles,12 patient
+items/four references/twelve paths. Inference90.98s/execution152.00s. Actual
+MLflow execution54a8596fa32542cda4ca5e1a895a7bcd and review
+ff64db6ccd1a47b09e43a1daa400284c read back;75 trace events.
+Incomplete case990674d2-1fa0-5e8b-a46b-d285f24dcdae remains AWAITING_REVIEW,
+three missing entries/one indeterminate, no automatic approval; execution88.93s,
+inference67.52s; MLflow0b49da3487184dcb9ba7dcf567e8b97f. Restricted actual
+Clinician cross-patient read403, workflow count unchanged. Sources unchanged.
+UI four routes, actual graph 75 nodes/163 edges, path/source/filter/zoom/isolation,
+390px/named controls and inspected screenshots passed. No clinical adjudication.
 
-Separate var/evaluation/r8-2.0.2-analysis-20261204 corrects30 patient graph
-diagnostics from saved real channel membership:graph1.0/hybrid.9/vector0.
-The evaluation adapter had dropped relationship metadata during fusion; it is
-fixed/tested. No ranks/latencies/quality/model outputs changed or were rerun.
-Its302 derived tracking rows are not additional experimental samples; all725
-input files remained identical. Source archive108 hashes matches execution.
-PowerShell correction shell reported1 after SDK INFO stderr; Python artifacts
-report RUN302/302 and independent artifact validation exited0. Preserve both.
+## Small fixes and reproducible startup
 
-Historical111 observations (108 RUN/2 FAILED/1 BLOCKED), patient-only study and
-blocked chest-X-ray remain. Audit reproduced13/13 saved zero strict-groundedness
-drafts;38/53 invalid-context links and15 nonmatching excerpt links. No old metric
-bug explains that zero. The interrupted2.0.0 pilot is retained, including54
-retrievals, one saved raw draft and one cancelled call; later gates/tracking unrun.
-Dataset10 questions/one fictional patient/two encounters is dependent and exposed;
-no clinical ground truth, population interval or independent holdout claim.
+Windows venv wrapper termination could leave the actual TCP server alive. The
+small backend demo.worker change starts CPython's base executable with its venv
+launcher contract, retaining the same prefix/packages while owning the realPID.
+No privileged process-tree killing in final code. Real PID/prefix/package/closed-
+socket regression plus current actual startup/demo pass. Earlier cleanup/test-
+import/blocked-termination failures remain recorded; do not relabel them as passes.
 
-## Code and checks
+scripts.start_local consolidates owned API/MCP, A2A, Vite; refuses occupied ports,
+generates matched process-only keys if absent and stops only its children. It
+does not reset data/migrate/download models or claim full readiness from health.
+Bounded fresh startup18000/19001/15173 passed and all ports closed. Native graph
+template infrastructure/neo4j-demo.conf.example and FINAL_DEMO.md reproduce a
+separate synthetic-only loopback graph 27687/27474. Never aim cleanup/rebuild tests
+at operator7687. Existing optional Compose ports now bind loopback.
 
-Existing research_cli.py adds --suite r8, A-G selection and analysis-only
---r8-correct-graph. New r8_{models,backend,metrics,audit,experiments,protocols,
-worker,tracking_policy,exports,runner,correction}.py extend existing services,
-verifiers, SDK clients and local tracking. v2 manifest/generator uses source-
-supported annotations; v1 files unchanged. No production module rewrite.
+Activate via process-only policy bypass and scripts/activate.ps1. Verified
+Python3.11.18, Node24.22.3/npm11.16.0, Java21/Neo4j2026.10.1, Ollama0.40.18.
+Current owned API/A2A/UI/browser workers exited; disposable native graph and local
+Ollama remain session services. Recheck next session; not boot-persistent. Initial
+sandbox model-manifest access required approved owned Ollama restoration outside
+the sandbox using the same cache/profile, no weights downloaded/replaced. Never
+print/commit credentials or private .env/setup files.
 
-The only earlier prerequisite fix is test_operations.py: initialize the genuine
-MLflow SDK/schema before delivery assertions. Ordinary R6 now5 passed/115.93s;
-old failures remain. Final R8 unit13 passed/23.11s; earlier research/R8 regression
-23 passed/143.38s; embedded security95 passed/118.80s. Ruff/format287 files and
-strict mypy143 sources passed. Locks unchanged:140 resolved/133 compatible;
-frontend unchanged (prior actual16 tests/types/build/browser acceptance retained).
-No complete old experimental suite or R9 acceptance run.
+## Preservation, research and release
 
-## Runtime and preservation
+All 3608 recorded files and 27 complete operator tables unchanged; R9 creates fresh
+SQLite/index/MLflow/accounts. Historical R8 remains302 measured observations,
+separate302 derived rows are not new samples. Patient recall.65/.40/.50 and
+reference 1/.25/.75 favor vectors; raw strict support remains0, matched coverage 0.
+Original111 observations, failed generations/blocked imaging, zero-groundedness
+audit, interrupted pilot/dependence/cold-start limits preserved. Safe public
+aggregates/charts/checksums now live docs/results/r8-2.0.2; private raw receipts
+stay ignored. Ten payload hashes/302-row correction sanity pass.
 
-Activate with process-only PowerShell execution-policy bypass and
-. ./scripts/activate.ps1. Python3.11.18, uv0.13.9, Node24.22.3/npm11.16.0.
-Session operator services last probed200:API/MCP8000, frontend5173, A2A9001,
-Ollama11434, native Neo4j7687/7474; local SQLite/file MLflow, no HTTP5000 needed.
-MiniLM pinned revision1110a243fdf4706b3f48f1d95db1a4f5529b4d41; Qwen2.5:0.5b
-digest/environment in report. Cached local models only. Recheck listeners next
-session; services are not boot-persistent. Credentials stay in ignored local
-configuration/setup files; never print or commit them.
-
-R8 used separate disposable Neo4j27687/27474 under var/r8/neo4j and fresh
-SQLite/index/MLflow directories, plus owned ephemeral API/A2A workers that exited.
-The disposable native graph remains a session service; do not use it as operator
-storage. No operator graph/index rebuild/import. Existing SQLite0010 passed
-quick_check/foreign keys;19 canonical tables,18 old workflows/47 artifacts/579
-traces and3460 recorded files unchanged. Study additionally checked2169 historical
-evaluation/fixture files. var/r8/artifact-validation.json confirms results.
-
-## Next session
-
-R9 may assess clean setup/release acceptance only when requested. Keep raw and
-governed results distinct; source existence/excerpt matching is not medical
-entailment. No clinical accuracy, GraphRAG superiority, universal security or
-population performance claim. Follow report commands with fresh output paths;
-never overwrite these studies or count derived rows as new samples.
+Owner selected MIT; source LICENSE added, other data/model/package attribution
+preserved. Technical docs, current capability ledger and academic28-section
+report/paper/viva/demo are prepared. No academic novelty, clinical accuracy,
+general security or hospital readiness is asserted. Source additions must stay
+in the reviewed release scope; Git staging is not a commit/publication. Use fresh
+store/output IDs for new demonstrations; do not rewrite paused/historical evidence.

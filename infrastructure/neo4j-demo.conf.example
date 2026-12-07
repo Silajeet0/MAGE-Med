@@ -1,0 +1,19 @@
+# Disposable synthetic demonstration ONLY. Replace __DATA_ROOT__ with an absolute path.
+server.default_listen_address=127.0.0.1
+server.bolt.listen_address=127.0.0.1:27687
+server.bolt.advertised_address=127.0.0.1:27687
+server.http.listen_address=127.0.0.1:27474
+server.http.advertised_address=127.0.0.1:27474
+server.https.enabled=false
+dbms.security.auth_enabled=false
+server.memory.heap.initial_size=128m
+server.memory.heap.max_size=256m
+server.memory.pagecache.size=64m
+dbms.usage_report.enabled=false
+server.bolt.telemetry.enabled=false
+server.fleet_discovery.enabled=false
+dbms.fleet_manager.enabled=false
+client.allow_telemetry=false
+server.directories.data=__DATA_ROOT__/data
+server.directories.logs=__DATA_ROOT__/logs
+server.directories.run=__DATA_ROOT__/run
