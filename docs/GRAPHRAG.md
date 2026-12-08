@@ -1,5 +1,12 @@
 # Patient and reference GraphRAG
 
+The separate2026-12-08 Synthea integration preserves the retrieval/ranking
+contracts below. Ten patient-note indexes contain1,862 genuine vectors; structured
+facts still use structured/keyword/graph channels. An initial short reference
+question failed the harness vector-result gate despite channel availability;
+that negative observation remains. A narrative-focused follow-up reached review
+without changing weights/gates or old research results. See DATASET_VALIDATION_REPORT.md.
+
 Current R9 documentation links measured retrieval/ablation results in
 EVALUATION_RESULTS.md and current integration receipts in FINAL_RELEASE_REPORT.md.
 The dated R4/R5 results below are historical gates, not a fresh measurement.

@@ -12,6 +12,7 @@ from fhirclient.models.condition import Condition as FhirCondition
 from fhirclient.models.documentreference import DocumentReference as FhirDocumentReference
 from fhirclient.models.encounter import Encounter as FhirEncounter
 from fhirclient.models.fhirabstractbase import FHIRValidationError
+from fhirclient.models.medication import Medication as FhirMedication
 from fhirclient.models.medicationrequest import MedicationRequest as FhirMedicationRequest
 from fhirclient.models.observation import Observation as FhirObservation
 from fhirclient.models.patient import Patient as FhirPatient
@@ -79,7 +80,12 @@ def _validate_supported_resource(resource: dict[str, Any]) -> tuple[bool, tuple[
     resource_type = resource.get("resourceType")
     if not isinstance(resource_type, str):
         return False, ("resourceType is required and must be a string",)
-    model_type = SUPPORTED_RESOURCE_MODELS.get(resource_type)
+    # Medication is a validated bundle-local coding dependency, not a new imported domain.
+    model_type = (
+        FhirMedication
+        if resource_type == "Medication"
+        else SUPPORTED_RESOURCE_MODELS.get(resource_type)
+    )
     if model_type is None:
         return True, ()
     try:

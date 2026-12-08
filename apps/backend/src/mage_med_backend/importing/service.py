@@ -308,6 +308,7 @@ class FhirImportService:
         dataset_version: str = "1",
         synthetic_seed: int | None = None,
         actor_id: str = "local-import",
+        synthetic_dataset: bool = False,
     ) -> FhirImportReport:
         """Import one local FHIR JSON document without network access."""
 
@@ -333,7 +334,7 @@ class FhirImportService:
         now = datetime.now(UTC)
         artifact_id = uuid5(ARTIFACT_ID_NAMESPACE, sha256)
         manifest_id = uuid4()
-        synthetic = any(
+        synthetic = synthetic_dataset or any(
             any(
                 isinstance(tag, dict) and tag.get("code") == "SYNTHETIC"
                 for tag in (
@@ -380,7 +381,7 @@ class FhirImportService:
                     started_at=now,
                     completed_at=None,
                     importer_name="mage-med-fhir-r4",
-                    importer_version="1.0.0",
+                    importer_version="1.1.0",
                     synthetic=synthetic,
                     seed=synthetic_seed if synthetic else None,
                     record_counts={},
@@ -410,6 +411,7 @@ class FhirImportService:
                         actor_id=actor_id,
                         synthetic_seed=synthetic_seed,
                         max_note_bytes=self._max_note_bytes,
+                        synthetic_dataset=synthetic_dataset,
                     ),
                     lambda reference, expected: self._resolve_external(
                         session, reference, expected, dataset_id

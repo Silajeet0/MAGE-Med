@@ -13,7 +13,7 @@ from mage_med_contracts.graph_explorer import (
     GraphExploreResponse,
 )
 from mage_med_ingestion.reference_corpus import CorpusError
-from mage_med_knowledge_graph import GraphScopeError, NodeKind
+from mage_med_knowledge_graph import GraphNode, GraphScopeError, NodeKind
 from mage_med_knowledge_graph.repository import _node_parameters
 from neo4j.exceptions import Neo4jError, ServiceUnavailable, SessionExpired
 
@@ -23,6 +23,31 @@ from mage_med_backend.harness.service import HarnessService
 from mage_med_backend.reference.graph import ReferenceGraphService
 from mage_med_backend.reference.retrieval import ReferenceAccessDenied, ReferenceRetrievalService
 from mage_med_backend.retrieval.store import normal
+
+
+def _view_order(
+    nodes: dict[UUID, GraphNode],
+    paths: list[ExplorerPath],
+    center: UUID | None,
+) -> list[UUID]:
+    # Keep validated saved reference paths visible when patient facts exceed the
+    # view budget. This changes presentation only, after authorization/filtering.
+    reference_nodes = {
+        key
+        for path in paths
+        if path.basis == "reference_retrieval" and set(path.node_ids) <= nodes.keys()
+        for key in path.node_ids
+    }
+    return sorted(
+        nodes,
+        key=lambda key: (
+            key != center,
+            nodes[key].kind != NodeKind.PATIENT,
+            key not in reference_nodes,
+            nodes[key].patient_id is None,
+            str(key),
+        ),
+    )
 
 
 class GraphExplorerService:
@@ -333,15 +358,7 @@ class GraphExplorerService:
             nodes = {k: v for k, v in nodes.items() if k in selected}
         if request.tiers:
             nodes = {k: v for k, v in nodes.items() if v.tier in request.tiers}
-        ordered = sorted(
-            nodes,
-            key=lambda k: (
-                k != request.center,
-                nodes[k].kind != NodeKind.PATIENT,
-                nodes[k].patient_id is None,
-                str(k),
-            ),
-        )
+        ordered = _view_order(nodes, paths, request.center)
         truncated = (
             candidate_cap_reached
             or len(ordered) > request.limit

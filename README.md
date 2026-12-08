@@ -103,6 +103,11 @@ Open http://127.0.0.1:5173 and log in with a provisioned account.
 
 ## Dataset import and reference preparation
 
+For supplied Synthea datasets, use the isolated batch procedure in
+[EXTERNAL_DATASET_INTEGRATION.md](docs/EXTERNAL_DATASET_INTEGRATION.md).
+[DATASET_VALIDATION_REPORT.md](docs/DATASET_VALIDATION_REPORT.md) records the
+separate Prompt 26 study and its actual limits; historical R8/R9 results remain.
+
 The self-contained demo uses `data/synthetic/clinical_demo/v1/manifest.json`,
 `patient_bundle.json` and `notes.json`. It contains Patient/Encounter/Condition,
 two conflicting Observations, MedicationRequest, AllergyIntolerance and embedded

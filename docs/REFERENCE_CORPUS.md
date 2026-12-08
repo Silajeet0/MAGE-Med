@@ -1,5 +1,12 @@
 # Versioned biomedical reference corpus — R2/R3
 
+Prompt26 audits supplied MedlinePlus health-topic and MeSH XML separately with
+`scripts.audit_reference_coverage`. These are acquisition catalogs, not accepted
+reference packages; the five-document corpus below remains unchanged and is
+reused in the isolated cohort. New summary/descriptor/literature ingestion needs
+the existing exact-span/license contract and appropriately scoped adapters.
+See BIOMEDICAL_REFERENCE_ACQUISITION.md and DATASET_VALIDATION_REPORT.md.
+
 This reference knowledge is separate from both patient modalities. It is not a
 third modality, a clinical guideline engine, or evidence of medical validity.
 Patient retrieval and reference knowledge retain separate source scopes. R4/R5

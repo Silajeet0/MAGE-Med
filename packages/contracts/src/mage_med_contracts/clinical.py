@@ -256,7 +256,8 @@ class Observation(ClinicalFact):
     code: CodeableConcept
     status: str = Field(min_length=1, max_length=64)
     value_quantity: Quantity | None = None
-    value_text: str | None = Field(default=None, max_length=4096)
+    # Bounded, lossless FHIR coded/panel JSON can exceed a scalar text value.
+    value_text: str | None = Field(default=None, max_length=16384)
     data_absent_reason: CodeableConcept | None = None
     reference_range: list[ReferenceRange] = Field(default_factory=list)
 

@@ -4,19 +4,125 @@
 
 | Field | Value |
 | --- | --- |
-| Current milestone | R9 final engineering audit and academic release preparation - 2026-12-05 |
-| Status | Essential local synthetic PoC gates passed; academic release candidate prepared. Actual592 component/22 live/19 focused tests and real reviewed browser demo plus cases A/B. Stop after R9; no commit/tag/push/publication. |
+| Current milestone | Prompt 26 external dataset integration - 2026-12-08 |
+| Status | Paused at explicit user request for usage-limit/machine/account handoff. Controlled 10-patient import/graph/index/replay and final Chrome inspection passed; two workflows await review, one failed and one never started. Raw reference curation/new-machine portability remain open. No further implementation/testing or full-cohort import. |
 | Application | Authenticated FastAPI and React; preserved patient-only mode plus opt-in reference mode |
 | Persistence | SQLite `0010_workflow_tracking`; canonical clinical/reference records preserved; request joins and delivery markers extend the existing ledger |
 | Knowledge graph | Existing patient/reference projections reused; actual reference paths, four-channel fusion and source-checked mixed evidence |
-| Data | Synthetic patient records only; five actual, attributed public-domain NLM reference documents stored separately; no real patient data |
+| Data | Supplied Synthea:111 inventoried/10 imported into isolated data/processed/synthea/cohort.sqlite;878 notes/1,862 vectors. Existing demo and reference corpus preserved; no real patient data |
 | Model inference | Genuine pretrained Sentence Transformers plus local Ollama/Qwen CPU inference; no training/fine-tuning or hosted generation |
 | Clinical use | Source-grounded research information synthesis pending clinician review; no autonomous clinical action or clinical validation |
 
-The single current capability/acceptance checklist is
+Prompt 26 explicitly supersedes the older stop-after-R9 instruction for this
+bounded integration only. Current dataset evidence and repeat commands are in
+[DATASET_VALIDATION_REPORT.md](DATASET_VALIDATION_REPORT.md) and
+[EXTERNAL_DATASET_INTEGRATION.md](EXTERNAL_DATASET_INTEGRATION.md).
+The previous release capability/acceptance checklist is
 [CAPABILITY_CHECKLIST.md](CAPABILITY_CHECKLIST.md), based on the authoritative
 [2026-12-03 audit](RECONCILIATION_AUDIT.md). Older dated entries and the original
 milestone history below are preserved evidence, not current completion status.
+
+## Prompt 26 - external dataset integration, 2026-12-08
+
+### User-requested stop and transfer handoff
+
+The user explicitly stopped implementation/testing to continue on another
+machine/account. [PROMPT_26_HANDOFF.md](PROMPT_26_HANDOFF.md) records completed,
+partial/pending tasks, all changed/new source paths, exact data/index/graph/test
+status, observed processes, required ignored artifacts and conditional resume
+commands. No new test or experiment was started after that request. A previously
+running final metadata command completed with exit0; saved final integrity is
+5,004 unchanged raw artifacts. SQLite has10 patient indexes plus one49-vector
+reference index, and2 AWAITING_REVIEW/1 FAILED/1 PENDING(not_run) workflow records.
+Do not assume copied manifests/bindings with absolute source/output paths are
+portable. Preserve them as provenance; use the documented fresh isolated
+transfer-check profile or a later reviewed portability repair. Source work is
+uncommitted, including untracked files and two public manifests. Git alone omits
+raw/processed data, detailed manifests, models and private evaluation receipts.
+
+Scope: inspect supplied originals, validate/import ten representative synthetic
+patients with existing services, synchronize the isolated graph, build genuine
+patient indexes, audit reference coverage and execute focused real workflows.
+No architecture restart, new modality/agent/training, full cohort, raw reference
+ingestion, commit or historical-evaluation rerun.
+
+Implemented/reused: scripts.ingest_synthea (configurable directories/limit,
+temporary-store dry-run, source hashing, per-file errors, progress, namespace
+binding, replay, graph/index updates and statistics), backend dataset_inventory,
+offline scripts.audit_reference_coverage and bounded scripts.validate_external_dataset.
+Small fixes retain synthetic provenance for untagged exports, resolve validated
+Bundle-local Medication coding, retain coded/panel Observation JSON with a16,384
+character bound and cache immutable source artifacts for a projection session.
+Importer/transformation1.1.0; existing SQLite0010 and protocol contracts remain.
+Browser smoke follows the actual run ID, supports pending-review inspection and
+never approves these packets. Startup/graph waits are bounded separately.
+
+Actual outputs:10 patients/878 encounters/611 conditions/10,783 observations
+(7,850 laboratory-category)/872 medication requests/22 allergies/878 notes,
+1,862 chunks/vectors;23,716 original resource mappings/14,054 normalized records.
+All5,002 supplied Synthea artifacts and two reference XMLs were checksummed;
+raw-source integrity passed. CSV patient IDs match111, all expanded44,803 FHIR
+observation occurrences match CSV;3,267 CSV-only QOLS/DALY/QALY rows remain
+supplementary. No CSV/standalone note duplication. Exact full-cohort prevalence
+and60 lexical reference-acquisition candidates are recorded separately.
+
+Real graph readback14,453 nodes(including3 migration records)/41,753 edges;
+10 patient FAISS indexes/1,862 vectors/2,860,482 payload bytes. Reload/query and
+all-ten replay pass. The256MiB demo graph failed the largest atomic projection;
+its preserved-data512MiB restart passed. The final controlled manifest is
+data/manifests/local/synthea/5977d6a1-9564-4e32-b2a4-d50077f7812c.json;
+the public versioned source manifest is data/manifests/synthea/v1/manifest.json.
+
+Genuine patient-only workflow2c4a60c7-ecfd-5d46-9589-92e77673fe0d and reference
+workflow5d14a746-92e5-5e23-83f2-4beb168dd2a6 reached AWAITING_REVIEW using all
+three roles,6 actual MCP calls/one A2A task each and cached local Qwen synthesis.
+Creation-to-terminal204.00/194.48s; actual inference126.37/84.09s. SDK readback
+of execution592cf46ceecf4ce1bb405e9ab52e3cd5/eb40b4c2f1034d64ae10dae4e76ce9cc
+passed.36/38 displayed source links resolved; source fingerprints unchanged;
+mixed packet has4 public chunks/12 paths. No review action. Original short
+reference question failed safely(no_vector_evidence); one browser-created
+record never started and remains PENDING/not_run. Three executed workflows on
+two patients, not four independent clinical experiments. UI history/trace and
+cold-start/graph-timeout probe failures remain in private receipts.
+
+Focused verification: final affected suite106 passed/229.70s, no skips/failures,
+JUnit data/processed/synthea/final-focused-tests.xml; additional boundary group
+14 passed/19.39s(overlapping cases). Ruff/format, strict mypy144 sources/three
+scripts pass. Frontend format/lint/types/16 tests/build pass; unchanged bundle
+size warning remains. Locks140 resolved/133 installed compatible, no dependency
+changes. Exact commands, failed attempts, model identity, timings and remaining
+limits are in DATASET_VALIDATION_REPORT.md. Preservation readback passed for
+3,782 files and27 complete operator tables; historical public results/demos
+have zero Git diff. R8/R9 findings remain unchanged.
+
+Limitations:9,662 selected unsupported resources retained raw, not normalized;
+allergies not projected; production vectors are note-only. Raw MedlinePlus/MeSH
+are catalogs rather than import-ready licensed reference packages; literature
+and MIMIC were not supplied. Initial short-question vector-result gate remains
+a real limitation. Generator commit/full properties/export license are unknown.
+No clinical validation or full-cohort success is inferred. Stop after focused
+integration; remaining-cohort command is documented but not executed.
+
+Documentation: README, this progress log, HANDOFF, EXTERNAL_DATASET_INTEGRATION,
+DATASET_VALIDATION_REPORT, BIOMEDICAL_REFERENCE_ACQUISITION and versioned manifest.
+
+## Prompt 26 final verification addendum - 2026-12-08
+
+Prompt26 final verification addendum: real Chrome inspection
+data/processed/synthea/ui-inspection-v6/report.json passed all four routes,
+actual Cytoscape/source/path/tier/relationship/time/expansion/zoom checks and
+390px/no-horizontal-overflow/named-control checks. It inspected the existing
+reference packet; new workflows0, approvals0. Backend real scope checks401/403
+also passed. A presentation-only node ordering fix retains validated saved
+reference paths within the80-node default budget; source permissions, limits and
+clinical retrieval rankings are unchanged. Unit graph-view regression7 passed/
+2 live-cleanup tests deselected; real cohort UI is the separate genuine gate.
+Slow UI polls now permit one request per resource; frontend final18 tests and
+format/lint/types/build pass(762.97kB/239.24kB gzip, retained warning). All earlier
+UI startup/history/trace/timeout/expansion probe failures remain local receipts.
+The complete new study summary is data/manifests/synthea/v1/validation_summary.json.
+
+The following R9 entry remains dated historical evidence.
 
 ## R9 - final engineering audit and academic preparation, 2026-12-05
 

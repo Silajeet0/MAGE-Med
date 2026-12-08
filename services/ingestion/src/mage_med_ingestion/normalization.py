@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -42,8 +43,8 @@ from mage_med_ingestion.validation import ParsedFhirDocument, ParsedResource
 
 NORMALIZED_ID_NAMESPACE = UUID("1489df13-ce99-4326-861f-a5bb6467fe9c")
 IMPORTER_NAME = "mage-med-fhir-r4"
-IMPORTER_VERSION = "1.0.0"
-TRANSFORMATION_VERSION = "1.0.0"
+IMPORTER_VERSION = "1.1.0"
+TRANSFORMATION_VERSION = "1.1.0"
 
 RESOURCE_TABLES = {
     "Patient": "patients",
@@ -87,6 +88,7 @@ class NormalizationContext:
     actor_id: str
     synthetic_seed: int | None = None
     max_note_bytes: int = 256 * 1024
+    synthetic_dataset: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,7 +121,7 @@ def _is_synthetic(resource: dict[str, Any]) -> bool:
 
 
 def _provenance(context: NormalizationContext, resource: ParsedResource) -> Provenance:
-    synthetic = _is_synthetic(resource.raw)
+    synthetic = context.synthetic_dataset or _is_synthetic(resource.raw)
     if synthetic and context.synthetic_seed is None:
         raise FhirNormalizationError("synthetic resource requires an explicit generation seed")
     return Provenance(
@@ -349,12 +351,34 @@ def _document_text(
     raise FhirNormalizationError("DocumentReference has no supported embedded text")
 
 
+def _observation_text(raw: dict[str, Any]) -> str | None:
+    """Retain coded values/panels as labeled JSON, without inventing scalar measurements."""
+    values = [key for key in raw if key.startswith("value")]
+    components = raw.get("component")
+    if len(values) > 1 or (components and (values or raw.get("dataAbsentReason"))):
+        raise FhirNormalizationError("combined Observation representations are not supported")
+    if "valueCodeableConcept" in raw:
+        _required_concept(raw["valueCodeableConcept"])
+        return json.dumps(
+            {"valueCodeableConcept": raw["valueCodeableConcept"]},
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
+    if components:
+        return json.dumps(
+            {"component": components}, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        )
+    return raw.get("valueString")
+
+
 def _normalize_one(
     resource: ParsedResource,
     context: NormalizationContext,
     patient_target: ResolvedReference | None,
     encounter_target: ResolvedReference | None,
     attachment_resolver: LocalTextAttachmentResolver | None,
+    medication_concept: dict[str, Any] | None = None,
 ) -> CanonicalClinicalRecord:
     raw = resource.raw
     resource_type = resource.resource_type
@@ -444,14 +468,14 @@ def _normalize_one(
             code=_required_concept(raw.get("code")),
             status=raw["status"],
             value_quantity=quantity,
-            value_text=raw.get("valueString"),
+            value_text=_observation_text(raw),
             data_absent_reason=_concept(raw.get("dataAbsentReason")),
             reference_range=_reference_range(raw.get("referenceRange")),
         )
     if resource_type == "MedicationRequest":
-        medication = raw.get("medicationCodeableConcept")
+        medication = raw.get("medicationCodeableConcept") or medication_concept
         if medication is None:
-            raise FhirNormalizationError("MedicationRequest medicationReference is not supported")
+            raise FhirNormalizationError("MedicationRequest medicationReference is unresolved")
         dosages = raw.get("dosageInstruction", [])
         dosage_text = dosages[0].get("text") if isinstance(dosages, list) and dosages else None
         return MedicationRequestSummary(
@@ -604,7 +628,26 @@ def normalize_document(
                 encounter_value = encounters[0] if encounters else None
             encounter_ref = _reference_value(encounter_value, f"{resource.resource_type}.encounter")
             encounter = _resolve(encounter_ref, "Encounter", local_targets, external_resolver)
-            record = _normalize_one(resource, context, patient, encounter, attachment_resolver)
+            medication_concept = None
+            if resource.resource_type == "MedicationRequest" and raw.get("medicationReference"):
+                reference = _reference_value(raw["medicationReference"], "medicationReference")
+                index = document.alias_to_index.get(reference or "")
+                if index is None:
+                    raise FhirNormalizationError(
+                        "MedicationRequest medicationReference is unresolved"
+                    )
+                medication_target = document.resources[index]
+                if (
+                    medication_target.resource_type != "Medication"
+                    or not medication_target.structurally_valid
+                ):
+                    raise FhirNormalizationError(
+                        "medicationReference must resolve to valid Medication"
+                    )
+                medication_concept = medication_target.raw.get("code")
+            record = _normalize_one(
+                resource, context, patient, encounter, attachment_resolver, medication_concept
+            )
         except FhirAttachmentUnavailable as exc:
             indexed_outcomes.append(
                 (

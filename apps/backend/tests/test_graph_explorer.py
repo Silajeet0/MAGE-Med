@@ -1,17 +1,64 @@
 """Bounded inspection contracts plus actual isolated Neo4j and real account gates."""
 
 import json
+from datetime import UTC, datetime
+from uuid import UUID
 
 import pytest
 from embedding_helpers import UnitProvider
 from httpx2 import ASGITransport, AsyncClient
 from mage_med_backend.config import Settings
+from mage_med_backend.graph_explorer import _view_order
 from mage_med_backend.main import create_app
-from mage_med_contracts.graph_explorer import GraphExploreRequest
+from mage_med_contracts import AssertionType
+from mage_med_contracts.graph_explorer import ExplorerPath, GraphExploreRequest
+from mage_med_knowledge_graph import GraphNode, NodeKind
 from pydantic import ValidationError
 from test_reference_graph_live import live_reference as _live_reference
 
 live_reference = _live_reference
+
+
+def test_large_patient_view_keeps_saved_reference_path_inside_the_same_budget():
+    patient = UUID(int=1)
+    nodes = {
+        UUID(int=i): GraphNode(
+            id=UUID(int=i),
+            kind=NodeKind.PATIENT if i == 1 else NodeKind.OBSERVATION,
+            patient_id=patient,
+            source_artifact_id=UUID(int=500),
+            provenance_id=UUID(int=501),
+            imported_at=datetime(2026, 12, 8, tzinfo=UTC),
+            assertion_type=AssertionType.OBSERVED,
+        )
+        for i in range(1, 201)
+    }
+    for i, kind in [(301, NodeKind.EVIDENCE_CHUNK), (302, NodeKind.EVIDENCE_DOCUMENT)]:
+        nodes[UUID(int=i)] = GraphNode(
+            id=UUID(int=i),
+            kind=kind,
+            source_artifact_id=UUID(int=502),
+            provenance_id=UUID(int=503),
+            imported_at=datetime(2026, 12, 8, tzinfo=UTC),
+            assertion_type=AssertionType.OBSERVED,
+        )
+    path = ExplorerPath(
+        id="synthetic-saved-path",
+        evidence_id="ref:synthetic",
+        basis="reference_retrieval",
+        node_ids=[UUID(int=301), UUID(int=302)],
+        edge_ids=[UUID(int=504)],
+    )
+    ordered = _view_order(nodes, [path], None)
+    assert len(ordered[:80]) == 80
+    assert ordered[0] == patient
+    assert set(path.node_ids) <= set(ordered[:80])
+    assert all(key in nodes for key in ordered)
+    assert _view_order(nodes, [path], UUID(int=200))[0] == UUID(int=200)
+    del nodes[UUID(int=302)]  # An excluded/unauthorized endpoint cannot reappear.
+    filtered = _view_order(nodes, [path], None)
+    assert UUID(int=302) not in filtered
+    assert UUID(int=301) not in filtered[:80]
 
 
 @pytest.mark.parametrize(

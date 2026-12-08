@@ -1,6 +1,21 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "../api/client";
 import type { PatientSummary } from "../api/schema";
+
+export function singleFlight(task: () => Promise<void>) {
+  // Slow local reads must settle before the next poll for this resource starts.
+  let running = false;
+  return async () => {
+    if (running) return;
+    running = true;
+    try {
+      await task();
+    } finally {
+      running = false;
+    }
+  };
+}
+
 export function useResource<T>(
   key: string,
   load: (signal: AbortSignal) => Promise<T>,
@@ -15,7 +30,7 @@ export function useResource<T>(
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    async function refresh() {
+    const refresh = singleFlight(async () => {
       try {
         const data = await load(controller.signal);
         if (active) setState({ key, data, error: null, loading: false });
@@ -28,7 +43,7 @@ export function useResource<T>(
             loading: false,
           });
       }
-    }
+    });
     void refresh();
     const timer = interval ? setInterval(() => void refresh(), interval) : null;
     return () => {

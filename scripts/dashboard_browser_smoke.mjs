@@ -23,6 +23,9 @@ let debugCall;
 let socket;
 let stage = "browser_start";
 let lastCondition = "";
+let activeWorkflowId = null;
+const runPanelExpression =
+  "[...document.querySelectorAll('section.panel')].find(s=>s.querySelector('h2')?.textContent==='Run status')";
 try {
   let target;
   for (let i = 0; i < 100; i++) {
@@ -71,6 +74,14 @@ try {
   };
   const wait = async (expression, timeout = 20000) => {
     lastCondition = expression;
+    if (
+      stage === "operations" ||
+      stage === "interactive_graph" ||
+      stage === "execution_timeline" ||
+      stage.startsWith("graph_")
+    ) {
+      timeout = Math.max(timeout, Math.min(config.graphTimeoutMs ?? 0, 180000));
+    }
     const deadline = Date.now() + timeout;
     while (Date.now() < deadline) {
       // Filters legitimately unmount selectors while the scoped request loads.
@@ -81,7 +92,10 @@ try {
       }
       if (
         stage === "workflow" &&
-        (await evaluate('document.body.textContent.includes("FAILED")'))
+        activeWorkflowId !== null &&
+        (await evaluate(
+          `${runPanelExpression}?.querySelector('code')?.textContent===${JSON.stringify(activeWorkflowId)} && ${runPanelExpression}?.querySelector('.badge')?.textContent==='FAILED'`,
+        ))
       )
         throw new Error("workflow_failed");
       await delay(250);
@@ -234,15 +248,36 @@ try {
   await wait(
     `document.querySelector('textarea[aria-label="Clinical evidence question"]')!==null`,
   );
-  await fill(
-    'textarea[aria-label="Clinical evidence question"]',
-    config.question,
+  if (config.existingWorkflowId) {
+    const existingLink = `a[href="/assistant?run=${config.existingWorkflowId}"]`;
+    await wait(
+      `document.querySelector(${JSON.stringify(existingLink)})!==null`,
+    );
+    await click(existingLink);
+    activeWorkflowId = config.existingWorkflowId;
+  } else {
+    await fill(
+      'textarea[aria-label="Clinical evidence question"]',
+      config.question,
+    );
+    if (config.reference) await click('input[type="checkbox"]');
+    const priorWorkflowId = await evaluate(
+      `${runPanelExpression}?.querySelector('code')?.textContent??null`,
+    );
+    await evaluate(
+      "[...document.querySelectorAll('button')].find(e=>e.textContent==='Start clinical workflow').click()",
+    );
+    await wait(
+      `${runPanelExpression}?.querySelector('code')?.textContent && ${runPanelExpression}?.querySelector('code')?.textContent!==${JSON.stringify(priorWorkflowId)}`,
+    );
+    activeWorkflowId = await evaluate(
+      `${runPanelExpression}.querySelector('code').textContent`,
+    );
+  }
+  await wait(
+    `${runPanelExpression}?.querySelector('code')?.textContent===${JSON.stringify(activeWorkflowId)} && ${runPanelExpression}?.querySelector('.badge')?.textContent==='AWAITING_REVIEW'`,
+    620000,
   );
-  if (config.reference) await click('input[type="checkbox"]');
-  await evaluate(
-    "[...document.querySelectorAll('button')].find(e=>e.textContent==='Start clinical workflow').click()",
-  );
-  await wait(text("AWAITING_REVIEW"), 620000);
   stage = "review";
   await wait(text("Evidence-linked synthesis"));
   stage = "evidence_navigation";
@@ -273,18 +308,22 @@ try {
     `${config.directory}/clinical-assistant.png`,
     Buffer.from(assistant.data, "base64"),
   );
-  await wait(
-    `document.querySelector('textarea[placeholder^="Record your research"]')!==null`,
-  );
-  await fill(
-    'textarea[placeholder^="Record your research"]',
-    "Explicit automated browser test review of a fictional research packet only; not clinical validation.",
-  );
-  await evaluate(
-    "[...document.querySelectorAll('button')].find(e=>e.textContent==='Approve research packet').click()",
-  );
-  await wait(text("COMPLETED"));
-  await wait(text("APPROVE"));
+  if (!config.readinessOnly) {
+    await wait(
+      `document.querySelector('textarea[placeholder^="Record your research"]')!==null`,
+    );
+    await fill(
+      'textarea[placeholder^="Record your research"]',
+      "Explicit automated browser test review of a fictional research packet only; not clinical validation.",
+    );
+    await evaluate(
+      "[...document.querySelectorAll('button')].find(e=>e.textContent==='Approve research packet').click()",
+    );
+    await wait(
+      `${runPanelExpression}?.querySelector('.badge')?.textContent==='COMPLETED'`,
+    );
+    await wait(text("APPROVE"));
+  }
   stage = "operations";
   await click('a[href="/operations"]');
   await wait(text("Patient graph projection"));
@@ -292,7 +331,7 @@ try {
     `document.querySelector('select[aria-label="Trace run"] option[value]')!==null`,
   );
   await evaluate(
-    "(()=>{const e=document.querySelector('select[aria-label=\"Trace run\"]');const option=[...e.options].find(o=>o.value);e.value=option.value;e.dispatchEvent(new Event('change',{bubbles:true}));})()",
+    `(()=>{const e=document.querySelector('select[aria-label="Trace run"]');e.value=${JSON.stringify(activeWorkflowId)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`,
   );
   await wait(text("mcp_server_call"));
   await wait(text("a2a_completed"));
@@ -384,6 +423,9 @@ try {
   const expansionCenter = await evaluate(
     "document.querySelector('select[aria-label=\"Select graph node\"]').value",
   );
+  await wait(
+    `document.querySelector('[aria-label="Selected graph node"]')?.textContent.includes(${JSON.stringify(expansionCenter)}) && [...document.querySelectorAll('button')].some(b=>b.textContent.startsWith('Expand selected neighborhood') && !b.disabled)`,
+  );
   await evaluate(
     "[...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('Expand selected neighborhood')).click()",
   );
@@ -422,12 +464,7 @@ try {
   await wait(
     'document.querySelector(\'select[aria-label="Trace run"] option[value]:not([value=""])\')!==null',
   );
-  await change(
-    "Trace run",
-    await evaluate(
-      'document.querySelector(\'select[aria-label="Trace run"] option[value]:not([value=""])\').value',
-    ),
-  );
+  await change("Trace run", activeWorkflowId);
   await wait(text("Actual execution stages"), 45000);
   await wait(text("Executed model"));
   // Selecting the run starts a fresh scoped graph request; await it before
@@ -471,7 +508,9 @@ try {
         : "clinical_intelligence",
       graph:
         "actual_cytoscape_nodes_edges_sources_filters_paths_zoom_and_scope",
-      review: "APPROVE",
+      review: config.readinessOnly ? "AWAITING_REVIEW_no_action" : "APPROVE",
+      inspected_workflow: activeWorkflowId,
+      graph_wait_budget_ms: config.graphTimeoutMs ?? 45000,
       routes_visited: 4,
       patient_isolation: config.foreignPatient
         ? "actual_switch_and_delayed_response"
@@ -495,7 +534,7 @@ try {
       );
       const debug = await debugCall("Runtime.evaluate", {
         expression:
-          "JSON.stringify({title:document.title,path:location.pathname,rootChildren:document.getElementById('root')?.childElementCount,bodyText:document.body.innerText.slice(-18000),canvasCount:document.querySelectorAll('.graph-canvas canvas').length})",
+          "JSON.stringify({title:document.title,path:location.pathname,rootChildren:document.getElementById('root')?.childElementCount,bodyText:document.body.innerText.slice(-18000),canvasCount:document.querySelectorAll('.graph-canvas canvas').length,graphPanel:[...document.querySelectorAll('section.panel')].find(s=>s.querySelector('h2')?.textContent==='Interactive knowledge graph')?.innerText.slice(0,5000),graphCenter:document.querySelector('.graph-canvas')?.dataset.center})",
         returnByValue: true,
       });
       await writeFile(

@@ -1,5 +1,16 @@
 # MAGE-Med implementation plan — capability reconciliation
 
+## Current authority — Prompt 26, 2026-12-08
+
+The subsequent user request authorizes bounded external dataset integration:
+audit supplied immutable Synthea/reference sources, validate/import ten patients
+into an isolated store, synchronize existing graph/index services, exercise
+genuine workflows and report reference-acquisition priorities. Do not restart
+the original milestones or rewrite R8/R9 evidence. Current results, failures,
+commands and limits are in DATASET_VALIDATION_REPORT.md and PROGRESS.md.
+Full-cohort/reference ingestion, clinical validation and release actions are not
+performed automatically. The R9 stopping instruction below is completed history.
+
 ## Current authority - R9, 2026-12-05
 
 The final user request authorizes **R9 only**. Local engineering verification,

@@ -1,5 +1,28 @@
 # Local FHIR R4 ingestion
 
+## Supplied Synthea integration — 2026-12-08
+
+The isolated batch entry point is `python -m scripts.ingest_synthea`; see
+EXTERNAL_DATASET_INTEGRATION.md for dry-run, patient limit, namespace, manifests,
+graph/index synchronization and safe replay. Raw inputs remain immutable.
+Trusted Synthea batch metadata explicitly labels otherwise untagged exports
+synthetic and requires the supplied seed; no filename-based identity is used.
+
+Importer/transformation1.1.0 additionally resolves MedicationRequest coding from
+a structurally valid Bundle-local Medication resource. That dependency remains
+an explicitly unsupported standalone normalized domain. Source Medication and
+MedicationRequest JSON are both retained. External/contained Medication targets
+are not resolved by this adapter.
+
+Observation.valueCodeableConcept and component-only panels are preserved as
+labeled deterministic JSON in the existing value_text field. The bounded field
+now permits16,384 characters, without truncation, numeric conversion or child-row
+creation. Component values are not independent scalar observations/graph nodes.
+Mixed scalar/panel representations or oversized values fail explicitly while
+retaining the original resource. This is an additive bound expansion; existing
+schema fields/SQLite TEXT remain unchanged and existing records remain valid.
+Clinical source IDs, terminology, units and timestamps remain traceable.
+
 ## Supported boundary
 
 MAGE-Med imports UTF-8 JSON from a local FHIR R4 `Bundle` or one individual

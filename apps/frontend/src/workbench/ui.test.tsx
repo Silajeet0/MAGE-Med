@@ -4,9 +4,50 @@ import { MemoryRouter } from "react-router-dom";
 import { App } from "../App";
 import { ApiClient, ApiError } from "../api/client";
 import { Finding, active } from "./assistant";
-import { State } from "./ui";
+import { State, singleFlight } from "./ui";
 
 describe("workbench safety and states", () => {
+  it("does not pile up slow polling requests and resumes after completion", async () => {
+    let finish: () => void = () => {};
+    let calls = 0;
+    const refresh = singleFlight(async () => {
+      calls++;
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    });
+    const first = refresh();
+    await Promise.all([refresh(), refresh(), refresh()]);
+    expect(calls).toBe(1);
+    finish();
+    await first;
+    const next = refresh();
+    expect(calls).toBe(2);
+    finish();
+    await next;
+  });
+  it("allows a fresh poll after failure without blocking a different scope", async () => {
+    let calls = 0;
+    const refresh = singleFlight(async () => {
+      calls++;
+      if (calls === 1) throw new Error("unit-only dependency failure");
+    });
+    await expect(refresh()).rejects.toThrow("unit-only dependency failure");
+    await refresh();
+    expect(calls).toBe(2);
+    let release: () => void = () => {};
+    const other = singleFlight(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const pending = other();
+    await refresh();
+    expect(calls).toBe(3);
+    release();
+    await pending;
+  });
   it("requires a real account before clinical UI renders", () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>

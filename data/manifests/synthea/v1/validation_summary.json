@@ -1,0 +1,592 @@
+{
+  "browser_inspection": {
+    "browser": {
+      "accessibility": "chrome_ax_named_controls_and_page_landmarks",
+      "api_scope": "not_run",
+      "browser": "real_chrome_cdp",
+      "data": "synthetic_backend_only",
+      "evidence_navigation": "resolved_actual_anchor",
+      "graph": "actual_cytoscape_nodes_edges_sources_filters_paths_zoom_and_scope",
+      "graph_wait_budget_ms": 180000,
+      "horizontal_overflow": false,
+      "inspected_workflow": "5d14a746-92e5-5e23-83f2-4beb168dd2a6",
+      "mobile_width": 390,
+      "patient_isolation": "not_run",
+      "review": "AWAITING_REVIEW_no_action",
+      "routes_visited": 4,
+      "status": "passed",
+      "workflow": "clinical_intelligence_reference"
+    },
+    "inspected_state": "AWAITING_REVIEW",
+    "inspected_workflow": "5d14a746-92e5-5e23-83f2-4beb168dd2a6",
+    "new_workflows_created": 0,
+    "receipt": "data/processed/synthea/ui-inspection-v6/report.json",
+    "retries_preserved": [
+      "ui-inspection-v1",
+      "ui-inspection-v2",
+      "ui-inspection-v3",
+      "ui-inspection-v4",
+      "ui-inspection-v5"
+    ],
+    "scope_checks": {
+      "cross_patient_http": 403,
+      "listed_patients": [
+        "dd04cc6e-a5cf-5501-9642-fe229178aa27"
+      ],
+      "unauthenticated_http": 401
+    },
+    "status": "passed"
+  },
+  "classification": "synthetic_integration_not_clinical_validation",
+  "clinical_counts": {
+    "counts": {
+      "allergies": 22,
+      "clinical_note_chunks": 1862,
+      "clinical_notes": 878,
+      "conditions": 611,
+      "embedding_indexes": 11,
+      "encounters": 878,
+      "import_manifests": 10,
+      "medication_requests": 872,
+      "observations": 10783,
+      "patients": 10,
+      "source_artifacts": 10,
+      "source_resource_mappings": 23716
+    },
+    "duplicate_note_source_ids": 0,
+    "encounter_patient_mismatches": {
+      "allergies": 0,
+      "clinical_notes": 0,
+      "conditions": 0,
+      "medication_requests": 0,
+      "observations": 0
+    },
+    "foreign_key_violations": 0,
+    "non_synthetic_rows": {
+      "allergies": 0,
+      "clinical_notes": 0,
+      "conditions": 0,
+      "encounters": 0,
+      "medication_requests": 0,
+      "observations": 0,
+      "patients": 0
+    },
+    "patient_embedding_indexes": 10,
+    "quick_check": "ok",
+    "reference_chunks": 49,
+    "reference_documents": 5,
+    "reference_embedding_indexes": 1,
+    "synthetic": true,
+    "workflow_states": {
+      "AWAITING_REVIEW": 2,
+      "FAILED": 1,
+      "PENDING": 1
+    }
+  },
+  "contains_real_patient_data": false,
+  "final_raw_integrity": {
+    "changed_files": [],
+    "checked_at": "2026-12-08T10:48:35.446634+00:00",
+    "files_checked": 5004,
+    "status": "passed"
+  },
+  "full_remaining_cohort_import": "not_run",
+  "graph_integrity": {
+    "cross_patient_edges": 0,
+    "temporal_and_provenance": [
+      {
+        "labels": [
+          "GraphEntity",
+          "TemporalPatientTier",
+          "ClinicalAssertion",
+          "Observation"
+        ],
+        "nodes": 10783,
+        "with_clinical_time": 10783,
+        "with_imported_time": 10783,
+        "with_provenance": 10783,
+        "with_source_artifact": 10783
+      },
+      {
+        "labels": [
+          "GraphEntity",
+          "TemporalPatientTier",
+          "ClinicalNote",
+          "ClinicalAssertion"
+        ],
+        "nodes": 878,
+        "with_clinical_time": 878,
+        "with_imported_time": 878,
+        "with_provenance": 878,
+        "with_source_artifact": 878
+      },
+      {
+        "labels": [
+          "GraphEntity",
+          "TemporalPatientTier",
+          "ClinicalAssertion",
+          "Condition"
+        ],
+        "nodes": 611,
+        "with_clinical_time": 611,
+        "with_imported_time": 611,
+        "with_provenance": 611,
+        "with_source_artifact": 611
+      },
+      {
+        "labels": [
+          "GraphEntity",
+          "TemporalPatientTier",
+          "ClinicalAssertion",
+          "Encounter"
+        ],
+        "nodes": 878,
+        "with_clinical_time": 878,
+        "with_imported_time": 878,
+        "with_provenance": 878,
+        "with_source_artifact": 878
+      },
+      {
+        "labels": [
+          "GraphEntity",
+          "TemporalPatientTier",
+          "ClinicalAssertion",
+          "Medication"
+        ],
+        "nodes": 872,
+        "with_clinical_time": 872,
+        "with_imported_time": 872,
+        "with_provenance": 872,
+        "with_source_artifact": 872
+      },
+      {
+        "labels": [
+          "GraphEntity",
+          "Patient",
+          "TemporalPatientTier"
+        ],
+        "nodes": 10,
+        "with_clinical_time": 0,
+        "with_imported_time": 10,
+        "with_provenance": 10,
+        "with_source_artifact": 10
+      }
+    ]
+  },
+  "graph_node_counts": [
+    {
+      "count": 349,
+      "labels": [
+        "GraphEntity",
+        "ClinicalConcept",
+        "BiomedicalConceptTier"
+      ]
+    },
+    {
+      "count": 49,
+      "labels": [
+        "GraphEntity",
+        "EvidenceChunk",
+        "EvidenceProvenanceTier"
+      ]
+    },
+    {
+      "count": 5,
+      "labels": [
+        "GraphEntity",
+        "EvidenceProvenanceTier",
+        "EvidenceDocument"
+      ]
+    },
+    {
+      "count": 15,
+      "labels": [
+        "GraphEntity",
+        "EvidenceProvenanceTier",
+        "SourceArtifact"
+      ]
+    },
+    {
+      "count": 10,
+      "labels": [
+        "GraphEntity",
+        "Patient",
+        "TemporalPatientTier"
+      ]
+    },
+    {
+      "count": 611,
+      "labels": [
+        "GraphEntity",
+        "TemporalPatientTier",
+        "ClinicalAssertion",
+        "Condition"
+      ]
+    },
+    {
+      "count": 878,
+      "labels": [
+        "GraphEntity",
+        "TemporalPatientTier",
+        "ClinicalAssertion",
+        "Encounter"
+      ]
+    },
+    {
+      "count": 872,
+      "labels": [
+        "GraphEntity",
+        "TemporalPatientTier",
+        "ClinicalAssertion",
+        "Medication"
+      ]
+    },
+    {
+      "count": 10783,
+      "labels": [
+        "GraphEntity",
+        "TemporalPatientTier",
+        "ClinicalAssertion",
+        "Observation"
+      ]
+    },
+    {
+      "count": 878,
+      "labels": [
+        "GraphEntity",
+        "TemporalPatientTier",
+        "ClinicalNote",
+        "ClinicalAssertion"
+      ]
+    },
+    {
+      "count": 3,
+      "labels": [
+        "GraphSchemaMigration"
+      ]
+    }
+  ],
+  "graph_relationship_counts": [
+    {
+      "count": 4,
+      "type": "ASSOCIATED_WITH"
+    },
+    {
+      "count": 15099,
+      "type": "DERIVED_FROM"
+    },
+    {
+      "count": 611,
+      "type": "HAS_CONDITION"
+    },
+    {
+      "count": 878,
+      "type": "HAS_ENCOUNTER"
+    },
+    {
+      "count": 872,
+      "type": "HAS_MEDICATION"
+    },
+    {
+      "count": 878,
+      "type": "HAS_NOTE"
+    },
+    {
+      "count": 10783,
+      "type": "HAS_OBSERVATION"
+    },
+    {
+      "count": 12266,
+      "type": "MAPS_TO"
+    },
+    {
+      "count": 362,
+      "type": "MENTIONS_CONCEPT"
+    }
+  ],
+  "import_metrics": {
+    "csv_validation": {
+      "csv_only": 0,
+      "fhir_only": 0,
+      "imported_from_csv": 0,
+      "rows": 111,
+      "status": "matched",
+      "supplementary_tables": {
+        "allergies": {
+          "csv_rows": 165,
+          "fhir_resources": 165,
+          "imported_from_csv": 0,
+          "interpretation": "counts_only; export_granularity_can_differ; FHIR_authoritative",
+          "unmatched_patient_rows": 0
+        },
+        "conditions": {
+          "csv_rows": 3326,
+          "fhir_resources": 3326,
+          "imported_from_csv": 0,
+          "interpretation": "counts_only; export_granularity_can_differ; FHIR_authoritative",
+          "unmatched_patient_rows": 0
+        },
+        "encounters": {
+          "csv_rows": 4648,
+          "fhir_resources": 4648,
+          "imported_from_csv": 0,
+          "interpretation": "counts_only; export_granularity_can_differ; FHIR_authoritative",
+          "unmatched_patient_rows": 0
+        },
+        "medications": {
+          "csv_rows": 2179,
+          "fhir_resources": 2179,
+          "imported_from_csv": 0,
+          "interpretation": "counts_only; export_granularity_can_differ; FHIR_authoritative",
+          "unmatched_patient_rows": 0
+        },
+        "observations": {
+          "csv_rows": 48070,
+          "fhir_resources": 28149,
+          "imported_from_csv": 0,
+          "interpretation": "counts_only; export_granularity_can_differ; FHIR_authoritative",
+          "unmatched_patient_rows": 0
+        }
+      },
+      "unique_patient_ids": 111
+    },
+    "dry_run_elapsed_seconds": 202.01743549999992,
+    "dry_run_import_seconds": 116.72537730000386,
+    "first_integration_elapsed_seconds": 1000.1415226999998,
+    "initial_embedding_inference_seconds": 345.9621460000035,
+    "initial_index_build_seconds": 462.6285018999997,
+    "retry_elapsed_seconds": 377.58327929999996,
+    "retry_graph_seconds": 232.08969439999873,
+    "retry_retrieval_seconds": [
+      50.38132020000012,
+      1.2027028000002247,
+      0.23287250000066706,
+      0.23308819999965635,
+      0.11479059999965102,
+      0.16175329999987298,
+      0.1849324999993769,
+      0.16763620000074297,
+      0.07366149999961635,
+      0.05539310000040132
+    ],
+    "selected_laboratory_observations": 7850,
+    "selected_resource_counts": {
+      "AllergyIntolerance": 22,
+      "CarePlan": 40,
+      "CareTeam": 40,
+      "Claim": 1750,
+      "Condition": 611,
+      "Device": 80,
+      "DiagnosticReport": 2197,
+      "DocumentReference": 878,
+      "Encounter": 878,
+      "ExplanationOfBenefit": 1750,
+      "ImagingStudy": 102,
+      "Immunization": 160,
+      "Medication": 108,
+      "MedicationAdministration": 108,
+      "MedicationRequest": 872,
+      "Observation": 10783,
+      "Patient": 10,
+      "Procedure": 2918,
+      "Provenance": 10,
+      "SupplyDelivery": 399
+    },
+    "selected_resources_total": 23716,
+    "source_integrity": {
+      "changed_files": [],
+      "changed_reference_files": [],
+      "status": "passed"
+    },
+    "unsupported": {
+      "CarePlan": 40,
+      "CareTeam": 40,
+      "Claim": 1750,
+      "Device": 80,
+      "DiagnosticReport": 2197,
+      "ExplanationOfBenefit": 1750,
+      "ImagingStudy": 102,
+      "Immunization": 160,
+      "Medication": 108,
+      "MedicationAdministration": 108,
+      "Procedure": 2918,
+      "Provenance": 10,
+      "SupplyDelivery": 399
+    },
+    "unsupported_total": 9662
+  },
+  "imported_patients": 10,
+  "mimic_inspection": "not_run; dataset_not_supplied",
+  "population_patients": 111,
+  "preservation": {
+    "changed_files": [],
+    "changed_operator_tables": [],
+    "files_checked": 3782,
+    "hygiene": {
+      "forbidden_paths": [],
+      "scope": "path_inventory_not_a_comprehensive_secret_or_clinical_data_classifier",
+      "source_paths": 433
+    },
+    "operator_tables_checked": 27,
+    "status": "passed"
+  },
+  "raw_reference_ingestion": "not_run; requires_curated_licensed_packages_and_scoped_adapters",
+  "reference_catalog_records": {
+    "literature_files": 0,
+    "medlineplus_english": 1017,
+    "medlineplus_total": 2033,
+    "mesh_descriptors": 31110
+  },
+  "schema_version": "1.0.0",
+  "source": {
+    "archive_sha256": "c177a2c9726774eed8304cf655671fc4781f7a3f52d47d6fa0a8cc533846e2fc",
+    "current_implementation_hashes": {
+      "apps/backend/src/mage_med_backend/dataset_inventory.py": "3a143281f11cb0f38acab7404f6ddabe79fe04f31efc93d8f51f5ac0285c6859",
+      "apps/backend/src/mage_med_backend/graph_explorer.py": "75070947cd8b256d81d7738e469099350dc9883722ad5191037faadfc71d5d9a",
+      "apps/backend/src/mage_med_backend/graph_sync.py": "c8519856909070b86fb94b154d90e1fcbc4f5c82053610c2e12227711c2a9297",
+      "apps/backend/src/mage_med_backend/importing/service.py": "e2d39509544f31a17a38b428777e52cbd82e21a69d3ad768db763b8f23efefec",
+      "apps/backend/tests/test_graph_explorer.py": "42508393639157b95499bc1a988c9c936193720145863d81ba86cf6a4db04f62",
+      "apps/backend/tests/test_graph_sync.py": "497c98c97056d6f60aba0285ef0e9c55db5e0f98c126835f742ca16ce486d5ec",
+      "apps/backend/tests/test_synthea_compatibility.py": "bba798834d4f9047d8644e09cee5b760ba131ba6220a52ff4b50025341876e60",
+      "apps/frontend/src/workbench/ui.test.tsx": "485b26086fa0a26e35c8f2734388d9f95ec20181bf4b6b44156d1d8d4961445a",
+      "apps/frontend/src/workbench/ui.tsx": "03d936bc99cabef3b0b41c74f31b2acc13d8716ac1599917587e626ecae72bb1",
+      "packages/contracts/src/mage_med_contracts/clinical.py": "25d78402d2117ec4e2a31bd383bf5c095c70a528091d4d071917b2bc9d53e753",
+      "scripts/audit_reference_coverage.py": "96017e17dbfc4375e9656653b938268f0d36932aefc3c1f3593be9ac6880430f",
+      "scripts/dashboard_browser_smoke.mjs": "8a19963261d433d2aea706054f1f353373656ee96f08fa989afaccab43e63bb2",
+      "scripts/ingest_synthea.py": "31a65eac4d3be53f9690e030644d5ea5ff05e986b6ff19fcc8a4b92f01d5f726",
+      "scripts/validate_external_dataset.py": "adc7b1a07a868572412fa5f883a52759db2787734a6de5cc902348e881ccc59e",
+      "services/ingestion/src/mage_med_ingestion/normalization.py": "4fa936b25bc3672ee1ffc6499eca23d9d1d747813f22718188789840fd035ff8",
+      "services/ingestion/src/mage_med_ingestion/validation.py": "f8d270237b53389b955b3d25767bb3f974a60c7d3aca23b0da747b58db13074f",
+      "tests/test_dataset_inventory.py": "632f6c3843e16bf13c08eef842fab6efff7016eaeb2302ba8daaf4642e8318c8",
+      "tests/test_reference_catalog_audit.py": "1ae4a50fae4e3cccf2e79a6ec8507cb8edf91543666c6980b46b4711cc012bd8"
+    },
+    "dirty": true,
+    "entry_already_contained_draft_changes": true,
+    "head": "15ccabee98231a2611b5e06f91caee818b523b1c",
+    "note": "Current implemented source snapshot; not an executed-source attestation for every earlier development attempt.",
+    "source_archive": "data/processed/synthea/source-snapshot-v1.zip"
+  },
+  "status": "controlled_import_and_focused_workflow_ui_gates_verified_with_documented_limits",
+  "study_date": "2026-12-08",
+  "study_id": "external-dataset-integration-v1",
+  "synthetic": true,
+  "unexecuted_pending_workflow": "2b82af17-cb6e-5816-ab2f-0bde294228fd",
+  "verification": {
+    "affected_python_suite": {
+      "passed": 106,
+      "seconds": 229.7
+    },
+    "frontend_tests": 18,
+    "graph_view_group": {
+      "deselected_live_cleanup_gates": 2,
+      "passed": 7
+    },
+    "mypy_dataset_scripts": 3,
+    "mypy_sources": 144,
+    "post_boundary_group": {
+      "overlaps": true,
+      "passed": 14,
+      "seconds": 19.39
+    },
+    "ruff": "passed"
+  },
+  "workflows": [
+    {
+      "a2a_tasks": 0,
+      "error_code": "no_vector_evidence",
+      "generation_metrics": null,
+      "mcp_server_calls": 5,
+      "mlflow_readback": null,
+      "mlflow_runs": null,
+      "model": null,
+      "persisted_creation_to_terminal_seconds": 74.036082,
+      "reference_chunks": null,
+      "reference_paths": null,
+      "resolved_source_links": null,
+      "sources_unchanged": null,
+      "state": "FAILED",
+      "trace_events": 35,
+      "workflow_id": "9fcf1110-b74a-5aa7-abe4-0eafce461010"
+    },
+    {
+      "a2a_tasks": 1,
+      "error_code": null,
+      "generation_metrics": {
+        "attempts": 1,
+        "completion_tokens": 672,
+        "elapsed_ms": 126373.93570000041,
+        "prompt_tokens": 1524,
+        "provider_load_duration_ns": 12925587100,
+        "provider_total_duration_ns": 125243432700
+      },
+      "mcp_server_calls": 6,
+      "mlflow_readback": {
+        "execution": "FINISHED"
+      },
+      "mlflow_runs": {
+        "execution": "592cf46ceecf4ce1bb405e9ab52e3cd5"
+      },
+      "model": {
+        "context_length": 32768,
+        "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+        "endpoint": "http://127.0.0.1:11434",
+        "family": "qwen2",
+        "license": "Apache-2.0",
+        "license_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+        "model": "qwen2.5:0.5b",
+        "parameter_size": "494.03M",
+        "provider": "ollama",
+        "quantization": "Q4_K_M",
+        "runtime_version": "0.40.18"
+      },
+      "persisted_creation_to_terminal_seconds": 203.998809,
+      "reference_chunks": null,
+      "reference_paths": null,
+      "resolved_source_links": 36,
+      "sources_unchanged": true,
+      "state": "AWAITING_REVIEW",
+      "trace_events": 71,
+      "workflow_id": "2c4a60c7-ecfd-5d46-9589-92e77673fe0d"
+    },
+    {
+      "a2a_tasks": 1,
+      "error_code": null,
+      "generation_metrics": {
+        "attempts": 1,
+        "completion_tokens": 504,
+        "elapsed_ms": 84092.06050000011,
+        "prompt_tokens": 1231,
+        "provider_load_duration_ns": 7205190800,
+        "provider_total_duration_ns": 83878906000
+      },
+      "mcp_server_calls": 6,
+      "mlflow_readback": {
+        "execution": "FINISHED"
+      },
+      "mlflow_runs": {
+        "execution": "eb40b4c2f1034d64ae10dae4e76ce9cc"
+      },
+      "model": {
+        "context_length": 32768,
+        "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+        "endpoint": "http://127.0.0.1:11434",
+        "family": "qwen2",
+        "license": "Apache-2.0",
+        "license_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+        "model": "qwen2.5:0.5b",
+        "parameter_size": "494.03M",
+        "provider": "ollama",
+        "quantization": "Q4_K_M",
+        "runtime_version": "0.40.18"
+      },
+      "persisted_creation_to_terminal_seconds": 194.477991,
+      "reference_chunks": 4,
+      "reference_paths": 12,
+      "resolved_source_links": 38,
+      "sources_unchanged": true,
+      "state": "AWAITING_REVIEW",
+      "trace_events": 74,
+      "workflow_id": "5d14a746-92e5-5e23-83f2-4beb168dd2a6"
+    }
+  ]
+}

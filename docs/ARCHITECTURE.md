@@ -49,6 +49,15 @@ mandatory FHIR server, imaging pipeline, training or hosted patient inference.
 
 ## Inputs, persistence and provenance
 
+Prompt26(2026-12-08) adds an operator batch over the existing ingestion,
+projection and embedding services, with immutable `data/raw` sources, isolated
+`data/processed/synthea/cohort.sqlite`/indexes and versioned manifests. It does
+not add a modality, agent, database technology or protocol. Coded/component
+Observation JSON uses the existing bounded text-value field; trusted Synthea
+metadata supplies synthetic classification. See EXTERNAL_DATASET_INTEGRATION.md.
+UI resource polling permits one in-flight refresh per resource to avoid
+overloading local services when larger charts take longer than a poll interval.
+
 FHIR R4 is an exchange format. Structured Patient, Encounter, Condition,
 Observation, MedicationRequest and AllergyIntolerance resources form modality
 one; TXT/CSV/JSON or DocumentReference clinical text forms modality two.

@@ -78,6 +78,7 @@ data/*
 !data/synthetic/**
 !data/manifests/
 !data/manifests/**
+data/manifests/local/
 !data/reference/
 data/reference/*
 !data/reference/medlineplus-diabetes/

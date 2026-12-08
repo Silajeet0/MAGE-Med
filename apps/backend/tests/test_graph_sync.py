@@ -10,9 +10,35 @@ from mage_med_backend.graph_sync import GraphSyncService
 from mage_med_backend.importing import ClinicalTextService, FhirImportService
 from mage_med_contracts import AssertionType, SourceFormat
 from mage_med_knowledge_graph import NodeKind, RelationKind
+from sqlalchemy import event
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = ROOT / "data/synthetic/fhir/r4/synthetic_patient_bundle.json"
+
+
+def test_bundle_artifact_is_read_once_per_projection_session(tmp_path: Path) -> None:
+    engine = _database(tmp_path)
+    imported = FhirImportService(engine, max_bytes=1024 * 1024).import_bytes(
+        FIXTURE.read_bytes(),
+        original_filename=FIXTURE.name,
+        source_locator="fixture://synthetic.json",
+        synthetic_seed=43,
+    )
+    patient = next(r.normalized_id for r in imported.resources if r.resource_type == "Patient")
+    statements: list[str] = []
+
+    def capture(connection, cursor, statement, parameters, context, executemany):
+        if statement.lstrip().upper().startswith("SELECT") and "FROM source_artifacts" in statement:
+            statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", capture)
+    service = GraphSyncService(engine, Mock())
+    first, _, _ = service.build_projection(patient_id=patient)
+    assert len(statements) == 1
+    second, _, _ = service.build_projection(patient_id=patient)
+    assert len(statements) == 2  # No artifact retention across independent snapshots.
+    assert first.nodes == second.nodes and first.relationships == second.relationships
+    engine.dispose()
 
 
 def _database(tmp_path: Path):

@@ -350,9 +350,17 @@ class GraphSyncService:
         return self._clinical_node(session, record, kind, properties=properties)
 
     def _require_artifact(self, session: Session, artifact_id: str) -> SourceArtifactRecord:
+        # Retain immutable artifacts for this projection session. SQLAlchemy's weak
+        # identity map otherwise repeatedly decodes a whole large patient Bundle.
+        retained: dict[str, SourceArtifactRecord] = session.info.setdefault(
+            "graph_projection_artifacts", {}
+        )
+        if artifact_id in retained:
+            return retained[artifact_id]
         artifact = session.get(SourceArtifactRecord, artifact_id)
         if artifact is None:
             raise GraphSyncError(f"source artifact {artifact_id} is missing")
+        retained[artifact_id] = artifact
         return artifact
 
     def _source_node(self, artifact: SourceArtifactRecord) -> GraphNode:
