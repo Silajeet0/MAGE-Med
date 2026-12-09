@@ -24,7 +24,9 @@ def save_json(path: Path, value: object) -> None:
     )
 
 
-def track(directory: Path, row: StudyObservation, recipe: dict[str, Any]) -> dict[str, str]:
+def track(
+    directory: Path, row: StudyObservation, recipe: dict[str, Any], *, focused: bool = False
+) -> dict[str, str]:
     """No free-form bodies/case labels/source IDs/queries/artifact uploads cross boundary."""
     try:
         safe_recipe = StudyRecipe.model_validate(recipe).model_dump(mode="json")
@@ -33,7 +35,12 @@ def track(directory: Path, row: StudyObservation, recipe: dict[str, Any]) -> dic
         client = local_client(
             directory / "study-tracking.sqlite", directory / "study-tracking-artifacts"
         )
-        name = "mage-med-" + safe_recipe["version"] + "-" + row.experiment
+        name = (
+            "mage-med-"
+            + ("focused-expanded-1.0.0" if focused else safe_recipe["version"])
+            + "-"
+            + row.experiment
+        )
         experiment = client.get_experiment_by_name(name)
         identifier = (
             experiment.experiment_id

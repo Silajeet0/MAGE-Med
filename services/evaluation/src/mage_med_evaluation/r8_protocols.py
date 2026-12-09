@@ -1,6 +1,7 @@
 """Owned real MCP/A2A/API processes; direct arm exists only inside evaluation."""
 
 import asyncio
+import json
 import os
 import secrets
 import subprocess
@@ -44,7 +45,7 @@ class ProtocolSession:
         self.origin = f"http://127.0.0.1:{port()}"
         self.key = secrets.token_urlsafe(48)
         self.password = secrets.token_urlsafe(48)
-        self.username = "r8-software-reviewer"
+        self.username = "r8-software-reviewer-" + uuid4().hex[:12]
         self.directory = backend.directory / "protocol"
         self.directory.mkdir()
 
@@ -58,6 +59,9 @@ class ProtocolSession:
             "MAGE_MED_DATABASE_URL": s.database_url,
             "MAGE_MED_EMBEDDING_INDEX_ROOT": str(s.embedding_index_root.resolve()),
             "MAGE_MED_EMBEDDING_CACHE_ROOT": str(s.embedding_cache_root.resolve()),
+            "MAGE_MED_REFERENCE_ALLOWED_CORPORA": json.dumps(
+                sorted(self.backend.references.allowed_corpora)
+            ),
             "MAGE_MED_MCP_SIGNING_KEY": secrets.token_urlsafe(48),
             "MAGE_MED_MCP_ENDPOINT": self.base + "/mcp",
             "MAGE_MED_A2A_ENDPOINT": self.origin,
@@ -127,7 +131,14 @@ class ProtocolSession:
             self.stack.close()
 
     def workflow(
-        self, case: StudyCase, repeat: int, temperature: str, *, review: bool = False
+        self,
+        case: StudyCase,
+        repeat: int,
+        temperature: str,
+        *,
+        review: bool = False,
+        reference_scope: tuple[str, str] = ("medlineplus-diabetes", "1.0.0"),
+        question: str | None = None,
     ) -> StudyObservation:
         path = f"/api/v1/patients/{self.backend.patient}/runs"
         started = perf_counter()
@@ -135,13 +146,16 @@ class ProtocolSession:
             path,
             json={
                 "workflow_name": "clinical_intelligence_reference",
-                "clinician_question": "Summarize HbA1c with reference context."
-                if case.case_id == "reference_hba1c"
-                else "Summarize missing ketone measurements with reference context.",
+                "clinician_question": question
+                or (
+                    "Summarize HbA1c with reference context."
+                    if case.case_id == "reference_hba1c"
+                    else "Summarize missing ketone measurements with reference context."
+                ),
                 "as_of": case.as_of.isoformat(),
                 "reference_options": {
-                    "corpus_id": "medlineplus-diabetes",
-                    "corpus_version": "1.0.0",
+                    "corpus_id": reference_scope[0],
+                    "corpus_version": reference_scope[1],
                     "mode": "hybrid",
                 },
                 "idempotency_key": str(uuid4()),
@@ -550,7 +564,9 @@ def security_protocol_regressions(directory: Path) -> list[StudyObservation]:
             stdout=log,
             stderr=subprocess.STDOUT,
             timeout=900,
-            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            if sys.platform == "win32"
+            else 0,
         )
     if not junit.exists():
         return [

@@ -83,6 +83,8 @@ data/manifests/local/
 data/reference/*
 !data/reference/medlineplus-diabetes/
 !data/reference/medlineplus-diabetes/**
+!data/reference/permissions/
+!data/reference/permissions/**
 data/reference/**/.env*
 data/reference/**/credentials*.json
 data/reference/**/secrets*.json

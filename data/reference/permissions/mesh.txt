@@ -1,0 +1,9 @@
+Permission review: 2026-12-08
+https://www.nlm.nih.gov/databases/download/terms_and_conditions_mesh.html
+
+NLM provides MeSH data without charges or royalties. Reuse must acknowledge NLM,
+avoid implying endorsement, and identify the version or disclose that a snapshot
+may be outdated. MeSH translation files are outside these terms and this adapter.
+NLM supplies no warranty of accuracy, completeness, or fitness for a purpose.
+Attribution: Medical Subject Headings (MeSH), National Library of Medicine.
+MAGE-Med identifies each imported snapshot by checksum; it may not be current.

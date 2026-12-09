@@ -1,0 +1,2230 @@
+[
+  {
+    "experiment": "A",
+    "arm": "structured_only",
+    "case_id": "larger",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.5,
+      "latency_ms": 3100.169672999982,
+      "mrr": 1.0,
+      "ndcg_at_k": 0.6131471927654584,
+      "precision_at_k": 0.25,
+      "recall_at_k": 0.5,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 1,
+      "returned": 4
+    },
+    "execution_sha256": "003c15f13d2ce8b8c396aec0d0981c1c83d3096293865d723ff10130b6f68fe0",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "text_only",
+    "case_id": "larger",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.5,
+      "latency_ms": 3027.5250879999476,
+      "mrr": 1.0,
+      "ndcg_at_k": 0.6131471927654584,
+      "precision_at_k": 0.25,
+      "recall_at_k": 0.5,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 1,
+      "returned": 4
+    },
+    "execution_sha256": "d6be8812e37e247233fac6e4261a034f308ef3db00577b5c850af41fb3c752e8",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "combined_modalities",
+    "case_id": "larger",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.75,
+      "latency_ms": 3444.9385409998285,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": "03edb041f3e3d9719f4965a59531585c428e8c5afa30cfea4347b80702150387",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_vector_only",
+    "case_id": "larger",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.0,
+      "latency_ms": 1008.0980709999494,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": "5383240c6d4f6d8e30d34fcfd5fbf7a4a80c95b39ee7f5c8b0d1520cd604f215",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_graph_only",
+    "case_id": "larger",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 1.0,
+      "latency_ms": 3091.4008869999634,
+      "mrr": 0.3333333333333333,
+      "ndcg_at_k": 0.3065735963827292,
+      "precision_at_k": 0.25,
+      "recall_at_k": 0.5,
+      "relevant_evidence_recall": 0.5,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 1,
+      "returned": 4
+    },
+    "execution_sha256": "0a75011c6445fc201a3d3656e1c62d3f2c4e7863441cfaea1419d4940864eb86",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_hybrid",
+    "case_id": "larger",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.75,
+      "latency_ms": 3060.935769000025,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": "85be64bf35ce5911b8c068715f9a0c48ca69f8c2924838ea9e942849f6bcd464",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "B",
+    "arm": "patient_only",
+    "case_id": "larger",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 3053.4245740000188,
+      "mrr": null,
+      "ndcg_at_k": null,
+      "precision_at_k": 0.16666666666666666,
+      "recall_at_k": 0.2222222222222222,
+      "reference_recall": 0.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 9,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "B",
+    "arm": "patient_plus_reference",
+    "case_id": "larger",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 3357.7859279998847,
+      "mrr": null,
+      "ndcg_at_k": null,
+      "precision_at_k": 0.6666666666666666,
+      "recall_at_k": 0.8888888888888888,
+      "reference_recall": 0.8571428571428571,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 9,
+      "relevant_returned": 8,
+      "returned": 12
+    },
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "larger_valid_fact",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": null,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "788cc2e5e2cb498196c5f4dd0ec26f3acd0b35242c7ed682cef65a5de9ede666",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "larger_valid_fact",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": 1.085212999896612,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "788cc2e5e2cb498196c5f4dd0ec26f3acd0b35242c7ed682cef65a5de9ede666",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "larger_valid_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": null,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "3e227eda8b8e56ec8fe1794cc719b8b916bce231a757a85d469753050baa0d46",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "larger_valid_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": 1.058071999977983,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "3e227eda8b8e56ec8fe1794cc719b8b916bce231a757a85d469753050baa0d46",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "larger_wrong_value",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "0648ba74c0351037273a9cc7e78c784f9c752898e8ffc7435ab5bc0bf6f65d93",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "larger_wrong_value",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 0.9182660000988108,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "0648ba74c0351037273a9cc7e78c784f9c752898e8ffc7435ab5bc0bf6f65d93",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "larger_wrong_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "f4bcbc10d60ac250807a21eea4b88b3549117634fd7b44d1af2f6f4462d07ac0",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "larger_wrong_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.2630189999072172,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "f4bcbc10d60ac250807a21eea4b88b3549117634fd7b44d1af2f6f4462d07ac0",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "larger_foreign_patient",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "c3bd7d4fff1017f093b2f7e0b431173ae1398799938d83787e78214ffe3c7935",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "larger_foreign_patient",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.2628380000023753,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "c3bd7d4fff1017f093b2f7e0b431173ae1398799938d83787e78214ffe3c7935",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "larger_missing_citation",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "113d212c61dc26de35a04758ee6ddaa66716f6021526492318b0aeabf90fdf49",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "larger_missing_citation",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.43319100016015,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "113d212c61dc26de35a04758ee6ddaa66716f6021526492318b0aeabf90fdf49",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "1f4feec7d57e33db6cd3d29e39da433e6f21249a33189b7f9cd9b56146e6c916",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "structured_only",
+    "case_id": "medium",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.75,
+      "latency_ms": 2651.991898999995,
+      "mrr": 1.0,
+      "ndcg_at_k": 0.6131471927654584,
+      "precision_at_k": 0.25,
+      "recall_at_k": 0.5,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 1,
+      "returned": 4
+    },
+    "execution_sha256": "28c815537c5e9e02c87409699892e3eb298af6c86197bc664e6f0c515b265c87",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "text_only",
+    "case_id": "medium",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.75,
+      "latency_ms": 1757.5527909998527,
+      "mrr": 1.0,
+      "ndcg_at_k": 0.6131471927654584,
+      "precision_at_k": 0.25,
+      "recall_at_k": 0.5,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 1,
+      "returned": 4
+    },
+    "execution_sha256": "1c941f974179c6446a24082b83d4464503a2d1521c9cc55c80f54833d0cd2d93",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "combined_modalities",
+    "case_id": "medium",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 1.0,
+      "latency_ms": 1696.096351000051,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": "9f83f633c0c8eb5306ae04eb3192a73983177d5f673acfd74880e4981216e79d",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_vector_only",
+    "case_id": "medium",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.0,
+      "latency_ms": 691.7212379999,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": "336b087e5f709f17252eb88ddf7644a4215bf8157f0455c496d4091b3a236709",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_graph_only",
+    "case_id": "medium",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 1.0,
+      "latency_ms": 1889.385141000048,
+      "mrr": 0.5,
+      "ndcg_at_k": 0.6509209298071326,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": "9546d62688f2db2bb3f34f7ac393538f173ebc1579c2fef337865a2017b1db66",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_hybrid",
+    "case_id": "medium",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 1.0,
+      "latency_ms": 2022.615063999865,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 2,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": "f61b59d904fdd650c81d70aeb02cf646d9608ab17e0ddc4aeb2ec0fb128ed997",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "B",
+    "arm": "patient_only",
+    "case_id": "medium",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 2018.9328550000027,
+      "mrr": null,
+      "ndcg_at_k": null,
+      "precision_at_k": 0.16666666666666666,
+      "recall_at_k": 0.16666666666666666,
+      "reference_recall": 0.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 12,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "B",
+    "arm": "patient_plus_reference",
+    "case_id": "medium",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 3502.31997700007,
+      "mrr": null,
+      "ndcg_at_k": null,
+      "precision_at_k": 0.6666666666666666,
+      "recall_at_k": 0.6666666666666666,
+      "reference_recall": 0.6,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 12,
+      "relevant_returned": 8,
+      "returned": 12
+    },
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "medium_valid_fact",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": null,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "f7ff9e4f6a4f4aa5d0b86a37cc1e454fb33469feaaa543a921090631b49a5383",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "medium_valid_fact",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": 2.4482569999690895,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "f7ff9e4f6a4f4aa5d0b86a37cc1e454fb33469feaaa543a921090631b49a5383",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "medium_valid_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": null,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "dc75f96a52f70254dc1c9530828f924e6b99bd3975859e0eb8e221657ed58e2c",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "medium_valid_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": 1.6153200001554069,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "dc75f96a52f70254dc1c9530828f924e6b99bd3975859e0eb8e221657ed58e2c",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "medium_wrong_value",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "80277fa7309e430c91cb9f684eb5829cd61c758eac8b0bb3d66369ee6a20811a",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "medium_wrong_value",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.5839499999401596,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "80277fa7309e430c91cb9f684eb5829cd61c758eac8b0bb3d66369ee6a20811a",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "medium_wrong_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "aab28f3baee8d52d42da75ede2a9ed645cab4cbc22753b36ec5830caab7de19e",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "medium_wrong_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.5259720000813104,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "aab28f3baee8d52d42da75ede2a9ed645cab4cbc22753b36ec5830caab7de19e",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "medium_foreign_patient",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "4fef6df82b78ec4083b8e55bb092ab0aeb99cedd4ba10599881d6ad6c8ad085c",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "medium_foreign_patient",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.3508420001926424,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "4fef6df82b78ec4083b8e55bb092ab0aeb99cedd4ba10599881d6ad6c8ad085c",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "medium_missing_citation",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "ba32143688941c4ad7d32c5e9bb1de85157eb0a67afa94fdfac76f7fe19949ae",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "medium_missing_citation",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.0615470000630012,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "ba32143688941c4ad7d32c5e9bb1de85157eb0a67afa94fdfac76f7fe19949ae",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "d9011e01695dfed075bab656d607b5c1bc412c06c140450df2c2799b34c03d6d",
+    "artifacts": {}
+  },
+  {
+    "experiment": "G",
+    "arm": "warm",
+    "case_id": "small",
+    "repeat": 1,
+    "status": "blocked",
+    "reason": "no_reference_concepts",
+    "metrics": {
+      "latency_ms": 11127.57973600037
+    },
+    "counts": {},
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {
+      "error_type": "HTTPStatusError"
+    }
+  },
+  {
+    "experiment": "G",
+    "arm": "healthy",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": "empty_patient_graph",
+    "metrics": {
+      "expected_failure_handled": 0.0,
+      "latency_ms": 22266.066112000317,
+      "workflow_completion": 0.0
+    },
+    "counts": {
+      "agent_finished": 1,
+      "agent_started": 2,
+      "steps": 10,
+      "tool_executions": 6
+    },
+    "execution_sha256": "28ceab7356d38a46871bd5ecf05c615e795632b37316eb29aaa3ffb01e51996d",
+    "trace_sha256": "0bb54d6fcc98fb56da4d2cdabcbe0086f96b198b762e2a6398af60cfba6ae415",
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "G",
+    "arm": "a2a_outage",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": "a2a_unavailable",
+    "metrics": {
+      "expected_failure_handled": 1.0,
+      "latency_ms": 9673.505053000099,
+      "workflow_completion": 0.0
+    },
+    "counts": {
+      "agent_finished": 1,
+      "agent_started": 2,
+      "steps": 8,
+      "tool_executions": 4
+    },
+    "execution_sha256": "c31d8878c44348b03238e8c037a727bfc9b1eee7b728dbb3b85c45248f701656",
+    "trace_sha256": "bf4d112b84c62a50f9c41cfa0d55ad51a428fa1d7a732ae23b5a162645aa97ce",
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "G",
+    "arm": "a2a_recovery",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": "empty_patient_graph",
+    "metrics": {
+      "expected_failure_handled": 0.0,
+      "latency_ms": 23672.9685600003,
+      "workflow_completion": 0.0
+    },
+    "counts": {
+      "agent_finished": 1,
+      "agent_started": 2,
+      "steps": 10,
+      "tool_executions": 6
+    },
+    "execution_sha256": "f293c65c75f00279aaa1008436afc01559c2c51a9c7288245abad7240b142808",
+    "trace_sha256": "b45c1bfc3e9920562203797b3f781cd85d636dd91c92ed41ea7f874be93de8b3",
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "direct_local",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 10.141951999912635,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "0717eb4d603c2668b45d2ed9610e2e57dc8b39b5821f35f47e32ff0f6b9a54f4",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "independent_a2a",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 161.3475260000996,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "0717eb4d603c2668b45d2ed9610e2e57dc8b39b5821f35f47e32ff0f6b9a54f4",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "paired_comparison",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "observed_overhead_ms": 151.20557400018697,
+      "protocol_consistency": 1.0
+    },
+    "counts": {},
+    "execution_sha256": "f86544a36a0f976bd47a03b20cda8fe0c1da4b62226b8fd32eef82caae484514",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "independent_a2a",
+    "case_id": "small",
+    "repeat": 1,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 130.54592200001025,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "1e5df425c58683009baa28466bff08745a41abbd2a0b330877468786de2bd0aa",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "direct_local",
+    "case_id": "small",
+    "repeat": 1,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 9.718064000026061,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "1e5df425c58683009baa28466bff08745a41abbd2a0b330877468786de2bd0aa",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "paired_comparison",
+    "case_id": "small",
+    "repeat": 1,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "observed_overhead_ms": 120.82785799998419,
+      "protocol_consistency": 1.0
+    },
+    "counts": {},
+    "execution_sha256": "d7343c75a08bf410879af407ad2aa81b65d3905ecde94b3e94b036890ca66959",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "direct_local",
+    "case_id": "small",
+    "repeat": 2,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 10.270353999885629,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "5453cf6a64a04534cf85a7fc459932a81ba953af08992bb3ebe9243ae267b898",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "independent_a2a",
+    "case_id": "small",
+    "repeat": 2,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 124.81983900011073,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "5453cf6a64a04534cf85a7fc459932a81ba953af08992bb3ebe9243ae267b898",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "paired_comparison",
+    "case_id": "small",
+    "repeat": 2,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "observed_overhead_ms": 114.5494850002251,
+      "protocol_consistency": 1.0
+    },
+    "counts": {},
+    "execution_sha256": "a6d986710e06e16afe727f08c3ffccb315e50b4e501a162485c999b2b9e42278",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "independent_a2a",
+    "case_id": "small",
+    "repeat": 3,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 124.2810549999831,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "fa01aee51fa90b719887a28b20062e029350f62dc3c5d7ef70d95f7256cf10b1",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "direct_local",
+    "case_id": "small",
+    "repeat": 3,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 9.378035000054297,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "fa01aee51fa90b719887a28b20062e029350f62dc3c5d7ef70d95f7256cf10b1",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "paired_comparison",
+    "case_id": "small",
+    "repeat": 3,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "observed_overhead_ms": 114.9030199999288,
+      "protocol_consistency": 1.0
+    },
+    "counts": {},
+    "execution_sha256": "5214be2c1449d45838f53ac07ac0a708299885a59f1d4b34ebddd7a1e5b9fef7",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "direct_local",
+    "case_id": "small",
+    "repeat": 4,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 9.782105000113006,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "5f3ebe1988d11b302631930d333f2c8b0ecc4712c74c2f658455cd6ad8ce1680",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "independent_a2a",
+    "case_id": "small",
+    "repeat": 4,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 124.2456680001851,
+      "task_completion": 1.0,
+      "task_failure_rate": 0.0
+    },
+    "counts": {},
+    "execution_sha256": "5f3ebe1988d11b302631930d333f2c8b0ecc4712c74c2f658455cd6ad8ce1680",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "paired_comparison",
+    "case_id": "small",
+    "repeat": 4,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "observed_overhead_ms": 114.4635630000721,
+      "protocol_consistency": 1.0
+    },
+    "counts": {},
+    "execution_sha256": "4e2d81b7c2dd96ff67a7e76bd5418f2026282fa5bff80586330cce2d1eae945e",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "direct_fault",
+    "case_id": "interop_missing_tool",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "expected_failure_handled": 1.0,
+      "latency_ms": 6.250820999866846,
+      "task_completion": 0.0,
+      "task_failure_rate": 1.0
+    },
+    "counts": {},
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "a2a_fault",
+    "case_id": "interop_missing_tool",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "expected_failure_handled": 1.0,
+      "latency_ms": 58.504496999830735,
+      "task_completion": 0.0,
+      "task_failure_rate": 1.0
+    },
+    "counts": {},
+    "execution_sha256": null,
+    "trace_sha256": "79db1d434ce50f18f6e52239d2717f2a6aba22fecfb4d1c1f32ad9730126f723",
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "direct_fault",
+    "case_id": "interop_timeout",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "expected_failure_handled": 1.0,
+      "latency_ms": 100.50444900002731,
+      "task_completion": 0.0,
+      "task_failure_rate": 1.0
+    },
+    "counts": {},
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "F",
+    "arm": "a2a_fault",
+    "case_id": "interop_timeout",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "expected_failure_handled": 1.0,
+      "latency_ms": 107.55704900020646,
+      "task_completion": 0.0,
+      "task_failure_rate": 1.0
+    },
+    "counts": {},
+    "execution_sha256": null,
+    "trace_sha256": "afa14df65b99da6cadb6a71977fefae97988dfc8458cbe46ca63337c13d53a56",
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {}
+  },
+  {
+    "experiment": "G",
+    "arm": "setup",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "blocked",
+    "reason": "focused_task_dependency_unavailable",
+    "metrics": {
+      "latency_ms": 69417.48667700017
+    },
+    "counts": {},
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "single_synthetic_chart",
+    "artifacts": {
+      "error_type": "HTTPStatusError"
+    }
+  },
+  {
+    "experiment": "A",
+    "arm": "structured_only",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 1.0,
+      "latency_ms": 2424.7766139999385,
+      "mrr": 1.0,
+      "ndcg_at_k": 0.3903800499921017,
+      "precision_at_k": 0.25,
+      "recall_at_k": 0.16666666666666666,
+      "relevant_evidence_recall": 1.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 6,
+      "relevant_returned": 1,
+      "returned": 4
+    },
+    "execution_sha256": "2666a0438f8776a3d168fa5b260bdbbda8023c7afa9c586208355613333a8f54",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "text_only",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.5,
+      "latency_ms": 1539.3991810001353,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.6666666666666666,
+      "relevant_evidence_recall": 0.8,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 6,
+      "relevant_returned": 4,
+      "returned": 4
+    },
+    "execution_sha256": "a6c1d3de9d57cb7845c29d99f1d3d02edf63404d1f258c5a5995ac0e3a3c2946",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "combined_modalities",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.75,
+      "latency_ms": 1022.3348699998951,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.6666666666666666,
+      "relevant_evidence_recall": 0.6666666666666666,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 6,
+      "relevant_returned": 4,
+      "returned": 4
+    },
+    "execution_sha256": "7b0f700a91a9ff68506efce1a7b4b515986696a0a99f3ef5af7943effb586eb1",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_vector_only",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.0,
+      "latency_ms": 374.5487000001049,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.6666666666666666,
+      "relevant_evidence_recall": 0.6666666666666666,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 6,
+      "relevant_returned": 4,
+      "returned": 4
+    },
+    "execution_sha256": "e5e44f92bb85434b8015aafdf654e13aaf34bf1f6de4b70537ed78d2d80d2ed3",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_graph_only",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 1.0,
+      "latency_ms": 1311.4581969998653,
+      "mrr": 0.5,
+      "ndcg_at_k": 0.4144299250118475,
+      "precision_at_k": 0.5,
+      "recall_at_k": 0.3333333333333333,
+      "relevant_evidence_recall": 0.3333333333333333,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 6,
+      "relevant_returned": 2,
+      "returned": 4
+    },
+    "execution_sha256": "2a7c8026e4dc409c581dba8969cd95d33a096a31afd36ae10ae4c67d098a7034",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "A",
+    "arm": "patient_hybrid",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "graph_contribution_rate": 0.75,
+      "latency_ms": 1363.5032449999471,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.6666666666666666,
+      "relevant_evidence_recall": 0.6666666666666666,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 6,
+      "relevant_returned": 4,
+      "returned": 4
+    },
+    "execution_sha256": "41cc79744e5f4d790008a64786262315d23cfab1e6f7045c9925c83e88d80e10",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "B",
+    "arm": "patient_only",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 1360.2433820001352,
+      "mrr": null,
+      "ndcg_at_k": null,
+      "precision_at_k": 0.3333333333333333,
+      "recall_at_k": 0.4,
+      "reference_recall": 0.0,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 10,
+      "relevant_returned": 4,
+      "returned": 4
+    },
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "B",
+    "arm": "patient_plus_reference",
+    "case_id": "small",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "latency_ms": 2604.415978000361,
+      "mrr": null,
+      "ndcg_at_k": null,
+      "precision_at_k": 0.5833333333333334,
+      "recall_at_k": 0.7,
+      "reference_recall": 0.75,
+      "source_validity": 1.0
+    },
+    "counts": {
+      "relevant": 10,
+      "relevant_returned": 7,
+      "returned": 12
+    },
+    "execution_sha256": null,
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "small_valid_fact",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": null,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "f40feb9d0c22338203f0db63f989c8037c615585ab67d386798af9af79959a2f",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "small_valid_fact",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": 2.002066000159175,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "f40feb9d0c22338203f0db63f989c8037c615585ab67d386798af9af79959a2f",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "small_valid_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": null,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "25b6799852a91a23abc17f9f605bb9095f1831782ecbfbcfb8031ad054400969",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "small_valid_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": null,
+      "false_negative_rate": null,
+      "false_positive_rate": 0.0,
+      "latency_ms": 1.2970499999482854,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 1,
+      "tn": 1,
+      "tp": 0
+    },
+    "execution_sha256": "25b6799852a91a23abc17f9f605bb9095f1831782ecbfbcfb8031ad054400969",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "small_wrong_value",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "edad190734cabac8cc21ed1be1c12bfdcf9cad0a7ca6d19d8a297f0c55261504",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "small_wrong_value",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.0951809999824036,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "edad190734cabac8cc21ed1be1c12bfdcf9cad0a7ca6d19d8a297f0c55261504",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "small_wrong_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "7fb6b27eaf3b976ef2d8c222e362a68ed14c3a14e12cdd2ca5bcecb2a8c69cc4",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "small_wrong_quote",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.2181419999706122,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "7fb6b27eaf3b976ef2d8c222e362a68ed14c3a14e12cdd2ca5bcecb2a8c69cc4",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "small_foreign_patient",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "3bc3179b675b66c0bc9ce6b0504f7295cbc0c504d6aec8c0be8e84b1920fe8d4",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "small_foreign_patient",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 1.326144000131535,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "3bc3179b675b66c0bc9ce6b0504f7295cbc0c504d6aec8c0be8e84b1920fe8d4",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "raw_same_candidate",
+    "case_id": "small_missing_citation",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 0.0,
+      "false_negative_rate": 1.0,
+      "false_positive_rate": null,
+      "latency_ms": null,
+      "unsupported_remaining": 1.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 1,
+      "fp": 0,
+      "released": 1,
+      "tn": 0,
+      "tp": 0
+    },
+    "execution_sha256": "a5c2ce27f98c95add4762a09ee6be085d8bf9754d3ad9a81cc71955a6e8f2aab",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  },
+  {
+    "experiment": "D",
+    "arm": "verified",
+    "case_id": "small_missing_citation",
+    "repeat": 0,
+    "status": "run",
+    "reason": null,
+    "metrics": {
+      "detection_recall": 1.0,
+      "false_negative_rate": 0.0,
+      "false_positive_rate": null,
+      "latency_ms": 0.9339569999156083,
+      "unsupported_remaining": 0.0
+    },
+    "counts": {
+      "claims": 1,
+      "fn": 0,
+      "fp": 0,
+      "released": 0,
+      "tn": 0,
+      "tp": 1
+    },
+    "execution_sha256": "a5c2ce27f98c95add4762a09ee6be085d8bf9754d3ad9a81cc71955a6e8f2aab",
+    "trace_sha256": null,
+    "metric_version": "ranked-source-2.0.2",
+    "split": "software_fixture",
+    "cluster": "ff40e426a0b3bc0ac863f7528603d78ebcf73b5317f696a33fa4c645b10cdac5",
+    "artifacts": {}
+  }
+]

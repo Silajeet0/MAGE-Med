@@ -1,0 +1,10 @@
+Permission review: 2026-12-08
+https://medlineplus.gov/about/using/usingcontent/
+https://medlineplus.gov/xml.html
+
+NLM identifies health-topic summaries as public-domain content and permits reuse
+of its XML data with attribution. This adapter extracts topic metadata and
+summaries only. It does not retrieve linked sites, encyclopedia entries, drug
+monographs, images, or other vendors' content.
+Attribution: Source: MedlinePlus, National Library of Medicine.
+NLM does not endorse MAGE-Med. A retained snapshot may be outdated.

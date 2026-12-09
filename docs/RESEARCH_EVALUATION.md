@@ -192,3 +192,15 @@ All 111 were persisted in local MLflow. In the original runner those two provide
 errors retained only the safe generic `generation_failed` code; their specific
 causes cannot be reconstructed and must not be inferred. Future runs retain
 allowlisted specific provider error codes. See PROGRESS.md for measured values.
+
+## Focused expanded-data extension — 2026-12-09
+
+The current focused study reuses this framework and the R8 adapters on three
+selected expanded Synthea charts plus three MedlinePlus topics and three MeSH
+descriptors. Use [FOCUSED_EVALUATION.md](FOCUSED_EVALUATION.md) for preparation,
+isolated runtime tracking, fixed budgets, execution and resume commands. Its
+A/B/D/F/G observation schemas and exporters are reused; its dataset, silver
+source-mention labels and MLflow experiment namespace are distinct. Do not pool
+its results with the earlier single-chart R8 study. Historical result files and
+reports remain unchanged. Actual measurements and setup failures are appended
+to [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md).

@@ -1,5 +1,9 @@
 # External dataset integration — Prompt 26
 
+The later [reusable dataset command](DATASET_INGESTION.md) adds source-specific
+MedlinePlus/MeSH adapters and complete ingestion. The Prompt 26 commands and
+raw-reference limitations below describe that earlier integration only.
+
 This is a separate synthetic integration study, `external-dataset-integration-v1`,
 authorized after R9. The original demonstration patients and R8/R9 results remain
 historical evidence. See [the validation report](DATASET_VALIDATION_REPORT.md) for

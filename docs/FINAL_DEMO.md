@@ -1,5 +1,11 @@
 # Final demonstration and viva runbook
 
+For a fresh clone, start with [STARTUP_AND_DEMO_GUIDE.md](STARTUP_AND_DEMO_GUIDE.md).
+It supplies the full chronological installation, configuration, account/data
+setup and complete UI/API/CLI tour. This older runbook retains the short
+presentation and historical release-profile procedure; its dated success
+receipts do not guarantee a new or expanded-data workflow will succeed.
+
 Use fictional fixtures only. Structural expectations below are acceptance
 conditions, not prerecorded clinical answers. Current actual execution receipts,
 latencies and any blockers are in FINAL_RELEASE_REPORT.md. R8 plots are historical

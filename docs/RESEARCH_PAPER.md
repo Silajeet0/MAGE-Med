@@ -209,3 +209,22 @@ bibliographic titles are in ACADEMIC_REPORT.md.
 6. Model Context Protocol. [2025-11-25 transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
 7. A2A Project. [Official specification](https://a2a-protocol.org/latest/specification/).
 8. NLM MedlinePlus sources/permission: [local versioned corpus and attribution](REFERENCE_CORPUS.md).
+
+## Later focused expanded-data measurements — 2026-12-09
+
+A separate three-chart/six-reference software study reused the established
+framework. Mean source-target recall was 0.389 structured-only,0.556 text-only
+and 0.889 combined. Vector-only and hybrid tied at 0.889; graph-only reached0.611.
+Reference augmentation raised joint target coverage from 0.263 to0.752 with
+additional retrieval slots/work. Twelve injected verifier faults were rejected,
+with no rejection among six valid probes. Five isolated A2A trials matched their
+local counterparts, but expanded-data workflow acceptance failed: both reference
+creation attempts were blocked, and both non-outage patient workflows ended
+`empty_patient_graph`. The deliberate A2A outage was handled as expected.
+
+These are descriptive silver source-mention results on a purposive synthetic
+subset, without independent clinical relevance annotation, held-out patient
+evaluation, successful three-agent synthesis or clinical validation. They do not
+replace or pool with the R8 findings above. Full measured latency, preserved
+failures, MLflow readback and limitations are in the separate
+[results addendum](EVALUATION_RESULTS.md#focused-expanded-data-study--2026-12-09).

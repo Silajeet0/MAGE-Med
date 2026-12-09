@@ -3,6 +3,13 @@
 ARMS = frozenset(
     {
         "setup",
+        "structured_only",
+        "text_only",
+        "combined_modalities",
+        "patient_plus_reference",
+        "healthy",
+        "a2a_outage",
+        "a2a_recovery",
         "case_execution",
         "live_gate",
         "reference_verifier",

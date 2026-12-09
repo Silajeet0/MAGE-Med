@@ -120,7 +120,9 @@ export interface ReferenceEvidence {
     | "CC-BY-SA-4.0"
     | "Apache-2.0"
     | "MIT"
-    | "LicenseRef-NLM-Public-Domain";
+    | "LicenseRef-NLM-Public-Domain"
+    | "LicenseRef-NLM-Health-Topics"
+    | "LicenseRef-NLM-MeSH";
   publication_date: string | null;
   source_updated_date: string | null;
   excerpt: string;

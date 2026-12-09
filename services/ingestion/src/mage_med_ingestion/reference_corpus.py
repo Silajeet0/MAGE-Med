@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from mage_med_contracts.embeddings import validate_reference_permission
 from mage_med_contracts.reference import (
     BiomedicalConcept,
     BiomedicalRelationship,
@@ -141,6 +142,18 @@ def load_package(manifest_path: Path) -> ReferencePackage:
             permission = read_file(root, doc.permission, 65536).decode("utf-8")
             if not permission.strip():
                 raise CorpusError("empty_reference_permission_evidence")
+            validate_reference_permission(doc.license, str(doc.source_url))
+            expected_permissions = {
+                "LicenseRef-NLM-Health-Topics": "https://medlineplus.gov/about/using/usingcontent/",
+                "LicenseRef-NLM-MeSH": (
+                    "https://www.nlm.nih.gov/databases/download/terms_and_conditions_mesh.html"
+                ),
+            }
+            if (
+                doc.license in expected_permissions
+                and str(doc.permission_url) != (expected_permissions[doc.license])
+            ):
+                raise CorpusError("nlm_permission_scope_mismatch")
             if doc.license == "LicenseRef-NLM-Public-Domain" and (
                 urlsplit(str(doc.source_url)).hostname != "medlineplus.gov"
                 or not urlsplit(str(doc.source_url)).path.startswith("/lab-tests/")

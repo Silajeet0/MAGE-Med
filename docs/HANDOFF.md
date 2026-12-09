@@ -1,117 +1,108 @@
-# MAGE-Med handoff - Prompt 26, 2026-12-08
+# MAGE-Med handoff — startup/demo guide, 2026-12-09
 
-**Paused at the user's explicit request: stop implementation and testing for
-usage-limit/account/machine handoff.** Do not resume experiments or imports until
-the user explicitly asks. The complete transfer inventory, process snapshot,
-completed/partial/pending work and exact resume commands are in
-[PROMPT_26_HANDOFF.md](PROMPT_26_HANDOFF.md).
+The latest request was a complete repository startup/feature guide. Documentation
+is written and example-checked; no new live demo or experiment was run. Read
+`docs/STARTUP_AND_DEMO_GUIDE.md`: 26 chronological steps from prerequisites/clone
+through locked setup, isolated data/accounts/services, every UI route and API/
+CLI capability family, optional raw datasets, tracking/evaluation, shutdown and
+restart. README and FINAL_DEMO link it. Configuration, migrations, actual
+synthetic imports/replays/adapters/local FHIR text passed temporary-directory
+checks;21 Python blocks compile,19 request schemas/15 OpenAPI routes checked;
+CLI help and guide formatting pass. Source behavior/dependencies are unchanged.
 
-Important portability limits: ignored raw/processed datasets, private manifests,
-indexes, model caches and historical receipts will not transfer through Git
-alone. dataset.json and the validator's saved output_dir contain absolute paths;
-do not blindly edit provenance or remove binding safeguards on another machine.
-Use the fresh isolated transfer-check commands in the detailed handoff. Final
-saved integrity covers5,004 unchanged raw files,10 patient indexes plus one
-reference index, and workflow states2 AWAITING_REVIEW/1 FAILED/1 unexecuted PENDING.
-The last metadata command completed; no Python/Node process remained in the
-read-only snapshot. Isolated Neo4j Java5100/6876 and Ollama17660 were observed;
-pre-existing Java11740 is unrelated. No service was stopped after the stop request.
-
-Prompt 26 authorizes external synthetic dataset integration after R9. Preserve
-all R8/R9 results, original demo patients, supplied raw files and failed receipts.
-Stop after focused integration; do not import the full cohort, commit or release.
-Read DATASET_VALIDATION_REPORT.md and EXTERNAL_DATASET_INTEGRATION.md first.
+The preceding focused evaluation is finished with degraded outcomes below.
+Do not automatically rerun experiments, loosen clinical policies, import the
+full population/catalog, commit, release or deploy. The guide documents expected
+live behavior and actual known failures separately; it does not claim a fresh
+successful end-to-end demonstration.
 
 ## Architecture and code
 
-Unchanged: two patient modalities, FHIR R4 exchange, SQLite0010 canonical store,
-rebuildable Neo4j/FAISS, exactly three roles, one real MCP and independent A2A,
-local MiniLM/Ollama, deterministic source gates and authenticated review.
-No training, hosted patient inference, new domain or clinical action.
+Architecture remains unchanged: two patient modalities, SQLite0010 operational
+source, rebuildable Neo4j/FAISS, three agents, one MCP server, independent A2A,
+local pretrained MiniLM/Ollama, deterministic gates and authenticated review.
+No new dependency, agent, protocol, migration, training or hosted inference.
 
-New scripts.ingest_synthea reuses FhirImportService/GraphSyncService/EmbeddingService
-for inventory, representative selection, dry-run, isolated batch import/replay,
-source hashes, per-file reports and graph/index verification. Defaults:
-data/raw/synthea, data/processed/synthea and data/manifests/local/synthea.
-Its dataset.json prevents adopting an unrelated output database.
-Backend dataset_inventory.py audits references/notes/CSV/population concepts.
-scripts.audit_reference_coverage inspects supplied XML offline; lexical matches
-are acquisition candidates, never clinical mappings. scripts.validate_external_dataset
-runs bounded genuine workflows/browser inspection with new local accounts.
+Read AGENTS.md, PROGRESS.md, FOCUSED_EVALUATION.md and the appended section of
+EVALUATION_RESULTS.md. Existing R8/R9 results retain their original definitions.
+Important additions:
 
-Small importer changes: explicit trusted synthetic declaration for untagged
-Synthea; validated Bundle-local Medication coding; labeled lossless JSON for
-coded/component Observation values, bounded at16,384 characters. Schema fields
-and SQLite migration remain unchanged; transformation/importer1.1.0 documents
-this compatible bound expansion. Source artifact retention is projection-session
-local, preventing repeated full-Bundle decoding. Tests cover these boundaries.
-The bounded visual selector retains saved, validated reference paths within its
-80-node view; graph-view regression7 passed/2 live-cleanup gates deselected.
-UI polls serialize slow requests per resource (18 frontend tests pass).
-The browser runner now follows the selected run ID in current status/history
-and trace selection, supports inspection without starting inference or approval,
-and uses separate finite startup/graph waits for the larger cohort.
+- `services/evaluation/.../focused.py`: existing R8 backend/metrics/exporter/
+  tracking/protocol adapters over a frozen expanded subset; task checkpoints,
+  two-attempt cap including interrupted directories, code/source hashes, lock,
+  batched all-source encoder and per-arm descriptive latency.
+- Existing `r8_backend.py`: optional modality filtering before ranking/fusion.
+  `r8_protocols.py`: explicit reference scope/question, worker corpus allowlist,
+  unique accounts and portable subprocess flag. `reliability.py`: optional
+  question/as-of; original defaults retained. Existing exports/tracking policy:
+  distinct focused namespace and fixed additional arm labels.
+- `scripts/stage_focused_indexes.py`: immutable selected-index staging after
+  SQLite backup, checksum/replay/conflict checks; used by preparation.
+- `scripts/finish_focused_workflows.py`: only four previously skipped workflows
+  after a recorded first-reference precondition failure. Refuses repeat output;
+  handles reference failure independently of patient reliability scenarios.
+- `services/evaluation/tests/test_focused.py`: seven regressions; unit doubles
+  are not counted as real protocol evidence.
 
-## Actual data and artifacts
+## Actual study and results
 
-Supplied111 synthetic patients/5,002 originals;10 imported separately:
-878 encounters,611 conditions,10,783 observations(7,850 laboratory-category),
-872 medication requests,22 allergies,878 embedded notes/1,862 chunks/vectors.
-No CSV/standalone note import; no generated replacement dataset.23,716 original
-resource mappings include9,662 explicitly unsupported entries, preserved raw.
-All expanded44,803 FHIR observation occurrences match CSV;3,267 CSV-only
-QOLS/DALY/QALY rows remain supplementary. Missing allergy data stays unknown.
+Three existing synthetic charts (358/474/925 evidence items), one question each,
+one repeat; three English MedlinePlus topics and three MeSH descriptors from
+supplied XML. Silver term-mention/document-membership labels lack clinician
+relevance/entailment review. No held-out patients or clinical accuracy measures.
 
-Store:data/processed/synthea/cohort.sqlite; indexes:indexes/ beneath that folder.
-Successful controlled manifest:
-data/manifests/local/synthea/5977d6a1-9564-4e32-b2a4-d50077f7812c.json.
-Public source manifest:data/manifests/synthea/v1/manifest.json.
-Raw/processed/private manifests/credentials remain Git-ignored.
-Seed43/reference2026-12-01/end2026-12-08 are supplied; generator Git commit,
-complete properties and export license were not supplied and remain unknown.
+Mean recall: structured 0.388889, text 0.555556, combined 0.888889;
+vector 0.888889, graph 0.611111, hybrid 0.888889. Vector/hybrid mean retrieval
+latency 691.456/2149.018ms with prebuilt indexes. Joint patient/reference target
+recall 0.262963/0.751852 with extra reference slots/work. No hybrid superiority.
+Verifier rejected 12/12 injected faults and 0/6 valid probes. A2A paired trials
+completed/matched 5/5; observed overhead 123.190ms; four fault checks handled.
 
-Neo4j14,453 nodes(including3 migration records)/41,753 relationships; all-ten
-projection/index replay passes. The isolated graph uses512MiB max heap after
-179.2MiB transaction-memory failure with the smaller demo profile. Preserve its
-existing data/config under data/processed/synthea/neo4j; never target operator7687.
-All1,862 genuine MiniLM vectors persisted/reloaded/queried;10 patient indexes,
-2,860,482 FAISS payload bytes. Structured facts remain graph/keyword/structured
-retrieval; allergies remain SQLite-only. Inference graph tier stays empty.
+Both reference workflows were blocked at creation: first HTTP 409 without saved
+domain code, second `no_reference_concepts`. Literal catalog matches in the
+workflow chart are zero for both corpora. Healthy and restored-service patient
+workflows FAILED `empty_patient_graph`; deliberate outage FAILED
+`a2a_unavailable` as expected. Sixteen actual MCP calls and two A2A task IDs
+were observed; healthy/recovery tasks were cancelled after INPUT_REQUIRED.
+Only Clinical Context completed. No Verification Agent completion, LLM synthesis,
+review packet or approval. Qwen availability was read; inference not reached.
+MiniLM revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41 genuinely encoded/searched.
 
-## Workflows and verification
+Corrected output: `var/evaluation/focused-expanded-20261209-batched`.
+84 observations: 82 executed measurements, 2 blocked entries. `run` describes
+experiment execution, not successful workflow completion. All84 study MLflow
+runs/tags/metrics and three FAILED patient-runtime runs were read back. Completed
+resume kept task hashes/run IDs unchanged with zero new trials. Public numeric
+exports/checksums: `docs/evaluation/focused-expanded-20261209/`.
 
-Patient-only2c4a60c7-ecfd-5d46-9589-92e77673fe0d and mixed reference
-5d14a746-92e5-5e23-83f2-4beb168dd2a6 reached AWAITING_REVIEW. Each used three
-roles,6 genuine MCP calls/one A2A task, actual Qwen and deterministic checks.
-No approval. Source links36/38 resolved; actual MLflow FINISHED execution IDs
-592cf46ceecf4ce1bb405e9ab52e3cd5 and eb40b4c2f1034d64ae10dae4e76ce9cc.
-Mixed evidence:4 real public chunks/12 paths. Fingerprints unchanged.
+Earlier setup study `var/evaluation/focused-expanded-20261209` retains 44 tracked
+observations (36 verifier arms,8 setup blockers): absent copied indexes, then
+encoder request >128. Both were fixed in the adapter without changing labels or
+settings. Corrected study retains one interrupted preparation directory, original
+failure receipts and the report snapshot before the four remaining scenarios.
+Exact source archives and private receipts remain ignored/local.
 
-Initial short reference question failed no_vector_evidence despite an available
-vector channel; do not remove that gate or hide the failure. A narrative-focused
-follow-up passed. One browser-created record2b82af17-cb6e-5816-ab2f-0bde294228fd
-never started and remains PENDING/not_run. Three executed workflows/two patients,
-not four independent samples. Private receipts:workflow-v1,workflow-v2,workflow-v3
-and ui-inspection-* under data/processed/synthea. Final UI inspection ui-inspection-v6 passed four routes, real graph/source/path/
-filter/expansion/zoom,390px and named-control checks; new workflows0, approvals0.
+## Verification, preservation and dependencies
 
-Affected suite106 passed/229.70s; additional boundary14 passed/19.39s(overlap).
-Ruff/format/mypy144 sources and three scripts pass; frontend18 tests/types/lint/
-format/build pass with retained bundle-size warning. Locks unchanged140/133.
-3,782 historical files and27 complete operator tables unchanged; public R8
-results/demo/reference directories have zero Git diff. See report for commands.
+Final evaluation suite:46 passed/46.51s, one existing SQLAlchemy loader warning.
+Ruff format/lint 29 files and focused strict mypy 7 files passed. Global mypy
+still fails the unchanged `r8_runner.py:82` Linux `ctypes.windll` finding
+(147 sources checked). Frontend unchanged; checks not rerun. Git diff check passed.
 
-## Remaining boundaries and next session
+512 pre-existing historical files retain identical hashes; zero removals.
+Existing research CLI tests added 328 safe files to their shared
+`var/evaluation/mlflow-artifacts` root, so strict inventory equality remains
+false; the detailed audit distinguishes additions from modified history.
+Another 30 cohort/operator files and frozen XML/database hashes are unchanged.
+All files are retained. No real patient data or historical result replacement.
 
-MedlinePlus XML has1,017 English topics; MeSH31,110 descriptors. Literature/MIMIC
-absent. No raw reference ingestion: existing licensed5-document/49-chunk corpus
-is reused. New health-topic/MeSH packages need exact spans, permission evidence
-and scoped license adapters; acquisition priorities cover60 cohort concepts.
-No clinical entailment/coverage or synthetic clinical validation is established.
-
-Activate scripts/activate.ps1; use offline cached weights. Local graph27687 and
-Ollama11434 are session services; owned API/A2A/UI/browser workers are closed
-when validators finish. Recheck availability. Follow the exact runbook commands;
-reuse the isolated cohort for replay, fresh output folders for studies. Do not
-rerun historical experiments or assume all111 patients were imported. Full-cohort
-command is documented for later deliberate use, not executed here.
+Both owned Neo4j containers are stopped, data retained:
+`mage-med-focused-evaluation-20261209` (failed setup) and
+`mage-med-focused-evaluation-batched-20261209` (corrected study). Same port39687;
+start only the appropriate container if explicitly inspecting/resuming later.
+Owned API/A2A workers exited. Runtime MLflow environment variables must point
+inside the study when using the reused patient reliability helper; commands are
+in FOCUSED_EVALUATION.md. Frozen code/input changes require a fresh study output.
+No next milestone started. Future troubleshooting of catalog matching and
+workflow graph-query integration requires a new user request; do not loosen
+source gates to make an evaluation pass.

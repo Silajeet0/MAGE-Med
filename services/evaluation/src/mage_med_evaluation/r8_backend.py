@@ -151,7 +151,7 @@ class StudyBackend(ResearchBackend):
         return self.channels
 
     def patient_search(
-        self, case: StudyCase, mode: str, *, temporal: bool = True
+        self, case: StudyCase, mode: str, *, temporal: bool = True, modality: str | None = None
     ) -> tuple[list[RetrievedEvidence], dict[str, Any]]:
         started = perf_counter()
         request = RetrievalRequest(
@@ -169,6 +169,10 @@ class StudyBackend(ResearchBackend):
             ),
         )
         eligible = self.store.snapshot(self.patient).eligible(request)
+        if modality not in {None, "structured_clinical_data", "unstructured_clinical_text"}:
+            raise ValueError("invalid_evaluation_modality")
+        if modality is not None:
+            eligible = {key: item for key, item in eligible.items() if item.modality == modality}
         channels: dict[RetrievalMethod, list[RankedHit]] = {}
         graph_response = None
         if mode != "vector_only":
@@ -188,6 +192,7 @@ class StudyBackend(ResearchBackend):
             channels["graph"] = [
                 RankedHit(e, e.retrieval_score, tuple(e.graph_relationships))
                 for e in graph_response.results
+                if e.evidence_id in eligible
             ]
         if mode != "graph_only":
             if self.vector_index is None:

@@ -12,6 +12,15 @@ verification, exact test outcomes and release limitations are in
 [FINAL_RELEASE_REPORT.md](docs/FINAL_RELEASE_REPORT.md). These reports do not
 establish clinical validity, diagnostic accuracy or hospital readiness.
 
+## Start here: a complete first-run demonstration
+
+Follow the [self-contained startup and feature guide](docs/STARTUP_AND_DEMO_GUIDE.md)
+for installation from a fresh clone, isolated configuration, real model/data
+preparation, accounts, service launch, every UI route, API/CLI examples, optional
+Synthea/MedlinePlus/MeSH ingestion, and shutdown/restart. It uses committed
+synthetic fixtures for the main demonstration and explicitly records current
+workflow limitations. No prior operator database or private dataset is needed.
+
 ## Architecture and features
 
 React/TypeScript/Vite/Tailwind calls authenticated FastAPI/Pydantic APIs. SQLite
@@ -197,3 +206,9 @@ Project source is [MIT licensed](LICENSE), selected by the owner for R9.
 Dataset/corpus manifests, models and third-party packages retain their own
 licenses and attribution. No NLM endorsement or clinical validation is implied.
 No commit, push, publication or production deployment is performed by this setup.
+
+For repeatable Synthea, MedlinePlus and MeSH imports, use the [unified dataset ingestion command](docs/DATASET_INGESTION.md).
+
+Focused expanded-data evaluation commands, resume behavior and limitations are
+in [docs/FOCUSED_EVALUATION.md](docs/FOCUSED_EVALUATION.md); measured results and
+remaining workflow blockers are in [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).

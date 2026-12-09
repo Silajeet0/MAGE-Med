@@ -107,3 +107,27 @@ disposable and separate from user data. FINAL_DEMO.md describes the incomplete-
 information and forbidden-access cases. If a live dependency fails, show that
 failure and use labeled historical receipts for explanation; do not present
 recorded output as live. Do not disable user-facing clinical controls for ablation.
+
+## Focused expanded-data study limitations — 2026-12-09
+
+The later study selects three synthetic charts and six public reference records;
+it does not validate the full Synthea population or MedlinePlus/MeSH catalogs.
+Its modality ablation restricts retrieval candidates, rather than training models
+or proving that combined modalities improve clinical answers. Term-mention and
+reference-document membership labels lack independent clinical relevance,
+entailed-claim and applicability review. Both-modality gold sets impose a
+coverage ceiling on single-modality arms. Reference enhancement adds separately
+bounded retrieval slots and latency. Vector baselines embed all canonical
+source types only within evaluation; production vectors remain note-only.
+Graph results retain bounded lexical seeding and actual candidate/provenance
+relationships; no curated biomedical hierarchy is inferred from XML.
+
+One repeat, fixed arm order and shared CPU/model caches confound latency
+comparisons; tiny-arm p95 and superiority claims are unsupported. Verifier
+mutations are intentional software faults, not measured model-error prevalence.
+Protocol fixtures and deliberate outages test specified boundaries only.
+Failed setup receipts remain visible and are not successful trials. The copied
+SQLite ledger must be accompanied by its selected FAISS artifacts; encoder
+requests must respect the existing 128-input bound. Workflow tracking must use
+explicit study-local paths. See FOCUSED_EVALUATION.md and EVALUATION_RESULTS.md
+for the exact run, measured failures and pending-clinician-review boundary.

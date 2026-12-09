@@ -215,3 +215,19 @@ SDK references checked before extension: [official MLflow client](https://mlflow
 [official A2A client factory](https://a2a-protocol.org/dev/sdk/python/api/a2a.client.client_factory.html),
 [FAISS indexes and normalized inner product](https://github.com/facebookresearch/faiss/wiki/Faiss-indexes).
 Production protocol adapters and wire formats are reused unchanged.
+
+## Separate focused expanded-data study — 2026-12-09
+
+[FOCUSED_EVALUATION.md](FOCUSED_EVALUATION.md) defines the later bounded
+three-chart/six-reference study. It reuses the metrics and tools above while
+adding a dataset adapter, pre-fusion modality restriction, source-derived
+verifier probes, and bounded checkpoint/resume orchestration. The patient-only
+versus reference-enhanced comparison measures retrieval coverage without a new
+raw-generation experiment. Public corpus membership and patient term matches
+are pre-execution silver labels, without independent clinical relevance review.
+Each retrieval arm has three dependent, purposively selected question/chart
+observations and one repeat. There are no clinical accuracy claims or confidence
+intervals. Reference and patient quotas stay separate. Latency, known faults,
+actual model/protocol boundaries, local MLflow readback and setup failures are
+reported separately; initial infrastructure/adapter blockers are preserved.
+This addendum does not change the historical R8 experiment definitions or scores.

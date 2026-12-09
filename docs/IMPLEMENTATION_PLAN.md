@@ -1,6 +1,28 @@
 # MAGE-Med implementation plan — capability reconciliation
 
-## Current authority — Prompt 26, 2026-12-08
+## Current authority — self-contained startup/demo guide, 2026-12-09
+
+The current user request authorizes repository documentation from cloning through
+installation, configuration, model/data/account preparation, service launch and
+an end-to-end walkthrough of all implemented UI/API/CLI capability families.
+Use committed synthetic fixtures for the fresh-clone path; explain optional raw
+dataset acquisition, actual known failures, review boundaries and preservation.
+This is documentation work, not authorization to repeat focused experiments,
+change clinical policies, claim new live acceptance, commit or deploy. See
+STARTUP_AND_DEMO_GUIDE.md. Existing measured results remain unchanged.
+
+## Previous authority — focused expanded-data evaluation, 2026-12-09
+
+The current user request authorizes a bounded extension of existing Milestone 24
+research evaluation using a small Synthea/MedlinePlus/MeSH subset. Reuse the
+established framework for modality, retrieval-channel and reference ablations,
+deterministic verification and genuine MCP/A2A reliability. Preserve previous
+studies, record actual latency/failures/MLflow outcomes, provide bounded resume
+commands, update results/limitations, then stop. No full-population import,
+unbounded study, infrastructure rebuild, release, commit or clinical-validation
+claim is authorized. See FOCUSED_EVALUATION.md and EVALUATION_RESULTS.md.
+
+## Previous authority — Prompt 26, 2026-12-08
 
 The subsequent user request authorizes bounded external dataset integration:
 audit supplied immutable Synthea/reference sources, validate/import ten patients

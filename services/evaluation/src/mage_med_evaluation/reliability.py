@@ -40,7 +40,12 @@ def _choose_port(used: set[int]) -> int:
 
 
 def reliability(
-    backend: ResearchBackend, repeat: int, *, scenarios: tuple[str, ...] = DEFAULT_SCENARIOS
+    backend: ResearchBackend,
+    repeat: int,
+    *,
+    scenarios: tuple[str, ...] = DEFAULT_SCENARIOS,
+    question: str | None = None,
+    as_of: str = "2026-11-27T00:00:00Z",
 ) -> list[Observation]:
     from mage_med_backend.demo import worker
 
@@ -195,14 +200,15 @@ def reliability(
                         headers=headers,
                         json={
                             "workflow_name": "clinical_intelligence",
-                            "clinician_question": (
+                            "clinician_question": question
+                            or (
                                 "Summarize fictional 44054006 diabetes condition history "
                                 "and identify missing laboratory records."
                                 if scenario == "missing_labs"
                                 else "Summarize fictional 4548-4 HbA1c and penicillin history."
                             ),
                             "idempotency_key": str(uuid4()),
-                            "as_of": "2026-11-27T00:00:00Z",
+                            "as_of": as_of,
                         },
                     )
                     created.raise_for_status()

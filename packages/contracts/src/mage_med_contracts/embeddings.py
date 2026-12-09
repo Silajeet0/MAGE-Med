@@ -21,7 +21,32 @@ ReferenceLicense = Literal[
     "Apache-2.0",
     "MIT",
     "LicenseRef-NLM-Public-Domain",
+    "LicenseRef-NLM-Health-Topics",
+    "LicenseRef-NLM-MeSH",
 ]
+
+
+def validate_reference_permission(license: str, locator: str) -> None:
+    """Keep NLM source permissions distinct; none license linked vendor content."""
+    url = urlsplit(locator)
+    if license.startswith("LicenseRef-NLM-"):
+        import re
+
+        common = url.scheme == "https" and not url.query and not url.fragment
+        common = common and not url.username and not url.password and url.port in {None, 443}
+        allowed = False
+        if license == "LicenseRef-NLM-Public-Domain":
+            allowed = url.hostname == "medlineplus.gov" and url.path.startswith("/lab-tests/")
+        elif license == "LicenseRef-NLM-Health-Topics":
+            allowed = url.hostname == "medlineplus.gov" and bool(
+                re.fullmatch(r"/[a-z0-9-]+\.html", url.path)
+            )
+        elif license == "LicenseRef-NLM-MeSH":
+            allowed = url.hostname == "id.nlm.nih.gov" and bool(
+                re.fullmatch(r"/mesh/D[0-9]+", url.path)
+            )
+        if not common or not allowed or ".." in url.path.split("/"):
+            raise ValueError("NLM permission does not cover this source")
 
 
 class EmbeddingModelSpec(EmbeddingContract):
@@ -188,15 +213,7 @@ class ReferenceDocumentInput(EmbeddingContract):
 
     @model_validator(mode="after")
     def validate_permission_scope(self) -> "ReferenceDocumentInput":
-        if self.license == "LicenseRef-NLM-Public-Domain":
-            url = urlsplit(self.source_locator)
-            if (
-                url.scheme != "https"
-                or url.hostname != "medlineplus.gov"
-                or not url.path.startswith("/lab-tests/")
-                or ".." in url.path.split("/")
-            ):
-                raise ValueError("NLM medical-test permission cannot license another source")
+        validate_reference_permission(self.license, self.source_locator)
         return self
 
     @field_validator("text")

@@ -284,3 +284,127 @@ the historical2.0.1 run. Portable safe aggregate plots/tables/environment/recipe
 now live under docs/results/r8-2.0.2 with a checksum manifest. Raw sources,
 questions, drafts and private tracking stores remain outside the release bundle.
 The302 derived rows are not302 additional experiments or patients.
+
+## Focused expanded-data study — 2026-12-09
+
+This is a **separate, degraded software study**, not a replacement for the R8/R9
+results above. It reuses the existing evaluation framework on three selected
+Synthea charts (358/474/925 evidence items), three MedlinePlus topics and three
+MeSH descriptors. One source-mention question per chart, one repeat, patient
+k=4 and separate reference quotas. Labels are frozen silver term-mention and
+document-membership targets without clinician relevance review. See
+[method and commands](FOCUSED_EVALUATION.md) and the versioned
+[observations](evaluation/focused-expanded-20261209/observations.json),
+[summary](evaluation/focused-expanded-20261209/summary.json),
+[metrics CSV](evaluation/focused-expanded-20261209/metrics.csv) and
+[verification receipt](evaluation/focused-expanded-20261209/verification.json).
+
+### Retrieval measurements
+
+Means across three question/chart observations; latency excludes projection,
+index/model preparation and MLflow writes. Fixed arm order/shared caches remain
+confounders. Precision denominator is four slots for patient arms.
+
+| Comparison / arm | Mean source recall | Mean precision | Mean latency (ms) |
+| --- | ---: | ---: | ---: |
+| Structured-only / hybrid | 0.388889 | 0.250000 | 2725.646 |
+| Text-only / hybrid | 0.555556 | 0.500000 | 2108.159 |
+| Combined modalities / hybrid | 0.888889 | 0.666667 | 2054.457 |
+| Vector-only / all canonical source types | 0.888889 | 0.666667 | 691.456 |
+| Graph-only | 0.611111 | 0.416667 | 2097.415 |
+| Hybrid | 0.888889 | 0.666667 | 2149.018 |
+| Patient-only, joint patient/reference target | 0.262963 | 0.222222 | 2144.200 |
+| Patient + references, joint target | 0.751852 | 0.638889 | 3154.841 |
+
+The modality arms share the both-modality gold set; accessible-modality recall
+is also retained per observation. The two combined/hybrid rows are separately
+timed executions of the same candidate policy, not independent samples. Vector
+and hybrid tied on recall here; hybrid superiority was **not** demonstrated.
+The all-source vector baseline is evaluation-only; production vectors remain
+note-only. Source identity validity was 1.0 for all measured retrieval arms;
+this does not measure clinical truth or entailment.
+
+Patient/reference arms reserve 12 slots in both arms (4 patient + 4 per public
+corpus). Patient-only leaves reference slots empty; added references add work
+and capacity. Reference recall was 0.0 versus 0.735714. The joint coverage gain
+is not evidence of better clinical answers or reference applicability. There are
+no curated MeSH hierarchy/biomedical relationships in these extracted packages.
+
+### Verification and genuine protocols
+
+The 18 source-derived probes contain 6 valid cases and 12 explicitly corrupted
+cases. Deterministic gating rejected 12/12 corruptions and 0/6 valid probes;
+raw release retained 12 unsupported test claims versus 0 after gating. Mean
+verification latency was 1.360 ms. These are deterministic fault probes, not an
+estimate of natural LLM error prevalence or clinical entailment accuracy.
+
+Five genuine independent A2A trials completed 5/5 and matched the corresponding
+bounded local role artifacts5/5. Mean direct latency 9.858 ms; A2A133.048 ms;
+paired observed overhead 123.190 ms. Both missing-tool and timeout faults were
+handled in both arms (4/4 fault checks;2/2 remote). These supplied-context tests
+measure the A2A boundary, not end-to-end MCP or synthesis success.
+
+| Workflow attempt | Actual outcome | Measured workflow latency (ms) |
+| --- | --- | ---: |
+| MedlinePlus reference | HTTP 409 at creation; runner retained prerequisite blocker | Undefined; saved batch timing includes preparation/A2A trials |
+| MeSH reference | HTTP 409, `no_reference_concepts` | Undefined; saved11127.580 ms includes process startup and rejected request |
+| Healthy patient-only | FAILED, `empty_patient_graph`; no packet | 22266.066 |
+| Deliberate A2A outage | FAILED, `a2a_unavailable`; expected denial handled | 9673.505 |
+| Restored A2A service | FAILED, `empty_patient_graph`; no packet | 23672.969 |
+
+Both reference catalogs have zero literal catalog-label/alias matches in the
+selected workflow chart. The second API response explicitly records
+`no_reference_concepts`; the first response code was not retained by the reused
+helper beyond HTTP 409, so the matching diagnostic is supporting context rather
+than a claimed captured domain error. Reference retrieval itself worked in B.
+The three patient workflows exercised16 actual MCP server calls and 2 independent
+A2A task IDs. Healthy/recovery tasks reached INPUT_REQUIRED, then were cancelled
+when the graph gate failed. Clinical Context completed; Medical Evidence failed;
+Verification Agent and local synthesis were not reached. Successful review-ready
+completion was 0/2 non-outage patient trials, and reference workflows were blocked
+before task creation. Outage handling does not establish restored-service success.
+
+No LLM synthesis, generation quality metrics, review packets or clinician
+approvals were produced. Ollama/Qwen availability/model identity was read, but
+no inference result was substituted. These failures remain open; production
+policies, terminology matching and graph-query behavior were not loosened.
+
+### Tracking, preservation and engineering failures
+
+The corrected study contains84 observations:82 executed measurements and 2
+blocked workflow entries. An observation labelled `run` means its experiment
+executed; the three patient workflow states are all FAILED. All84 study MLflow
+runs/tags/numeric metrics and 3 FAILED runtime MLflow runs were independently
+read back. A completed `--resume` preserved every task receipt and all 84 run IDs,
+with 0 new trials or duplicate runs. No per-arm p95 or confidence interval is
+reported for these tiny samples.
+
+The earlier setup study is retained at
+`var/evaluation/focused-expanded-20261209`:44 observations,36 verifier-arm
+measurements and 8 setup blockers, all 44 tracked. The first pass exposed omitted
+copied FAISS artifacts; its permitted retry exposed an oversized all-source
+encoder request. Selected immutable indexes are now staged and encoder requests
+batched under the existing 128-input limit, with regressions. The corrected
+study uses `var/evaluation/focused-expanded-20261209-batched`. One interrupted
+preparatory task (exit143) is retained separately and contributes no invented
+trial metric. A reference precondition failure initially suppressed remaining
+workflows; the four unexecuted scenarios were run once through the existing
+helpers with independent failure handling. The pre-followup report is retained.
+
+All512 pre-existing historical evaluation/fixture files retain their hashes;
+no historical file was removed. The existing CLI regression tests added328 new
+safe artifacts to their shared `var/evaluation/mlflow-artifacts` root, so the
+original strict before/after **inventory equality flag is false**; the audit
+separately verifies zero changed/deleted historical files. Another 30 cohort/
+operator files and frozen XML/database input hashes remain unchanged. All
+artifacts were retained. Both owned graph containers were stopped with data
+preserved; API/A2A workers exited. No commit, release, full import or broader
+study was performed.
+
+Final affected verification:46 evaluation tests passed in46.51 s (one existing
+SQLAlchemy loader deprecation warning); Ruff format/lint passed over 29 files;
+focused strict mypy passed 7 source/script files. Global mypy remains blocked by
+one pre-existing Linux typing error at `r8_runner.py:82` (`ctypes.windll`),147
+sources checked. No frontend code changed or frontend build was required.
+The study is finished with explicit limitations, not clinically validated or a
+successful expanded-data end-to-end acceptance gate.
