@@ -1,6 +1,18 @@
 # MAGE-Med implementation plan — capability reconciliation
 
-## Current authority — self-contained startup/demo guide, 2026-12-09
+## Current authority — clinician readability correction, 2026-12-10
+
+The user requests a fix for unreadable clinical workflow output. This is a
+focused correction to Milestones 15/21/22: bounded question-aware generation
+selection, exclusion of known standalone synthetic fixture labels from new
+quote choices, readable source fields/dates, plain-language warning labels and
+clear revision/rejection presentation. Preserve exact citations, stored packets,
+public schemas, review state transitions, all three roles and protocol authority.
+Verify unit/regression and real local protocol paths; distinguish real inference
+from fixture retrieval and full E2E. No new milestone, data import, model download,
+clinical interpretation, migration, experiment study, commit or deployment.
+
+## Previous authority — self-contained startup/demo guide, 2026-12-09
 
 The current user request authorizes repository documentation from cloning through
 installation, configuration, model/data/account preparation, service launch and

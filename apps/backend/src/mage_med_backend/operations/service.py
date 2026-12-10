@@ -303,7 +303,12 @@ class OperationsService:
                 else "unavailable",
                 prompt_version=generation.prompt_version
                 if generation.prompt_version
-                in {"clinical-reference-synthesis-1.1.0", "clinical-synthesis-excerpts-1.0.0"}
+                in {
+                    "clinical-reference-synthesis-1.1.0",
+                    "clinical-reference-synthesis-1.2.0",
+                    "clinical-synthesis-excerpts-1.0.0",
+                    "clinical-synthesis-excerpts-1.1.0",
+                }
                 else digest(generation.prompt_version),
                 prompt_sha256=generation.prompt_sha256,
                 output_schema_version=generation.output_schema_version,

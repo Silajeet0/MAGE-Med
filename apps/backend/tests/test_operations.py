@@ -94,7 +94,7 @@ async def test_actual_runtime_mlflow_protocol_lineage_delayed_review_and_canarie
         )
         observation = await settled(ops, patient, workflow)
         assert observation.parameters["reference_version"] == "1.0.0"
-        assert observation.parameters["prompt_version"] == "clinical-reference-synthesis-1.1.0"
+        assert observation.parameters["prompt_version"] == "clinical-reference-synthesis-1.2.0"
         assert any(
             str(s.span_id) == request_id and s.request_sha256 == digest(canaries[0])
             for s in observation.spans

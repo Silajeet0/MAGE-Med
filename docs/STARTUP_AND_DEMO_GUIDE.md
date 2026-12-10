@@ -522,7 +522,7 @@ harness operation, not a fourth agent. CPU work may take minutes.
 
 At **AWAITING_REVIEW**:
 
-1. Inspect **Evidence-linked synthesis**, uncertainty and **UNCONFIRMED
+1. Inspect **Recorded patient facts**, **Evidence-linked review draft**, uncertainty and **UNCONFIRMED
    HYPOTHESIS** labels where present. Exact wording/counts are model-dependent;
    never invent an answer if the model fails.
 2. Expand **Original generated artifact and model receipt** for actual identity,
@@ -1563,3 +1563,16 @@ download, live API/A2A/UI deployment, browser demonstration, LLM inference,
 research evaluation or review decision was performed for this documentation
 change. Follow the actual readiness/outcome checkpoints on your own machine;
 historical successful runs and known later failures remain separately dated.
+
+### Readability and revision behavior (2026-12-10)
+
+After updating, restart the backend and reload the frontend. Existing packets
+retain their saved generation output; structured quotes display as labeled
+fields and disclaimer-only excerpts are flagged. Start a new clinical workflow
+to exercise updated question-aware evidence selection and quote choices. A
+clinical question describes the requested patient evidence; a review comment
+records a concern about a packet. Revision comments do not edit code or become
+model editing instructions. A revised run links to the closed original run.
+The UI labels closed review outcomes **Revision requested** or **Packet rejected**;
+the preserved wire state remains FAILED with the corresponding review code.
+Recorded facts and source quotations are not a complete clinical assessment.

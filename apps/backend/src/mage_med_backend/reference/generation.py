@@ -30,7 +30,7 @@ from mage_med_verification.rules import OpposedNotePolarityRule, SameMeasurement
 
 from mage_med_backend.generation.service import (
     SynthesisService,
-    quote_options,
+    generation_quotes,
     select_evidence,
     synthesis_claims,
 )
@@ -52,7 +52,7 @@ async def synthesize_references(
     budget: int,
 ) -> SynthesisResponse:
     # Fixed small reservations: both patient modalities plus external reference.
-    items = select_evidence(evidence, 4)
+    items = select_evidence(evidence, 4, question)
     if not any(i.structured_fact is not None for i in items) or not any(
         i.content is not None for i in items
     ):
@@ -65,7 +65,7 @@ async def synthesize_references(
     )
     if precheck.reference_integrity != "passed":
         raise LLMError("evidence_verification_failed")
-    options = {"pat:" + str(i.evidence_id): quote_options(i)[:2] for i in items}
+    options = {"pat:" + str(i.evidence_id): generation_quotes(i, question)[:2] for i in items}
     options.update({r.evidence_id: reference_quotes(r)[:2] for r in refs})
     allowed_missing = list(
         dict.fromkeys(

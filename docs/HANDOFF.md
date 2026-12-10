@@ -1,108 +1,82 @@
-# MAGE-Med handoff — startup/demo guide, 2026-12-09
+# MAGE-Med handoff — clinician readability correction, 2026-12-10
 
-The latest request was a complete repository startup/feature guide. Documentation
-is written and example-checked; no new live demo or experiment was run. Read
-`docs/STARTUP_AND_DEMO_GUIDE.md`: 26 chronological steps from prerequisites/clone
-through locked setup, isolated data/accounts/services, every UI route and API/
-CLI capability family, optional raw datasets, tracking/evaluation, shutdown and
-restart. README and FINAL_DEMO link it. Configuration, migrations, actual
-synthetic imports/replays/adapters/local FHIR text passed temporary-directory
-checks;21 Python blocks compile,19 request schemas/15 OpenAPI routes checked;
-CLI help and guide formatting pass. Source behavior/dependencies are unchanged.
+The user reported repeated raw encounter JSON and synthetic disclaimer excerpts
+under the clinical summary, plus confusing FAILED states after requesting
+revision. The authorized work is a focused correction of existing Milestones
+15/21/22. No new milestone, study, migration, model download, commit or deployment.
+Read AGENTS.md, PROGRESS.md and the current authority in IMPLEMENTATION_PLAN.md.
 
-The preceding focused evaluation is finished with degraded outcomes below.
-Do not automatically rerun experiments, loosen clinical policies, import the
-full population/catalog, commit, release or deploy. The guide documents expected
-live behavior and actual known failures separately; it does not claim a fresh
-successful end-to-end demonstration.
+## Architecture and implementation
 
-## Architecture and code
+Two patient modalities; SQLite0010 operational source; rebuildable Neo4j/FAISS;
+exactly three roles, one MCP server, independent Medical Evidence A2A, local
+pretrained embeddings/Ollama, deterministic citation/source gates and explicit
+clinician review. No clinical policy or protocol/auth contract was weakened.
 
-Architecture remains unchanged: two patient modalities, SQLite0010 operational
-source, rebuildable Neo4j/FAISS, three agents, one MCP server, independent A2A,
-local pretrained MiniLM/Ollama, deterministic gates and authenticated review.
-No new dependency, agent, protocol, migration, training or hosted inference.
+- `apps/backend/.../generation/service.py`: `select_evidence` reserves available
+  modalities, then uses clinical-question term coverage and existing retrieval
+  scores within four authorized sources, with clinical records preferred over
+  encounter metadata on equal term coverage. `generation_quotes` ranks verbatim
+  sentence choices and excludes known standalone synthetic fixture labels.
+  Original sources/scores and `quote_options` for legacy verification stay intact.
+- `reference/generation.py` shares selection/quote handling. Prompt versions are
+  patient `clinical-synthesis-excerpts-1.1.0` and reference
+  `clinical-reference-synthesis-1.2.0`. Public schemas remain compatible. `operations/service.py` preserves both new
+  prompt labels in the fixed privacy-safe allowlist, alongside old versions.
+- `apps/frontend/src/workbench/clinical-display.tsx`: supplied clinical headlines
+  (name/value/comparator/unit), readable structured fields, preserved exact text,
+  source dates, plain warning labels, flags for old disclaimer-only excerpts.
+- `assistant.tsx`, `evidence.tsx`, `overview.tsx`, `styles.css`: separate recorded
+  facts from model-selected excerpts; retain expandable original fields/quotes;
+  display Revision requested/Packet rejected for corresponding closed-review
+  states. Stored FAILED state/error/audit history remains unchanged. Revised-run
+  UI explicitly explains that review comments do not become editing instructions.
+- Regressions: `test_generation.py`, `test_reference_workflow.py`,
+  `test_operations.py`, frontend `clinical-display.test.tsx`.
 
-Read AGENTS.md, PROGRESS.md, FOCUSED_EVALUATION.md and the appended section of
-EVALUATION_RESULTS.md. Existing R8/R9 results retain their original definitions.
-Important additions:
+## Verification and limits
 
-- `services/evaluation/.../focused.py`: existing R8 backend/metrics/exporter/
-  tracking/protocol adapters over a frozen expanded subset; task checkpoints,
-  two-attempt cap including interrupted directories, code/source hashes, lock,
-  batched all-source encoder and per-arm descriptive latency.
-- Existing `r8_backend.py`: optional modality filtering before ranking/fusion.
-  `r8_protocols.py`: explicit reference scope/question, worker corpus allowlist,
-  unique accounts and portable subprocess flag. `reliability.py`: optional
-  question/as-of; original defaults retained. Existing exports/tracking policy:
-  distinct focused namespace and fixed additional arm labels.
-- `scripts/stage_focused_indexes.py`: immutable selected-index staging after
-  SQLite backup, checksum/replay/conflict checks; used by preparation.
-- `scripts/finish_focused_workflows.py`: only four previously skipped workflows
-  after a recorded first-reference precondition failure. Refuses repeat output;
-  handles reference failure independently of patient reliability scenarios.
-- `services/evaluation/tests/test_focused.py`: seven regressions; unit doubles
-  are not counted as real protocol evidence.
+Final commands/outcomes are in PROGRESS.md. Frontend lint/typecheck/format,
+22 tests and production build passed; existing bundle >500kB advisory remains.
+Affected Python Ruff and focused strict mypy (2 implementation modules) passed.
+Sandbox asyncio/thread wakeups stalled: initial runs interrupted; diagnostic
+35s and first outside-sandbox 120s bounds expired. These are not passing runs.
+Outside-sandbox four-file suite:54 passed,2 skipped,1 failure (271.48s); the
+failure exposed the new prompt label missing from the privacy allowlist, now
+corrected. Final generation + reference-protocol regressions:15 passed,1 skipped
+(30.80s). A strengthened tie-break fixture initially inherited an encounter type;
+corrected to observation and final targeted cases also pass (2/2). Real inference
+passed again in the combined run (15 passes, that one fixture failure before
+correction); see the exact ledger. Operations rerun:5 passed/38.17s with one existing SQLAlchemy loader warning. Two full-service
+E2E gates were skipped; no full live acceptance claim.
 
-## Actual study and results
+One actual cached local qwen2.5:0.5b inference passed with source verification,
+clinical excerpts and pending review: `MAGE_MED_RUN_OLLAMA_SMOKE=1 timeout 210s
+.venv/bin/pytest apps/backend/tests/test_generation.py -k real_local_model -q`
+(1 passed,14 deselected,76.32s). Its temporary synthetic retrieval fixture uses
+explicit graph/embedding doubles: this is real inference, not full real GraphRAG
+or a rerun of the operator's saved case. No real patient data or saved-run edits.
 
-Three existing synthetic charts (358/474/925 evidence items), one question each,
-one repeat; three English MedlinePlus topics and three MeSH descriptors from
-supplied XML. Silver term-mention/document-membership labels lack clinician
-relevance/entailment review. No held-out patients or clinical accuracy measures.
+Generation still selects bounded source excerpts; it is not a complete clinical
+assessment. Lexical matching cannot guarantee semantic relevance/complete
+coverage. Conflict rules remain potential-only. Do not add free paraphrasing or
+loosen source gates to make an output seem more fluent.
 
-Mean recall: structured 0.388889, text 0.555556, combined 0.888889;
-vector 0.888889, graph 0.611111, hybrid 0.888889. Vector/hybrid mean retrieval
-latency 691.456/2149.018ms with prebuilt indexes. Joint patient/reference target
-recall 0.262963/0.751852 with extra reference slots/work. No hybrid superiority.
-Verifier rejected 12/12 injected faults and 0/6 valid probes. A2A paired trials
-completed/matched 5/5; observed overhead 123.190ms; four fault checks handled.
+## Operator / next session
 
-Both reference workflows were blocked at creation: first HTTP 409 without saved
-domain code, second `no_reference_concepts`. Literal catalog matches in the
-workflow chart are zero for both corpora. Healthy and restored-service patient
-workflows FAILED `empty_patient_graph`; deliberate outage FAILED
-`a2a_unavailable` as expected. Sixteen actual MCP calls and two A2A task IDs
-were observed; healthy/recovery tasks were cancelled after INPUT_REQUIRED.
-Only Clinical Context completed. No Verification Agent completion, LLM synthesis,
-review packet or approval. Qwen availability was read; inference not reached.
-MiniLM revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41 genuinely encoded/searched.
+Restart the backend using the existing launcher and reload the frontend. Saved
+packets retain original outputs; presentation changes apply after reload. A new
+clinical-question workflow uses the updated selection. Review comments belong
+in the review field, not in the clinical question box. Preserve old runs/audit.
+No next milestone started. A full browser/live-service rerun of the operator's
+patient has not been claimed; the next practical check is the refreshed UI and a
+fresh clinical question under the operator's existing configuration.
 
-Corrected output: `var/evaluation/focused-expanded-20261209-batched`.
-84 observations: 82 executed measurements, 2 blocked entries. `run` describes
-experiment execution, not successful workflow completion. All84 study MLflow
-runs/tags/metrics and three FAILED patient-runtime runs were read back. Completed
-resume kept task hashes/run IDs unchanged with zero new trials. Public numeric
-exports/checksums: `docs/evaluation/focused-expanded-20261209/`.
-
-Earlier setup study `var/evaluation/focused-expanded-20261209` retains 44 tracked
-observations (36 verifier arms,8 setup blockers): absent copied indexes, then
-encoder request >128. Both were fixed in the adapter without changing labels or
-settings. Corrected study retains one interrupted preparation directory, original
-failure receipts and the report snapshot before the four remaining scenarios.
-Exact source archives and private receipts remain ignored/local.
-
-## Verification, preservation and dependencies
-
-Final evaluation suite:46 passed/46.51s, one existing SQLAlchemy loader warning.
-Ruff format/lint 29 files and focused strict mypy 7 files passed. Global mypy
-still fails the unchanged `r8_runner.py:82` Linux `ctypes.windll` finding
-(147 sources checked). Frontend unchanged; checks not rerun. Git diff check passed.
-
-512 pre-existing historical files retain identical hashes; zero removals.
-Existing research CLI tests added 328 safe files to their shared
-`var/evaluation/mlflow-artifacts` root, so strict inventory equality remains
-false; the detailed audit distinguishes additions from modified history.
-Another 30 cohort/operator files and frozen XML/database hashes are unchanged.
-All files are retained. No real patient data or historical result replacement.
-
-Both owned Neo4j containers are stopped, data retained:
-`mage-med-focused-evaluation-20261209` (failed setup) and
-`mage-med-focused-evaluation-batched-20261209` (corrected study). Same port39687;
-start only the appropriate container if explicitly inspecting/resuming later.
-Owned API/A2A workers exited. Runtime MLflow environment variables must point
-inside the study when using the reused patient reliability helper; commands are
-in FOCUSED_EVALUATION.md. Frozen code/input changes require a fresh study output.
-No next milestone started. Future troubleshooting of catalog matching and
-workflow graph-query integration requires a new user request; do not loosen
-source gates to make an evaluation pass.
+Startup/feature guide: STARTUP_AND_DEMO_GUIDE.md. Prior focused evaluation remains
+unchanged: FOCUSED_EVALUATION.md, EVALUATION_RESULTS.md and
+`var/evaluation/focused-expanded-20261209-batched`. Existing expanded-data
+`empty_patient_graph` / `no_reference_concepts` blockers and pre-existing Linux
+`ctypes.windll` mypy issue in `r8_runner.py:82` remain. Historical artifacts and
+owned stopped Neo4j containers are retained. Do not rerun studies or import the
+full population/catalog without a new request. See the focused evaluation docs
+for measurements, frozen input/source hashes and isolated service configuration.

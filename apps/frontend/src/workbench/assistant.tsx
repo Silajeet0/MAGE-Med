@@ -1,8 +1,10 @@
-import { PatientEvidenceInspector } from "./evidence";
+import { FindingContent, clinicalLabel, runLabel } from "./clinical-display";
+import { PatientEvidenceInspector, RecordedFacts } from "./evidence";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type {
   GroundedFinding,
+  RetrievedEvidence,
   ReviewDecision,
   WorkflowView,
 } from "@mage-med/contracts";
@@ -14,10 +16,27 @@ import { useResource, State, Panel, Badge, Json, date } from "./ui";
 export function active(status: string) {
   return ["PENDING", "RUNNING", "VERIFYING"].includes(status);
 }
-export function Finding({ finding }: { finding: GroundedFinding }) {
+export function Finding({
+  finding,
+  evidence,
+}: {
+  finding: GroundedFinding;
+  evidence?: RetrievedEvidence[];
+}) {
+  const source = evidence?.find(
+    (item) => item.evidence_id === finding.evidence_id,
+  );
   return (
     <blockquote>
-      <p>{finding.quote}</p>
+      <FindingContent quote={finding.quote} />
+      {source && (
+        <p className="muted">
+          Source date:{" "}
+          {source.timestamp
+            ? `${date(source.timestamp)} (${source.timestamp})`
+            : "Unknown"}
+        </p>
+      )}
       <a href={`#evidence-${finding.evidence_id}`}>
         Evidence {finding.evidence_id.slice(0, 8)}
       </a>
@@ -138,19 +157,22 @@ export function RunPacket({
         description="Persisted state from the bounded harness."
       >
         <div className="row">
-          <Badge>{view.state.status}</Badge>
+          <Badge>{runLabel(view.state.status, view.state.error_code)}</Badge>
           <span>
             {view.state.steps_used} steps · {view.state.tool_calls} tool calls ·{" "}
             {view.state.tokens_used} reported tokens
           </span>
         </div>
         <code>{view.state.context.workflow_id}</code>
-        {view.state.error_code && (
-          <p role="alert" className="error">
-            {view.state.error_code} · No successful synthesis is claimed for
-            this run.
-          </p>
-        )}
+        {view.state.error_code &&
+          !["review_revision_requested", "review_rejected"].includes(
+            view.state.error_code,
+          ) && (
+            <p role="alert" className="error">
+              {view.state.error_code} · No successful synthesis is claimed for
+              this run.
+            </p>
+          )}
         <p className="muted">
           Updated {date(view.state.updated_at)} · Source snapshot{" "}
           {view.state.context.source_snapshot_sha256.slice(0, 16)}
@@ -161,8 +183,9 @@ export function RunPacket({
       </Panel>
       {packet ? (
         <>
+          <RecordedFacts evidence={packet.evidence} />
           <Panel
-            title="Evidence-linked synthesis"
+            title="Evidence-linked review draft"
             description="AI-GENERATED CONTENT · MODEL INFERRED · REQUIRES CLINICIAN REVIEW"
           >
             <div className="row">
@@ -172,20 +195,24 @@ export function RunPacket({
               <Badge>{packet.generation.model_info.model}</Badge>
               <Badge>{packet.review_status}</Badge>
             </div>
-            <h3>Patient summary</h3>
+            <p className="muted">
+              Selected source excerpts, not a complete clinical assessment.
+              Compare the recorded evidence and potential conflicts below.
+            </p>
+            <h3>Selected structured findings</h3>
             {packet.generation.synthesis.patient_summary.map((f, i) => (
-              <Finding key={i} finding={f} />
+              <Finding key={i} finding={f} evidence={packet.evidence} />
             ))}
-            <h3>Relevant observations</h3>
+            <h3>Selected note excerpts</h3>
             {packet.generation.synthesis.relevant_observations.map((f, i) => (
-              <Finding key={i} finding={f} />
+              <Finding key={i} finding={f} evidence={packet.evidence} />
             ))}
             {packet.generation.synthesis.candidate_explanations.map((c, i) => (
               <section key={i}>
                 <h3>UNCONFIRMED HYPOTHESIS · not a diagnosis</h3>
-                <Finding finding={c.candidate} />
+                <Finding finding={c.candidate} evidence={packet.evidence} />
                 {c.basis.map((f, j) => (
-                  <Finding key={j} finding={f} />
+                  <Finding key={j} finding={f} evidence={packet.evidence} />
                 ))}
               </section>
             ))}
@@ -193,8 +220,8 @@ export function RunPacket({
             {packet.generation.synthesis.contradictory_evidence.length ? (
               packet.generation.synthesis.contradictory_evidence.map((c, i) => (
                 <div className="warning" key={i}>
-                  <Finding finding={c.first} />
-                  <Finding finding={c.second} />
+                  <Finding finding={c.first} evidence={packet.evidence} />
+                  <Finding finding={c.second} evidence={packet.evidence} />
                 </div>
               ))
             ) : (
@@ -206,7 +233,7 @@ export function RunPacket({
             <h3>Uncertainty</h3>
             <ul>
               {packet.generation.synthesis.uncertainty.map((c) => (
-                <li key={c}>{c}</li>
+                <li key={c}>{clinicalLabel(c)}</li>
               ))}
             </ul>
             <details>
@@ -229,7 +256,7 @@ export function RunPacket({
             <h3>Missing information</h3>
             <ul>
               {packet.missing_information.map((m) => (
-                <li key={m}>{m}</li>
+                <li key={m}>{clinicalLabel(m)}</li>
               ))}
             </ul>
             <h3>Verifier warnings</h3>
@@ -237,7 +264,7 @@ export function RunPacket({
               <ul className="warning">
                 {packet.verification_warnings.map((flag, i) => (
                   <li key={i}>
-                    {flag.code}
+                    {clinicalLabel(flag.code)}
                     <small>
                       {flag.evidence_ids.map((id) => (
                         <a key={id} href={`#evidence-${id}`}>
@@ -416,8 +443,9 @@ function AssistantPatient() {
             </div>
             {resource.data?.review?.status === "revision_requested" && (
               <p className="warning">
-                A fresh run will link to this revision request. Enter the
-                revised question explicitly.
+                A fresh run will link to this revision request. Enter a clinical
+                evidence question here. Review comments are saved in history;
+                they are not editing instructions for the new run.
               </p>
             )}
             {error && (

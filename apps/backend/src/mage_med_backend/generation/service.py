@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -30,6 +31,7 @@ from mage_med_generation.provider import (
     validate_context,
 )
 from mage_med_ingestion.text_structure import TextSpan, sentence_spans
+from mage_med_retrieval.fusion import process_query, tokens
 
 from mage_med_backend.auth import secured_service
 from mage_med_backend.generation.prompt import PROMPT_VERSION, SYSTEM_PROMPT
@@ -64,13 +66,73 @@ def quote_options(item: RetrievedEvidence) -> list[str]:
     return list(dict.fromkeys(sentences or [text]))[:16]
 
 
-def select_evidence(evidence: list[RetrievedEvidence], maximum: int) -> list[RetrievedEvidence]:
-    selected = evidence[:maximum]
-    for modality in sorted({item.modality for item in evidence}):
-        if modality not in {item.modality for item in selected}:
-            selected[-1] = next(item for item in evidence if item.modality == modality)
-    ids = {item.evidence_id for item in selected}
-    return [item for item in evidence if item.evidence_id in ids]
+QUESTION_WORDS = frozenset(
+    "summarize summary recorded results history preserving dates conflicting supplied clinical "
+    "evidence information please review records findings".split()
+)
+
+
+def generation_quotes(item: RetrievedEvidence, question: str = "") -> list[str]:
+    """New generation choices only; legacy exact-source verification stays compatible."""
+    quotes = quote_options(item)
+    if item.content is not None:
+        # Omit standalone fixture labels, never rewrite clinical sentences or negation.
+        quotes = [
+            quote
+            for quote in quotes
+            if not re.fullmatch(
+                r"SYNTHETIC(?: FICTIONAL TEST DATA| NOTE [\u2014\u2013-] "
+                r"(?:FICTIONAL TEST DATA, NOT CLINICIAN-AUTHORED|INTENTIONAL CONFLICT FOR TESTING|"
+                r"NEGATION TEST|OUTDATED TEST DATA))[.]?",
+                quote.strip(),
+            )
+        ]
+    _, terms = process_query(question)
+    wanted = set(terms) - QUESTION_WORDS
+    return sorted(quotes, key=lambda quote: -len(wanted.intersection(tokens(quote))))
+
+
+def select_evidence(
+    evidence: list[RetrievedEvidence], maximum: int, question: str = ""
+) -> list[RetrievedEvidence]:
+    # Selection is bounded to already-authorized evidence. Original retrieval scores
+    # remain untouched; lexical coverage is a generation-context preference only.
+    _, terms = process_query(question)
+    wanted = set(terms) - QUESTION_WORDS
+    eligible = [item for item in evidence if generation_quotes(item, question)]
+    matches = {item.evidence_id: wanted.intersection(tokens(searchable(item))) for item in eligible}
+    selected: list[RetrievedEvidence] = []
+    uncovered = set(wanted)
+    remaining = list(eligible)
+    # Reserve one useful source per available modality before filling other slots.
+    for modality in sorted({item.modality for item in eligible}):
+        candidates = [item for item in remaining if item.modality == modality]
+        best = max(
+            candidates,
+            key=lambda item: (
+                len(matches[item.evidence_id] & uncovered),
+                len(matches[item.evidence_id]),
+                item.source.record_type != "encounter",
+                item.retrieval_score,
+            ),
+        )
+        selected.append(best)
+        remaining.remove(best)
+        uncovered -= matches[best.evidence_id]
+    while remaining and len(selected) < maximum:
+        best = max(
+            remaining,
+            key=lambda item: (
+                len(matches[item.evidence_id] & uncovered),
+                len(matches[item.evidence_id]),
+                item.source.record_type != "encounter",
+                item.retrieval_score,
+            ),
+        )
+        selected.append(best)
+        remaining.remove(best)
+        uncovered -= matches[best.evidence_id]
+    return selected[:maximum]
 
 
 def missing_codes(selection: SynthesisSelection, items: list[RetrievedEvidence]) -> list[str]:
@@ -215,7 +277,9 @@ class SynthesisService:
         token_budget: int | None = None,
         max_attempts: int | None = None,
     ) -> SynthesisResponse:
-        items = select_evidence(selection.evidence, self.max_evidence)
+        items = select_evidence(selection.evidence, self.max_evidence, selection.question)
+        if not items:
+            raise LLMError("no_usable_evidence")
         if selection.context_origin == "authorized_workflow_artifacts":
             snapshot = await asyncio.to_thread(
                 self.retrieval.store.snapshot, patient_id, selection.encounter_id
@@ -238,7 +302,7 @@ class SynthesisService:
                     raise LLMError("selection_time_invalid")
         allowed_missing = missing_codes(selection, items)
         labels = condition_labels(items)
-        quotes = {item.evidence_id: quote_options(item) for item in items}
+        quotes = {item.evidence_id: generation_quotes(item, selection.question) for item in items}
         for evidence_id, label in labels.items():
             quotes[evidence_id].append(label)
         schema = ClinicalSynthesisDraft.model_json_schema()

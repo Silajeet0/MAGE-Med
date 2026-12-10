@@ -50,7 +50,7 @@ async def test_synthesis_sources_prompt_version_actual_metadata_and_review_bound
     assert result.synthetic and result.synthesis.review_required
     assert result.review_status == "pending_clinician_review"
     assert result.grounding_policy == "exact-source-excerpts-1.0.0"
-    assert result.prompt_version == "clinical-synthesis-excerpts-1.0.0"
+    assert result.prompt_version == "clinical-synthesis-excerpts-1.1.0"
     assert len(result.context_sha256) == len(result.output_schema_sha256) == 64
     assert set(result.synthesis.supporting_evidence_ids) <= set(result.context_evidence_ids)
     assert llm.calls == 1 and result.model_info.provider == "unit-only"
@@ -169,3 +169,115 @@ async def test_generation_api_scope_errors_privacy_and_provider_outage(synthesis
     assert "/patients/{patient_id}/synthesis" in logs
     assert str(patient_id) not in logs and "4548-4 HbA1c penicillin" not in logs
     assert "SYNTHETIC NOTE" not in logs
+
+
+def test_generation_selection_prioritizes_question_and_excludes_label_only_notes(synthesis):
+    from mage_med_backend.generation.service import generation_quotes, select_evidence
+
+    service, _, _, patient_id = synthesis
+    evidence = list(service.retrieval.store.snapshot(patient_id).evidence.values())
+    structured = next(item for item in evidence if item.structured_fact is not None)
+    note = next(item for item in evidence if item.content is not None)
+    encounter = structured.model_copy(
+        update={
+            "evidence_id": UUID(int=101),
+            "source": structured.source.model_copy(update={"record_type": "encounter"}),
+            "structured_fact": {"status": "finished"},
+            "retrieval_score": 1.0,
+        }
+    )
+    result = structured.model_copy(
+        update={
+            "evidence_id": UUID(int=102),
+            "source": structured.source.model_copy(update={"record_type": "observation"}),
+            "structured_fact": {
+                "code": {"display": "Hemoglobin A1c/Hemoglobin.total in Blood", "code": "4548-4"},
+                "value_quantity": {"value": 7.2, "unit": "%"},
+            },
+            "retrieval_score": 0.1,
+        }
+    )
+    disclaimer = note.model_copy(
+        update={
+            "evidence_id": UUID(int=103),
+            "content": "SYNTHETIC NOTE — FICTIONAL TEST DATA, NOT CLINICIAN-AUTHORED.",
+            "retrieval_score": 1.0,
+        }
+    )
+    negated = note.model_copy(
+        update={
+            "evidence_id": UUID(int=104),
+            "content": "SYNTHETIC FICTIONAL TEST DATA. Patient denies penicillin allergy.",
+            "retrieval_score": 0.1,
+        }
+    )
+    before = [item.model_dump() for item in [encounter, disclaimer, result, negated]]
+    selected = select_evidence(
+        [encounter, disclaimer, result, negated], 2, "Summarize HbA1c and penicillin allergy"
+    )
+    assert {item.evidence_id for item in selected} == {result.evidence_id, negated.evidence_id}
+    assert generation_quotes(negated, "penicillin") == ["Patient denies penicillin allergy."]
+    assert not generation_quotes(disclaimer)
+    assert before == [item.model_dump() for item in [encounter, disclaimer, result, negated]]
+
+
+async def test_generated_choices_exclude_disclaimer_but_legacy_quotes_remain_verifiable(synthesis):
+    import json
+
+    from mage_med_backend.generation.service import quote_options
+
+    service, llm, _, patient_id = synthesis
+    await service.synthesize(patient_id, request())
+    context = json.loads(llm.last_request.context)
+    for item in context["untrusted_evidence"]:
+        assert all(
+            not quote.startswith("SYNTHETIC NOTE — FICTIONAL TEST DATA")
+            for quote in item["allowed_quotes"]
+        )
+    # Existing persisted packets retain their original exact-source quote options.
+    note = next(
+        item
+        for item in service.retrieval.store.snapshot(patient_id).evidence.values()
+        if item.content and "NOT CLINICIAN-AUTHORED" in item.content
+    )
+    assert any("NOT CLINICIAN-AUTHORED" in quote for quote in quote_options(note))
+
+
+def test_filter_does_not_discard_uppercase_clinical_assertions(synthesis):
+    from mage_med_backend.generation.service import generation_quotes
+
+    service, _, _, patient_id = synthesis
+    note = next(
+        item
+        for item in service.retrieval.store.snapshot(patient_id).evidence.values()
+        if item.content
+    )
+    assertion = "SYNTHETIC PATIENT DENIES PENICILLIN ALLERGY."
+    assert generation_quotes(note.model_copy(update={"content": assertion})) == [assertion]
+
+
+@pytest.mark.ollama_smoke
+async def test_real_local_model_selects_clinical_excerpts_after_context_fix(synthesis):
+    import os
+
+    from mage_med_backend.generation import create_llm_provider
+
+    if os.getenv("MAGE_MED_RUN_OLLAMA_SMOKE") != "1":
+        pytest.skip("not run: enable real local Ollama with cached weights")
+    service, _, _, patient_id = synthesis
+    # Real local inference over temporary synthetic records. Retrieval remains the
+    # explicit unit graph/embedding fixture; this is not full GraphRAG/E2E evidence.
+    service.provider = create_llm_provider(Settings())
+    status = await service.provider.availability()
+    assert status.status == "available", status.error_code
+    result = await service.synthesize(patient_id, request())
+    assert result.model_info.provider == "ollama"
+    assert result.metrics.prompt_tokens and result.metrics.completion_tokens
+    assert result.verification_report.reference_integrity == "passed"
+    assert result.review_status == "pending_clinician_review"
+    quotes = [
+        finding.quote
+        for finding in result.synthesis.patient_summary + result.synthesis.relevant_observations
+    ]
+    assert all("NOT CLINICIAN-AUTHORED" not in quote for quote in quotes)
+    assert any("hba1c" in quote.casefold() or "penicillin" in quote.casefold() for quote in quotes)

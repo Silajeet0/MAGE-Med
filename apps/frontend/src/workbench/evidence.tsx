@@ -1,3 +1,4 @@
+import { SourceContent, ClinicalFact } from "./clinical-display";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type {
@@ -31,8 +32,8 @@ function EvidenceItem({
   return (
     <details className="evidence" id={`evidence-${item.evidence_id}`}>
       <summary>
-        {item.source.record_type} · {item.evidence_id.slice(0, 8)} ·{" "}
-        {item.retrieval_methods.join(" + ")}
+        {item.source.record_type.replaceAll("_", " ")} ·{" "}
+        {item.evidence_id.slice(0, 8)} · {item.retrieval_methods.join(" + ")}
       </summary>
       <p>
         <Badge>{item.assertion_type}</Badge>{" "}
@@ -45,11 +46,7 @@ function EvidenceItem({
         {item.source.source_locator} · {date(item.timestamp)} ·{" "}
         {item.timestamp_basis}
       </p>
-      {item.content ? (
-        <pre>{item.content}</pre>
-      ) : (
-        <Json value={item.structured_fact} />
-      )}
+      <SourceContent item={item} />
       {checks.map((c) => (
         <p
           className={
@@ -127,6 +124,44 @@ export function PatientEvidenceInspector({
                 packet={packet}
               />
             ))}
+        </section>
+      ))}
+    </Panel>
+  );
+}
+
+// This is a view of authentic retrieved records, separate from model-selected excerpts.
+export function RecordedFacts({ evidence }: { evidence: RetrievedEvidence[] }) {
+  const facts = evidence.filter(
+    (item) =>
+      item.structured_fact !== null && item.source.record_type !== "encounter",
+  );
+  if (!facts.length)
+    return (
+      <Panel title="Recorded patient facts">
+        <p>
+          No structured findings were supplied in this bounded evidence package.
+        </p>
+      </Panel>
+    );
+  return (
+    <Panel
+      title="Recorded patient facts"
+      description="Source-linked records from this run. Conflicting values remain separate; this is not a complete chart."
+    >
+      {facts.map((item) => (
+        <section key={item.evidence_id} className="evidence">
+          <h3>{item.source.record_type.replaceAll("_", " ")}</h3>
+          <p>
+            Clinical date:{" "}
+            {item.timestamp
+              ? `${date(item.timestamp)} (${item.timestamp})`
+              : "Unknown"}
+          </p>
+          <ClinicalFact fact={item.structured_fact ?? {}} />
+          <a href={`#evidence-${item.evidence_id}`}>
+            Inspect source {item.evidence_id.slice(0, 8)}
+          </a>
         </section>
       ))}
     </Panel>

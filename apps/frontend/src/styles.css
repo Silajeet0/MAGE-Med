@@ -1025,3 +1025,34 @@ summary {
     grid-template-columns: 1fr;
   }
 }
+
+.clinical-fields {
+  margin: 0;
+}
+.clinical-fields > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr);
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid #dce8eb;
+}
+.clinical-fields dt {
+  font-weight: 600;
+}
+.clinical-fields dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.source-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.clinical-fact {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .clinical-fields > div {
+    display: block;
+  }
+}

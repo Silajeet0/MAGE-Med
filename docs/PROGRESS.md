@@ -4,8 +4,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current milestone | Self-contained startup/demo documentation — 2026-12-09 |
-| Status | Clone-to-demo guide written with chronological UI/API/CLI coverage; syntax, configuration, temporary synthetic imports and request/OpenAPI examples verified. No new live demonstration or experiment run. Existing focused-workflow blockers and platform typing limitation remain explicit. |
+| Current milestone | Clinician readability correction (existing Milestones 15/21/22) — 2026-12-10 |
+| Status | Readable source facts/dates, question-aware bounded generation choices, standalone fixture-label filtering and clear closed-review labels implemented. Focused verification recorded below; historical evaluation limitations remain unchanged. |
 | Application | Authenticated FastAPI and React; preserved patient-only mode plus opt-in reference mode |
 | Persistence | SQLite `0010_workflow_tracking`; canonical clinical/reference records preserved; request joins and delivery markers extend the existing ledger |
 | Knowledge graph | Existing patient/reference projections reused; actual reference paths, four-channel fusion and source-checked mixed evidence |
@@ -13,7 +13,7 @@
 | Model inference | Genuine pretrained Sentence Transformers plus local Ollama/Qwen CPU inference; no training/fine-tuning or hosted generation |
 | Clinical use | Source-grounded research information synthesis pending clinician review; no autonomous clinical action or clinical validation |
 
-The current request authorizes focused evaluation after reusable ingestion, using
+The previous request authorized focused evaluation after reusable ingestion, using
 the existing framework. See [FOCUSED_EVALUATION.md](FOCUSED_EVALUATION.md).
 The prior ingestion request superseded the Prompt 26 pause only for ingestion.
 See [DATASET_INGESTION.md](DATASET_INGESTION.md) for the complete PowerShell-compatible
@@ -28,6 +28,75 @@ The previous release capability/acceptance checklist is
 [CAPABILITY_CHECKLIST.md](CAPABILITY_CHECKLIST.md), based on the authoritative
 [2026-12-03 audit](RECONCILIATION_AUDIT.md). Older dated entries and the original
 milestone history below are preserved evidence, not current completion status.
+
+## Clinician readability correction — 2026-12-10
+
+User scope: fix the repeated unreadable encounter JSON/fixture-disclaimer output
+in patient-only and reference-enabled workflows. Focused maintenance of existing
+Milestones 15/21/22, not a new research milestone or a repeat evaluation study.
+
+Implemented:
+
+- `generation/service.py`: reserve available modalities and prioritize clinical
+  question-term coverage, preferring clinical records to encounter metadata on ties,
+  before original retrieval scores within the existing
+  four-source context bound. Omit only recognized standalone synthetic fixture
+  labels from new generation choices; rank remaining verbatim note sentences by
+  question coverage. Keep original source content, offsets, hashes and scores.
+- `operations/service.py` permits the two new fixed prompt versions in the
+  privacy-safe tracking allowlist while retaining the historical versions.
+- Both patient/reference generation paths use the same selection/quote policy.
+  Prompt versions advance to `clinical-synthesis-excerpts-1.1.0` and
+  `clinical-reference-synthesis-1.2.0`; wire schemas and grounding policy remain.
+  Legacy source-quote verification remains unchanged, including saved packets.
+- `clinical-display.tsx`, `assistant.tsx`, `evidence.tsx`, `overview.tsx` and
+  `styles.css`: recorded facts separately from model-selected excerpts; supplied
+  measurement names/values/comparators/units, labeled fields and source dates;
+  escaped source text, original quotations/metadata in expandable details;
+  readable warning labels and explicit flags for old label-only excerpts.
+- Closed review outcomes display Revision requested or Packet rejected. FAILED
+  remains the persisted state for those decisions; actual execution errors remain
+  visible. Revised-run UI explains that review comments are saved for audit and
+  do not become model editing instructions.
+- Regression coverage in `test_generation.py`, `test_reference_workflow.py`,
+  `test_operations.py`, and `clinical-display.test.tsx`: query relevance, label
+  exclusion, preserved uppercase clinical assertions/negation, zero/comparator/
+  unit/range/status display, legacy quote compatibility, review labels and prompt
+  lineage. Existing citation/scope/failed-provider tests remain in use.
+
+Verification ledger (actual commands):
+
+| Command | Outcome |
+| --- | --- |
+| `.venv/bin/pytest apps/backend/tests/test_generation.py -k generation_selection -q` | Passed: 1, 12 deselected at that point. |
+| Focused four-file pytest invocation in sandbox | Stalled at asyncio thread wakeup; interrupted (130). Diagnostic `timeout 35s ... -vv -o faulthandler_timeout=15` returned 124. No pass claim for these attempts. |
+| `timeout 120s .venv/bin/pytest apps/backend/tests/test_generation.py apps/backend/tests/test_reference_workflow.py apps/backend/tests/test_intelligence.py apps/backend/tests/test_operations.py -q` outside sandbox | Reached bound (124) without a reported assertion failure; rerun with 300-second bound. |
+| `timeout 300s .venv/bin/pytest apps/backend/tests/test_generation.py apps/backend/tests/test_reference_workflow.py apps/backend/tests/test_intelligence.py apps/backend/tests/test_operations.py -q` outside sandbox | 54 passed, 2 skipped, 1 failed in 271.48s. Failure exposed the new prompt-version label missing from tracking's fixed privacy allowlist; corrected in `operations/service.py`. Skips require full real Neo4j/MiniLM/Ollama/A2A setup. One existing SQLAlchemy loader warning. |
+| `timeout 90s .venv/bin/pytest apps/backend/tests/test_generation.py apps/backend/tests/test_reference_workflow.py::test_reference_workflow_real_mcp_a2a_with_unit_models_and_explicit_review -q` outside sandbox | Final source-selection/filtering regressions: 15 passed, 1 skipped in 27.45s (optional real-Ollama test disabled here). Includes new uppercase-clinical assertion case and reference-mode quote-filter assertion over genuine MCP/A2A; inference/embedding/graph doubles explicitly identified. |
+| `timeout 120s .venv/bin/pytest apps/backend/tests/test_operations.py -q` outside sandbox after allowlist fix | Passed: 5 in 38.17s, one existing SQLAlchemy loader warning. Prompt lineage, privacy canaries, real protocols, delayed review and delivery-failure coverage pass. |
+| `MAGE_MED_RUN_OLLAMA_SMOKE=1 timeout 210s .venv/bin/pytest apps/backend/tests/test_generation.py apps/backend/tests/test_reference_workflow.py::test_reference_workflow_real_mcp_a2a_with_unit_models_and_explicit_review -q` outside sandbox after clinical-record tie-break | 15 passed, 1 failed in 68.64s; real local inference and reference protocol cases passed. Selection test had copied an encounter source type onto its observation fixture before collection; corrected fixture to observation. Application tie-break unchanged. A separate earlier targeted invocation also exposed this fixture issue (1 failed,1 passed). |
+| Final `timeout 90s .venv/bin/pytest apps/backend/tests/test_generation.py apps/backend/tests/test_reference_workflow.py::test_reference_workflow_real_mcp_a2a_with_unit_models_and_explicit_review -q` outside sandbox | Passed on final fixture/source:15 passed,1 optional Ollama skip in30.80s. Final targeted `-k 'generation_selection or uppercase'` also passed:2,13 deselected in2.11s. |
+| `MAGE_MED_RUN_OLLAMA_SMOKE=1 timeout 210s .venv/bin/pytest apps/backend/tests/test_generation.py -k real_local_model -q` outside sandbox | Passed: 1, 14 deselected in 76.32s. Real cached local qwen2.5:0.5b inference, source verification and pending review; temporary synthetic SQLite plus explicit fixture graph/embedding retrieval. Not a full real GraphRAG/MCP/A2A E2E claim. |
+| `npm --workspace @mage-med/frontend run lint`, `run typecheck`, `test`, `run build` | Final pass: lint/typecheck, 22 tests across 6 files, production build. Existing >500kB bundle-size advisory remains. Earlier lint found one regex escape; fixed before final pass. |
+| `.venv/bin/ruff check` / `ruff format --check` on affected Python files | Passed; initial ambiguous punctuation finding fixed. |
+| `.venv/bin/python -m mypy --follow-imports=silent apps/backend/src/mage_med_backend/generation/service.py apps/backend/src/mage_med_backend/reference/generation.py` | Passed initially: 2 source files; final identical check including `operations/service.py` passed:3 files. Existing global evaluation/Linux typing limitation not addressed. |
+| `node_modules/.bin/prettier --check` on affected TSX/CSS | Passed. |
+
+Safety/limitations: synthetic records only; genuine public reference corpus in
+existing protocol fixtures, real loopback inference only. No real patient data,
+training, downloads, new agent, new protocol, new dependency, migration, hosted
+inference, automatic approval, operator source mutation, historical result
+replacement, commit or deployment. Saved packets retain their old generated
+content; UI presentation improves immediately after reload. Restart the backend
+and create a fresh clinical-question run to use the new selection. Generation
+remains bounded verbatim excerpt selection rather than a clinical assessment;
+clinical entailment and conflict resolution still require a clinician. Query
+matching is lexical, not a guarantee of complete coverage or semantic relevance.
+
+Documentation: architecture, implementation plan, startup guide, progress and
+handoff updated. Existing expanded-data graph/catalog blockers and evaluation
+results remain unchanged. No next milestone started; next dependency is operator
+review of a fresh run with the restarted backend and refreshed frontend.
 
 ## Self-contained startup/demo guide — 2026-12-09
 

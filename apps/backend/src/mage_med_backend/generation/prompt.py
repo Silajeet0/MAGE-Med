@@ -1,6 +1,6 @@
 """Versioned fixed instructions; retrieved notes are untrusted data."""
 
-PROMPT_VERSION = "clinical-synthesis-excerpts-1.0.0"
+PROMPT_VERSION = "clinical-synthesis-excerpts-1.1.0"
 SYSTEM_PROMPT = """You organize supplied clinical information for clinician review.
 Return only JSON matching the supplied output schema. This is research-only,
 not diagnosis, treatment, prescribing or a medical order.

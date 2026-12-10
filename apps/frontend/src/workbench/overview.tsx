@@ -1,3 +1,4 @@
+import { runLabel } from "./clinical-display";
 import { Link } from "react-router-dom";
 import { PatientPicker, PatientSummaryCard } from "./patient";
 import { useSession } from "./session";
@@ -92,10 +93,11 @@ export function RunList({ operations = false }: { operations?: boolean }) {
                 </td>
                 <td>{date(run.created_at)}</td>
                 <td>
-                  <Badge>{run.status}</Badge>
-                  {run.error_code && (
-                    <small className="error">{run.error_code}</small>
-                  )}
+                  <Badge>{runLabel(run.status, run.error_code)}</Badge>
+                  {run.error_code &&
+                    !["review_revision_requested", "review_rejected"].includes(
+                      run.error_code,
+                    ) && <small className="error">{run.error_code}</small>}
                 </td>
                 <td>
                   {run.steps_used} steps · {run.tool_calls} calls

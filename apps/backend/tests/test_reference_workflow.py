@@ -306,6 +306,13 @@ async def test_reference_workflow_real_mcp_a2a_with_unit_models_and_explicit_rev
         and not packet.medical_evidence.evidence_ids
     )
     assert len(service.registry.agents) == 3 and llm.calls == 1
+    choices = json.loads(llm.last_request.context)["untrusted_source_quote_choices"]
+    assert all(
+        "NOT CLINICIAN-AUTHORED" not in quote
+        for citation, quotes in choices.items()
+        if citation.startswith("pat:")
+        for quote in quotes
+    )
     schema = llm.last_request.json_schema
     if schema["properties"]["contradictory_evidence"]["maxItems"] != 0:
         assert all(

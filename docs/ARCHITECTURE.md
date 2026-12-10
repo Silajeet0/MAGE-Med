@@ -32,14 +32,14 @@ flowchart LR
   H -. safe correlation .-> T
 ```
 
-| Process/boundary | Responsibility | Default local address |
-| --- | --- | --- |
-| Vite frontend | Four backend-connected routes, graph/evidence/execution/review UI | 127.0.0.1:5173 |
-| FastAPI backend | Accounts/grants, imports, read APIs, harness/adapters, MCP mount, operational delivery | 127.0.0.1:8000; MCP /mcp |
-| Independent A2A service | Same Medical Evidence role, SDK Card/tasks/status/artifacts, no independent clinical/model client | 127.0.0.1:9001 |
-| Neo4j Community | Rebuildable scoped temporal/concept/reference projections | Bolt7687, HTTP7474; separate test ports |
-| Ollama | Local inference with recorded model identity/settings/failure | 127.0.0.1:11434 |
-| SQLite / FAISS / MLflow artifacts | Local files under configured paths | No separate database/MLflow HTTP server required |
+| Process/boundary                  | Responsibility                                                                                    | Default local address                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Vite frontend                     | Four backend-connected routes, graph/evidence/execution/review UI                                 | 127.0.0.1:5173                                   |
+| FastAPI backend                   | Accounts/grants, imports, read APIs, harness/adapters, MCP mount, operational delivery            | 127.0.0.1:8000; MCP /mcp                         |
+| Independent A2A service           | Same Medical Evidence role, SDK Card/tasks/status/artifacts, no independent clinical/model client | 127.0.0.1:9001                                   |
+| Neo4j Community                   | Rebuildable scoped temporal/concept/reference projections                                         | Bolt7687, HTTP7474; separate test ports          |
+| Ollama                            | Local inference with recorded model identity/settings/failure                                     | 127.0.0.1:11434                                  |
+| SQLite / FAISS / MLflow artifacts | Local files under configured paths                                                                | No separate database/MLflow HTTP server required |
 
 Native Neo4j/Ollama or the existing optional Neo4j Compose service may be used.
 `scripts/start_local.py` orchestrates only owned API/A2A/UI processes; it does
@@ -116,7 +116,7 @@ the separately named local-auth ADR003 governs accounts.
 `clinical_intelligence`1.1.0 retains patient-only behavior;
 `clinical_intelligence_reference`1.0.0 adds separately authorized reference
 evidence and mixed local synthesis. Current production reference prompt is
-`clinical-reference-synthesis-1.1.0`. Raw research drafts use a different
+`clinical-reference-synthesis-1.2.0`. Raw research drafts use a different
 versioned prompt/schema and must not be pooled with governed production output.
 
 ## Verification, state and human review
@@ -166,3 +166,23 @@ study found vectors better than graph/hybrid on narrow labels and zero strict
 support in raw drafts. These negative findings and failed/blocked history remain
 in EVALUATION_RESULTS.md and FAILURE_ANALYSIS.md. R9 current verification and
 remaining corrective actions belong to FINAL_RELEASE_REPORT.md.
+
+## Clinician readability correction — 2026-12-10
+
+Patient prompt `clinical-synthesis-excerpts-1.1.0` and reference prompt
+`clinical-reference-synthesis-1.2.0` retain exact-source-only generation. Both
+select bounded authorized context using query-term coverage before existing
+retrieval scores, reserving available modalities and preferring clinical records
+over encounter metadata on equal term coverage. Known standalone synthetic
+fixture labels are omitted only from new generation choices. Original source
+text, offsets, scores, stored packets and legacy verification options remain.
+
+The workbench separately shows recorded patient facts, source dates, labeled
+structured fields and exact note excerpts. Headlines render supplied names,
+values, comparators and units without conversion or clinical interpretation;
+original quotes/metadata remain expandable. Warning labels explain technical
+codes. Persisted FAILED/review_revision_requested and FAILED/review_rejected
+are presented as Revision requested/Packet rejected; the stored state and audit
+contract are unchanged. A revised run links its predecessor but does not receive
+review comments as model editing instructions. Full clinical assessment and
+factual entailment still require clinician review.
